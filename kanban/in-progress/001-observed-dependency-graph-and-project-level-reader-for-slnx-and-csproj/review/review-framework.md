@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1793
-- Effort: 3
+- Lines changed: 459
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope (review oracle, round 1)
 
@@ -31,3 +31,12 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Scope (review oracle, round 2)
+
+**Date:** 2026-11-29
+**Diff scope:** fix delta `af97cf2..ec3db76` (commit ec3db76, "fix: fail a repeated project name with both paths"). Prior round findings M1–M7 are re-verified against it.
+**Effort:** 2 (by-diff budget above). Roster axis `general`, one general reviewer.
+**Reviewer roster:** general
+**Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed
+**Ground rules:** as round 1. Round 1 files are frozen.

@@ -110,6 +110,7 @@ Acceptance:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T22:55:36Z
 - Review oracle round 1 (2026-11-29): Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed. 7 open findings (M1–M7). Fix pass requested. See `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4034a345-7fc9-42e6-8e8f-d9a2446b685c, max-turns 200, artifacts general.md, merged.md — 2026-11-28T22:59:29Z
+- Review oracle round 2 (2026-11-29): Claude Code (claude-opus-5-5), effort 2, roster general, session id not exposed. M1–M7 fixed; M8 nit wontfix; disposition accepted-exceptions. See `review/round-2/merged.md` and `review/disposition.md`.
 - Fix pass: `assets/logo.png` is the org logo the sibling repos pack (4778 bytes).
 - Fix pass: `global.json` selects the Microsoft.Testing.Platform runner. `./bin/dev test`
   is `dotnet test`, and the .NET 10+ SDK refuses the VSTest target for this project
@@ -134,14 +135,17 @@ Gates:
 
 ### Review
 
-- Round 1 (2026-11-29, effort 3, roster general): 2 bug, 2 suggestion, 3 nit. The fix pass addresses M1–M7. Round 2 has not run.
+- Round 1 (2026-11-29, effort 3, roster general): 2 bug, 2 suggestion, 3 nit. The fix pass addresses M1–M7.
+- Round 2 (2026-11-29, effort 2, roster general): M1–M7 verified fixed against ec3db76. One new nit, M8: no test checks that resolved packages stay off `UnknownPackageKinds`. M8 is wontfix with a stated rationale.
+- Final counts: bug 2 fixed; suggestion 2 fixed; nit 3 fixed, 1 wontfix; 0 open.
+- Disposition: **accepted-exceptions** (M8 nit, decided by the review oracle; a human may reopen it as a one-line follow-up).
 - M1: `assets/logo.png` is the org logo. M2: `./bin/dev test` passed, 12 tests. M3: a repeated path is read once, and a repeated project name throws with both paths. M4: `NamePairs` and the readme say every edge kind is included. M5: the fixture package versions stay in the root `Directory.Packages.props` because `cpm-consistency` requires them. M6: `NuGet` is a term. M7: tests cover `PackageAbsent`, `AssetsFileUnreadable`, and a reference declared twice.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
-- Round 1 findings M1–M7 addressed on the fix pass. Round 2 has not run.
-
+- Round 1 findings M1–M7 fixed on the fix pass and verified in round 2. M8 (nit) is wontfix. Disposition: accepted-exceptions, 0 open.
+- Round 2: Done
 ## Notes
 
 - Why: Steve 2026-11-28, a library separate from Ramani and from timewarp-architecture, so
