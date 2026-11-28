@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 459
+- Lines changed: 345
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -40,3 +40,21 @@
 **Reviewer roster:** general
 **Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed
 **Ground rules:** as round 1. Round 1 files are frozen.
+
+## Scope (review oracle, round 3)
+
+**Date:** 2026-11-29
+**Diff scope:** the whole branch, `git diff master...HEAD` (2348 lines). No product file changed after ec3db76; later commits touch only the kitchen. M1–M8 are carried, and the full diff is read again for new defects.
+**Effort:** 3 (by-diff budget above). Roster axis `general`, one general reviewer.
+**Reviewer roster:** general
+**Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed
+**Ground rules:** as round 1. Round 1 and round 2 files are frozen.
+
+## Scope (review oracle, round 4)
+
+**Date:** 2026-11-29
+**Diff scope:** fix delta `d4b8862..0d59714` (commit 0d59714, "fix: leave an unevaluated property include off the observed graph"). M9 is re-verified, and M1–M8 are carried. Written under `review/round-4/`, as the host asked. This is the second re-review after the round 3 fix pass.
+**Effort:** 2 (by-diff budget above, 345 lines). Roster axis `general`, one general reviewer.
+**Reviewer roster:** general
+**Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed, max-turns 120
+**Ground rules:** as round 1. Rounds 1–3 are frozen.

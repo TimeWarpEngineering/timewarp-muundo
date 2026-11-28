@@ -75,9 +75,14 @@ Acceptance:
 - `NamePairs` projects every edge, including `SourcePackage`, to (from, to) pairs in ordinal
   order. A caller that must leave source packages out filters `Edges` by kind first.
 - Nodes and edges come back in ordinal name order on every read.
+- An Include whose node name contains `$(`, after the reader substitutes
+  `$(MSBuildThisFileDirectory)` and `$(MSBuildProjectDirectory)`, stays off the graph.
+  `UnresolvedReferences` lists that include with the file and line that declare it. A project
+  path such as `$(SourceDirectory)x/x.csproj` stays, because the node name is the file name.
+  The reader does not evaluate `PropertyGroup`s.
 - Fixtures cover a clean solution, a missing project, a props-only reference, a source-only
-  package beside a normal one, an unknown package kind, and a reference declared twice.
-  Reading this repository is a test.
+  package beside a normal one, an unknown package kind, a reference declared twice, and an
+  include whose name is a property. Reading this repository is a test.
 - The readme says what Muundo is, that it does not judge or draw, shows the call, and says
   that `NamePairs` includes every edge kind.
 
@@ -117,35 +122,53 @@ Acceptance:
   without that runner.
 - Fix pass: the runfile `#:project` path uses `$(SourceDirectory)`. The
   `runfile-project-directives` audit rejects a relative path.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:24:53Z
+- Review oracle round 3 (2026-11-29): Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed, max-turns 200. Whole branch re-read. One new open suggestion, M9: an `Include` holding an MSBuild property becomes a node named `$(…)`. The round 2 disposition is reopened. Fix pass requested. See `review/round-3/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6bb16048-d65d-49a8-a0a9-fc64edfe5149, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-28T23:28:41Z
+- Fix pass (M9): a node name that contains `$(` stays off the graph. `UnresolvedReferences` lists the include with its file and line. A project path whose file name is literal stays, which is how `$(SourceDirectory)…/timewarp-muundo.csproj` remains the edge to `timewarp-muundo`. The fixture package include is the raw text `$(MuundoUnresolvedFixturePackageId)`. `cpm-consistency` matches that text, so the root `Directory.Packages.props` carries a `PackageVersion` with the same include. The property is set to `Muundo.Unresolved.Fixture` so MSBuild does not expand the include to empty. The solution does not restore it.
+- Review oracle round 4 (2026-11-29): Claude Code (claude-opus-5-5), effort 2, roster general, session id not exposed, max-turns 120. Fix delta 0d59714 reviewed. M9 is verified fixed, and no new findings. Disposition accepted-exceptions, 0 open. See `review/round-4/merged.md` and `review/disposition.md`.
 
 ## Results
 
+Adds the TimeWarp.Muundo library and its test project. `ObservedGraph` holds what was read
+from a solution: project nodes, project and package reference edges, and the file and line
+each edge came from. `SolutionReader.Read` builds it by parsing `.slnx`, `.csproj`, and
+`Directory.Build.props` XML, without evaluating MSBuild. A package whose restored assets show
+it is source-only becomes a `SourcePackage` edge. `NamePairs` gives the (from, to) pairs that
+timewarp-ramani 038 takes. Also adds the fixture solutions, the readme, the org
+`assets/logo.png`, and a `global.json` that selects the Microsoft.Testing.Platform runner.
+An include whose node name contains `$(` is left off the graph and listed on
+`UnresolvedReferences` with the declaring file and line.
+
 ### How to validate
 
-Smoke: from the repository root, `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/clean")` returns projects `app` and `lib` under the solution folder `source`, a project reference from `app` to `lib`, and a package reference to `Shouldly`. That package edge stays `PackageReference`, and `UnknownPackageKinds` says the kind is unknown because `obj/project.assets.json` is absent. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/source-package")` reports `Source.Only` and `Content.Files` as `SourcePackage`, `Normal.Library` as `PackageReference`, and `Absent.Package` as `PackageReference` with reason `PackageAbsent` on `app` and `AssetsFileUnreadable` on `broken`.
+Smoke: from the repository root, `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/clean")` returns projects `app` and `lib` under the solution folder `source`, a project reference from `app` to `lib`, and a package reference to `Shouldly`. That package edge stays `PackageReference`, and `UnknownPackageKinds` says the kind is unknown because `obj/project.assets.json` is absent. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/source-package")` reports `Source.Only` and `Content.Files` as `SourcePackage`, `Normal.Library` as `PackageReference`, and `Absent.Package` as `PackageReference` with reason `PackageAbsent` on `app` and `AssetsFileUnreadable` on `broken`. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/unresolved")` returns projects `app` and `lib`, one project reference from `app` to `lib` whose include is `$(SourceDirectory)../lib/lib.csproj`, and two `UnresolvedReferences`: package `$(MuundoUnresolvedFixturePackageId)` in `Directory.Build.props`, and project `$(DevToolsProject)` in `app/app.csproj`. That read's `UnknownPackageKinds` is empty.
 
-Expect: node and edge order is ordinal by name on every read. A project the solution names that is missing on disk is listed on `MissingProjects` and does not throw. A path listed twice is read once. Two different paths that share a project file name throw `InvalidOperationException`, and the message names both paths. A reference that exists only in `Directory.Build.props` is an edge whose evidence file is that props file. When the same reference is declared more than once, the evidence that sorts first by file path, then line, is the one kept. Reading this repository returns `timewarp-muundo` under `source`, `timewarp-muundo-tests` under `tests`, and a project reference between them. `NamePairs` is every edge, including `SourcePackage`, as (from, to) in that same order. A caller that must leave source packages out filters `Edges` by `Kind` first.
+Expect: node and edge order is ordinal by name on every read. A project the solution names that is missing on disk is listed on `MissingProjects` and does not throw. A path listed twice is read once. Two different paths that share a project file name throw `InvalidOperationException`, and the message names both paths. A reference that exists only in `Directory.Build.props` is an edge whose evidence file is that props file. When the same reference is declared more than once, the evidence that sorts first by file path, then line, is the one kept. Reading this repository returns `timewarp-muundo` under `source`, `timewarp-muundo-tests` under `tests`, and a project reference between them. `NamePairs` is every edge, including `SourcePackage`, as (from, to) in that same order. A caller that must leave source packages out filters `Edges` by `Kind` first. A node name that contains `$(` is absent from nodes, edges, and `NamePairs`. The same props include imported by both projects in the unresolved fixture is one `UnresolvedReferences` entry.
 
 Gates:
 
 - `./bin/dev build` — passed, 0 warnings, 0 errors
-- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — passed, 12 tests. The file is a standalone runfile (`#if !JARIBU_MULTI`).
-- `./bin/dev test` — passed, 12 succeeded, 0 failed. This is the `dotnet test` path (`JARIBU_MULTI`, Microsoft.Testing.Platform).
-- `ganda repo audit` — passed (44 passed, 0 failed, 2 warnings: `ci-code-coverage`, `vscode-window-icon`)
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — passed, 13 tests. The file is a standalone runfile (`#if !JARIBU_MULTI`).
+- `ganda repo audit` — passed (45 passed, 0 failed, 1 warning: `ci-code-coverage`)
 
 ### Review
 
 - Round 1 (2026-11-29, effort 3, roster general): 2 bug, 2 suggestion, 3 nit. The fix pass addresses M1–M7.
 - Round 2 (2026-11-29, effort 2, roster general): M1–M7 verified fixed against ec3db76. One new nit, M8: no test checks that resolved packages stay off `UnknownPackageKinds`. M8 is wontfix with a stated rationale.
-- Final counts: bug 2 fixed; suggestion 2 fixed; nit 3 fixed, 1 wontfix; 0 open.
-- Disposition: **accepted-exceptions** (M8 nit, decided by the review oracle; a human may reopen it as a one-line follow-up).
+- Round 3 (2026-11-29, effort 3, roster general): the whole branch was read again. M1–M7 stay fixed and M8 stays wontfix. One new suggestion, M9: a package or project `Include` whose node name contains `$(` was becoming a node, and a package got the wrong unknown-kind reason `PackageAbsent`. This fix pass leaves that name off the graph and lists it on `UnresolvedReferences`.
+- Round 4 (2026-11-29, effort 2, roster general): fix delta 0d59714 reviewed. M9 is verified fixed: a `$(` node name is left off the graph and listed on `UnresolvedReferences`, and the `unresolved` fixture test covers it. No new findings.
+- Final counts: bug 2 fixed; suggestion 3 fixed; nit 3 fixed, 1 wontfix (M8). 0 open.
+- Disposition: **accepted-exceptions**. M8 (nit) is wontfix: the fixture change is stated, and the unknown entry is added only on the classify-failed branch.
 - M1: `assets/logo.png` is the org logo. M2: `./bin/dev test` passed, 12 tests. M3: a repeated path is read once, and a repeated project name throws with both paths. M4: `NamePairs` and the readme say every edge kind is included. M5: the fixture package versions stay in the root `Directory.Packages.props` because `cpm-consistency` requires them. M6: `NuGet` is a term. M7: tests cover `PackageAbsent`, `AssetsFileUnreadable`, and a reference declared twice.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/round-4/general.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1 findings M1–M7 fixed on the fix pass and verified in round 2. M8 (nit) is wontfix. Disposition: accepted-exceptions, 0 open.
 - Round 2: Done
+- Round 3: fix pass addresses M9.
+- Round 4: Done
 ## Notes
 
 - Why: Steve 2026-11-28, a library separate from Ramani and from timewarp-architecture, so
@@ -188,3 +211,11 @@ Gates:
 - Node names (implementer): a project node is the project file name without the extension.
   A package node is the package id as written. The parent of a project is the solution
   folder `Name` with leading and trailing slashes removed (`/source/` is `source`).
+- Unresolved include (implementer): after substituting `$(MSBuildThisFileDirectory)` and
+  `$(MSBuildProjectDirectory)`, a node name that contains `$(` is left off the graph.
+  A package name is the Include text. A project name is the file name without the
+  extension, so `$(SourceDirectory)x/x.csproj` stays a project named `x`.
+  `UnresolvedReferences` lists the include, the declaring file, and the line. The same
+  file and line are listed once when several projects import that file. PropertyGroups
+  are not read. The package ids in timewarp-architecture are composed from other
+  properties, and reading those needs MSBuild evaluation.
