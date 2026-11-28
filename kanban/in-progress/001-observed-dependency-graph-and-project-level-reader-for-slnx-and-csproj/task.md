@@ -120,6 +120,14 @@ Acceptance:
 
 ## Results
 
+Adds the TimeWarp.Muundo library and its test project. `ObservedGraph` holds what was read
+from a solution: project nodes, project and package reference edges, and the file and line
+each edge came from. `SolutionReader.Read` builds it by parsing `.slnx`, `.csproj`, and
+`Directory.Build.props` XML, without evaluating MSBuild. A package whose restored assets show
+it is source-only becomes a `SourcePackage` edge. `NamePairs` gives the (from, to) pairs that
+timewarp-ramani 038 takes. Also adds the fixture solutions, the readme, the org
+`assets/logo.png`, and a `global.json` that selects the Microsoft.Testing.Platform runner.
+
 ### How to validate
 
 Smoke: from the repository root, `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/clean")` returns projects `app` and `lib` under the solution folder `source`, a project reference from `app` to `lib`, and a package reference to `Shouldly`. That package edge stays `PackageReference`, and `UnknownPackageKinds` says the kind is unknown because `obj/project.assets.json` is absent. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/source-package")` reports `Source.Only` and `Content.Files` as `SourcePackage`, `Normal.Library` as `PackageReference`, and `Absent.Package` as `PackageReference` with reason `PackageAbsent` on `app` and `AssetsFileUnreadable` on `broken`.
