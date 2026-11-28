@@ -8,10 +8,12 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Term | Meaning |
 |------|---------|
-| _example_ | Replace this row with a repo-specific word and its one meaning. This example row is not a glossary entry. |
+| Muundo | Swahili for structure. This library: the projects and packages a .NET solution declares, as data. |
+| Observed graph | The nodes and edges `SolutionReader` reports. It is not a rule and not a picture. |
+| Source package | A NuGet package whose source compiles into the consumer and that adds no `lib` assembly. The edge kind is `SourcePackage`. |
 
 ## Acronyms
 
 | Acronym | Expansion |
 |---------|-----------|
-| _example_ | Replace this row with a repo-specific short form and what it expands to. This example row is not a glossary entry. |
+| NuGet | The package system a `PackageReference` names. A package id such as `Shouldly` is a NuGet id. |

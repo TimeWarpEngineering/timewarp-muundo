@@ -47,19 +47,69 @@ draws it. Muundo depends on neither.
   call. `./bin/dev build`, `./bin/dev test`, `ganda repo audit` pass. tw-csharp
   conventions. Files under 500 lines.
 
+## Goal (implementer restatement)
+
+Ship `TimeWarp.Muundo`, a library that reads a `.slnx` (or a directory that holds one) and
+returns an immutable `ObservedGraph` of what that solution references. A node is a project
+or a NuGet package id. `Namespace` is on the kind enum for the later namespace reader and
+this reader does not emit it. A project node can name the solution folder it sits in. An
+edge is a project reference, an ordinary package reference, or a source-only package, and
+it records the file and line that declare it. The edges project to (from, to) name pairs in
+ordinal order, which is the shape a conformance check consumes. The library does not judge
+a dependency and does not draw one, and it does not reference Ramani, Pele, or Roslyn.
+
+Acceptance:
+
+- The library project and the Jaribu test project are both in `timewarp-muundo.slnx`.
+- A project the solution names that is missing on disk is listed on the result and does not
+  throw.
+- A reference that is declared only in `Directory.Build.props` is still an edge.
+- A source-only package (compile-time source under `content/` or `contentFiles/`, and no
+  `lib` assembly in `obj/project.assets.json`) is a `SourcePackage` edge. A normal package
+  beside it stays `PackageReference`. When the assets file is absent, the edge stays
+  `PackageReference` and the result says the kind is unknown.
+- Nodes and edges come back in ordinal name order on every read.
+- Fixtures cover a clean solution, a missing project, a props-only reference, and a
+  source-only package beside a normal one. Reading this repository is a test.
+- The readme says what Muundo is, that it does not judge or draw, and shows the call.
+
 ## Checklist
 
-- [ ] Project and test project in the solution
-- [ ] `ObservedGraph` with nodes, edges, evidence
-- [ ] `SolutionReader`, with the XML-or-MSBuild decision recorded
-- [ ] Source-only package detection
-- [ ] Fixture solutions and tests
-- [ ] Readme
+- [x] Project and test project in the solution
+- [x] `ObservedGraph` with nodes, edges, evidence
+- [x] `SolutionReader`, with the XML-or-MSBuild decision recorded
+- [x] Source-only package detection
+- [x] Fixture solutions and tests
+- [x] Readme
 - [ ] PR open, CI green
 
 ## Session
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
+- Implementer: the test project carries no `NoWarn`. The build is clean without it.
+- Implementer: `Directory.Packages.props` has versions for the fixture package ids
+  (`From.Props`, `Normal.Library`, `Source.Only`, `Content.Files`) so central package
+  management matches the fixture files. The solution does not restore those ids.
+- Implementer: added `assets/logo.png`. `source/Directory.Build.props` already named that
+  icon and the file was missing.
+- Implementer: `ganda repo audit` passes with two warnings that were already the repo's.
+  `ci-code-coverage` wants coverage flags on the dev test command, and the check could not
+  edit that invocation. `vscode-window-icon` wants a `.vscode/settings.json`, which
+  `.gitignore` keeps untracked.
+
+## Results
+
+### How to validate
+
+Smoke: from the repository root, `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/clean")` returns projects `app` and `lib` under the solution folder `source`, a project reference from `app` to `lib`, and a package reference to `Shouldly`. That package edge stays `PackageReference`, and `UnknownPackageKinds` says the kind is unknown because `obj/project.assets.json` is absent. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/source-package")` reports `Source.Only` and `Content.Files` as `SourcePackage` and `Normal.Library` as `PackageReference`.
+
+Expect: node and edge order is ordinal by name on every read. A project the solution names that is missing on disk is listed on `MissingProjects` and does not throw. A reference that exists only in `Directory.Build.props` is an edge whose evidence file is that props file. Reading this repository returns `timewarp-muundo` under `source`, `timewarp-muundo-tests` under `tests`, and a project reference between them. `NamePairs` is the edges as (from, to) in that same order.
+
+Gates:
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — passed, 7 tests. The file is a standalone runfile (`#if !JARIBU_MULTI`).
+- `ganda repo audit` — passed (43 passed, 0 failed, 2 warnings: `ci-code-coverage`, `vscode-window-icon`)
 
 ## Notes
 
@@ -72,3 +122,29 @@ draws it. Muundo depends on neither.
   exact one where it ships partial types the consumer completes.
   `SourcePackage` is what the Pele adapter (task 003) draws as `«merge»`.
 - No release in this task. The package only has to pack.
+- Reader (implementer): the reader parses project XML. It does not evaluate the project with
+  MSBuild. Evaluation would apply conditions and central package versions, and it needs an
+  SDK on the machine plus the Microsoft.Build assemblies. This package is the observed-data
+  half Ramani and Pele call, and the namespace reader (task 002) is the project that takes
+  the Roslyn and MSBuild workspace stack. A read here should not require that stack.
+  Plain XML of the csproj alone would miss `Directory.Build.props`. The reader therefore
+  also reads the nearest `Directory.Build.props` and `Directory.Build.targets` walking up
+  from the project, and `Import` paths that are literal, `$(MSBuildThisFileDirectory)`,
+  `$(MSBuildProjectDirectory)`, or `$([MSBuild]::GetPathOfFileAbove(...))`. Those imports
+  are how this repository's own package references reach every project. An item that
+  carries a `Condition` is still reported; the condition is not evaluated. A version that
+  lives only in `Directory.Packages.props` is not part of the graph: the package id on
+  `PackageReference` is the node name.
+- Source-only marker (implementer): a package is source-only when `obj/project.assets.json`
+  shows compile-time source and no lib assembly. Compile-time source is a file under
+  `content/` or `contentFiles/` ending in `.cs`, `.vb`, `.fs`, `.fsx`, or `.csx`, or a
+  `contentFiles` entry whose `buildAction` is `Compile`. A lib assembly is a `lib/**/*.dll`
+  path in `libraries[].files` or in a target's `compile` or `runtime` group.
+  TimeWarp.Nuru.DevCli matches: `content/any/**/*.cs`, a props file that compiles those
+  files into the consumer, and no `lib` assembly. An analyzer dll under `analyzers/` is
+  not a lib assembly and is not, by itself, a source package. When the assets file is
+  missing, unreadable, or has no entry for the package, the edge stays `PackageReference`
+  and `UnknownPackageKinds` carries the package.
+- Node names (implementer): a project node is the project file name without the extension.
+  A package node is the package id as written. The parent of a project is the solution
+  folder `Name` with leading and trailing slashes removed (`/source/` is `source`).

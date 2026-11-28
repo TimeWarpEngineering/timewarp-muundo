@@ -1,2 +1,8 @@
 <Solution>
+  <Folder Name="/source/">
+    <Project Path="source/timewarp-muundo/timewarp-muundo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/timewarp-muundo-tests/timewarp-muundo-tests.csproj" />
+  </Folder>
 </Solution>
