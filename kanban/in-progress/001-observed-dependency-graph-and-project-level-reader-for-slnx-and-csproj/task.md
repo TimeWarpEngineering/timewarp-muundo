@@ -117,6 +117,7 @@ Acceptance:
   without that runner.
 - Fix pass: the runfile `#:project` path uses `$(SourceDirectory)`. The
   `runfile-project-directives` audit rejects a relative path.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:24:53Z
 
 ## Results
 
