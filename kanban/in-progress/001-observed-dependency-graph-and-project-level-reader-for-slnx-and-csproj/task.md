@@ -126,6 +126,7 @@ Acceptance:
 - Review oracle round 3 (2026-11-29): Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed, max-turns 200. Whole branch re-read. One new open suggestion, M9: an `Include` holding an MSBuild property becomes a node named `$(…)`. The round 2 disposition is reopened. Fix pass requested. See `review/round-3/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6bb16048-d65d-49a8-a0a9-fc64edfe5149, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-28T23:28:41Z
 - Fix pass (M9): a node name that contains `$(` stays off the graph. `UnresolvedReferences` lists the include with its file and line. A project path whose file name is literal stays, which is how `$(SourceDirectory)…/timewarp-muundo.csproj` remains the edge to `timewarp-muundo`. The fixture package include is the raw text `$(MuundoUnresolvedFixturePackageId)`. `cpm-consistency` matches that text, so the root `Directory.Packages.props` carries a `PackageVersion` with the same include. The property is set to `Muundo.Unresolved.Fixture` so MSBuild does not expand the include to empty. The solution does not restore it.
+- Review oracle round 4 (2026-11-29): Claude Code (claude-opus-5-5), effort 2, roster general, session id not exposed, max-turns 120. Fix delta 0d59714 reviewed. M9 is verified fixed, and no new findings. Disposition accepted-exceptions, 0 open. See `review/round-4/merged.md` and `review/disposition.md`.
 
 ## Results
 
@@ -156,16 +157,18 @@ Gates:
 - Round 1 (2026-11-29, effort 3, roster general): 2 bug, 2 suggestion, 3 nit. The fix pass addresses M1–M7.
 - Round 2 (2026-11-29, effort 2, roster general): M1–M7 verified fixed against ec3db76. One new nit, M8: no test checks that resolved packages stay off `UnknownPackageKinds`. M8 is wontfix with a stated rationale.
 - Round 3 (2026-11-29, effort 3, roster general): the whole branch was read again. M1–M7 stay fixed and M8 stays wontfix. One new suggestion, M9: a package or project `Include` whose node name contains `$(` was becoming a node, and a package got the wrong unknown-kind reason `PackageAbsent`. This fix pass leaves that name off the graph and lists it on `UnresolvedReferences`.
-- Current counts: bug 2 fixed; suggestion 2 verified fixed, M9 addressed on this pass and pending re-review; nit 3 fixed, 1 wontfix.
-- Disposition: **pending**. Re-review M9. M8 stays wontfix.
+- Round 4 (2026-11-29, effort 2, roster general): fix delta 0d59714 reviewed. M9 is verified fixed: a `$(` node name is left off the graph and listed on `UnresolvedReferences`, and the `unresolved` fixture test covers it. No new findings.
+- Final counts: bug 2 fixed; suggestion 3 fixed; nit 3 fixed, 1 wontfix (M8). 0 open.
+- Disposition: **accepted-exceptions**. M8 (nit) is wontfix: the fixture change is stated, and the unknown entry is added only on the classify-failed branch.
 - M1: `assets/logo.png` is the org logo. M2: `./bin/dev test` passed, 12 tests. M3: a repeated path is read once, and a repeated project name throws with both paths. M4: `NamePairs` and the readme say every edge kind is included. M5: the fixture package versions stay in the root `Directory.Packages.props` because `cpm-consistency` requires them. M6: `NuGet` is a term. M7: tests cover `PackageAbsent`, `AssetsFileUnreadable`, and a reference declared twice.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/round-4/general.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1 findings M1–M7 fixed on the fix pass and verified in round 2. M8 (nit) is wontfix. Disposition: accepted-exceptions, 0 open.
 - Round 2: Done
-- Round 3: fix pass addresses M9. Pending re-review.
+- Round 3: fix pass addresses M9.
+- Round 4: Done
 ## Notes
 
 - Why: Steve 2026-11-28, a library separate from Ramani and from timewarp-architecture, so

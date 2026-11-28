@@ -1,21 +1,19 @@
 # Disposition — task 001
 
-> **Reopened by round 3 (2026-11-29).** Round 3 (effort 3, general) raised M9, a suggestion,
-> and it is open. This round 2 disposition no longer holds. A new disposition is written
-> after the M9 fix pass and the next round. See `review/round-3/merged.md`.
-
 **Date:** 2026-11-29
 **Outcome:** accepted-exceptions
-**Rounds:** 2
+**Rounds:** 4
 **Final open count:** 0
 
 ## Summary
 
-Round 1 (effort 3, general) raised 2 bugs, 2 suggestions, and 3 nits. The fix pass in
-ec3db76 fixed all seven. Round 2 (effort 2, general) checked those fixes against the delta
-and raised one new nit, M8: after the fixture was extended, no test checks that resolved
-packages stay off `UnknownPackageKinds`. M8 was accepted as an exception. Final: 7 fixed,
-1 wontfix, 0 open.
+Round 1 (effort 3, general) raised 2 bugs, 2 suggestions, and 3 nits (M1–M7). All seven
+were fixed in ec3db76, and round 2 (effort 2) verified them. Round 2 raised one nit, M8,
+which was accepted as an exception. Round 3 (effort 3) read the whole branch again and
+raised one suggestion, M9: an `Include` holding an MSBuild property became a node. The fix
+pass in 0d59714 leaves such a name off the graph and lists it on `UnresolvedReferences`.
+Round 4 (effort 2) verified M9 as fixed and raised nothing new. Final: 8 fixed, 1 wontfix,
+0 open.
 
 ## Exception log
 
