@@ -3,9 +3,11 @@
 #endregion
 #region Design
 // Projects named by the solution become Project nodes. A file that is not on disk is reported on
-// the result and skipped, so one missing project does not fail the read. Package kind comes from
-// PackageAssetIndex. The same reference declared twice keeps the evidence that sorts first by
-// file path, then line, so the graph does not depend on import order.
+// the result and skipped, so one missing project does not fail the read. A path listed twice is
+// read once. Two different paths with the same project file name fail the read, and the message
+// names both paths. Package kind comes from PackageAssetIndex. The same reference declared twice
+// keeps the evidence that sorts first by file path, then line, so the graph does not depend on
+// import order.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -17,10 +19,12 @@ public static class SolutionReader
 {
   /// <summary>
   /// Reads <paramref name="path"/>, a <c>.slnx</c> file or a directory that contains one.
+  /// A project path listed twice is read once. Two projects with the same file name and different paths fail the read.
   /// </summary>
   /// <param name="path">The solution file, or a directory whose <c>.slnx</c> to read.</param>
   /// <returns>The graph, any missing projects, and any package whose kind is unknown.</returns>
   /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty or is not a solution file or a directory that contains one.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static SolutionReadResult Read(string path)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -33,7 +37,7 @@ public static class SolutionReader
     List<MissingProject> missing = [];
     List<UnknownPackageKind> unknown = [];
 
-    foreach (SlnxDocument.ProjectEntry project in SlnxDocument.Load(solutionPath))
+    foreach (SlnxDocument.ProjectEntry project in DistinctProjects(SlnxDocument.Load(solutionPath)))
     {
       accumulator.AddProject(project.Name, project.Parent);
       if (!File.Exists(project.FullPath))
@@ -170,6 +174,31 @@ public static class SolutionReader
   {
     string relative = Path.GetRelativePath(solutionDirectory, fullPath);
     return relative.Replace('\\', '/');
+  }
+
+  private static List<SlnxDocument.ProjectEntry> DistinctProjects(IReadOnlyList<SlnxDocument.ProjectEntry> projects)
+  {
+    List<SlnxDocument.ProjectEntry> distinct = [];
+    Dictionary<string, SlnxDocument.ProjectEntry> byName = new(StringComparer.Ordinal);
+    HashSet<string> seenPaths = new(StringComparer.Ordinal);
+
+    foreach (SlnxDocument.ProjectEntry project in projects)
+    {
+      if (!seenPaths.Add(project.FullPath)) continue;
+
+      if (byName.TryGetValue(project.Name, out SlnxDocument.ProjectEntry earlier))
+      {
+        throw new InvalidOperationException
+        (
+          $"The solution names '{project.Name}' twice: '{earlier.RelativePath}' and '{project.RelativePath}'."
+        );
+      }
+
+      byName.Add(project.Name, project);
+      distinct.Add(project);
+    }
+
+    return distinct;
   }
 
   private sealed class GraphAccumulator

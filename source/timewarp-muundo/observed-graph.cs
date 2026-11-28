@@ -3,8 +3,9 @@
 #endregion
 #region Design
 // The constructor sorts and rejects duplicate nodes and edges, so two reads of the same files
-// return the same order (ordinal by name, then kind). NamePairs is Edges projected to (from, to)
-// in that same order.
+// return the same order (ordinal by name, then kind). NamePairs is every edge, including
+// SourcePackage, projected to (from, to) in that same order. A caller that must leave source
+// packages out filters Edges by Kind first.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -43,7 +44,12 @@ public sealed class ObservedGraph
   /// <summary>Edges in ordinal order of from, then to, then kind.</summary>
   public IReadOnlyList<ObservedEdge> Edges { get; }
 
-  /// <summary>The (from, to) names of <see cref="Edges"/>, in the same order.</summary>
+  /// <summary>
+  /// The (from, to) names of <see cref="Edges"/>, in the same order.
+  /// Every edge kind is included, including <see cref="ObservedEdgeKind.SourcePackage"/>.
+  /// A caller that must leave source packages out filters <see cref="Edges"/> by
+  /// <see cref="ObservedEdgeKind"/> first.
+  /// </summary>
   public IReadOnlyList<ObservedNamePair> NamePairs { get; }
 
   private static ObservedNode[] OrderNodes(IEnumerable<ObservedNode> nodes)

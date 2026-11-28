@@ -1,5 +1,5 @@
 #!/usr/bin/env -S dotnet --
-#:project ../../source/timewarp-muundo/timewarp-muundo.csproj
+#:project $(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj
 
 #region Purpose
 // SolutionReader.Read against fixture solutions and this repository.
@@ -107,11 +107,10 @@ public class Read_Given_
     SolutionReadResult result = SolutionReader.Read(Path.Combine(Fixture("source-package"), "source-package.slnx"));
 
     result.Graph.Nodes.Select(node => node.Name).ToArray()
-      .ShouldBe(["Content.Files", "Normal.Library", "Source.Only", "app"]);
+      .ShouldBe(["Absent.Package", "Content.Files", "Normal.Library", "Source.Only", "app", "broken"]);
     Edge(result, "app", "Normal.Library").Kind.ShouldBe(ObservedEdgeKind.PackageReference);
     Edge(result, "app", "Source.Only").Kind.ShouldBe(ObservedEdgeKind.SourcePackage);
     Edge(result, "app", "Content.Files").Kind.ShouldBe(ObservedEdgeKind.SourcePackage);
-    result.UnknownPackageKinds.ShouldBeEmpty();
     result.MissingProjects.ShouldBeEmpty();
     await Task.CompletedTask;
   }
@@ -132,6 +131,71 @@ public class Read_Given_
     string[] once = Names(result);
     string[] twice = Names(SolutionReader.Read(RepoRoot()));
     twice.ShouldBe(once);
+    await Task.CompletedTask;
+  }
+
+  public static async Task PackageAbsent_Should_StayAPackageReference()
+  {
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(Fixture("source-package"), "source-package.slnx"));
+
+    ObservedEdge edge = Edge(result, "app", "Absent.Package");
+    edge.Kind.ShouldBe(ObservedEdgeKind.PackageReference);
+    UnknownPackageKind unknown = result.UnknownPackageKinds.Single
+    (
+      kind => kind.Project == "app" && kind.PackageId == "Absent.Package"
+    );
+    unknown.Reason.ShouldBe(UnknownPackageKind.PackageAbsent);
+    await Task.CompletedTask;
+  }
+
+  public static async Task AssetsFileUnreadable_Should_StayAPackageReference()
+  {
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(Fixture("source-package"), "source-package.slnx"));
+
+    ObservedEdge edge = Edge(result, "broken", "Absent.Package");
+    edge.Kind.ShouldBe(ObservedEdgeKind.PackageReference);
+    UnknownPackageKind unknown = result.UnknownPackageKinds.Single(kind => kind.Project == "broken");
+    unknown.PackageId.ShouldBe("Absent.Package");
+    unknown.Reason.ShouldBe(UnknownPackageKind.AssetsFileUnreadable);
+    await Task.CompletedTask;
+  }
+
+  public static async Task RepeatedProjectName_Should_NameBothPaths()
+  {
+    string fixture = Fixture("duplicate-name");
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      () => SolutionReader.Read(Path.Combine(fixture, "duplicate-name.slnx"))
+    );
+    exception.Message.ShouldContain("app");
+    exception.Message.ShouldContain("one/app/app.csproj");
+    exception.Message.ShouldContain("two/app/app.csproj");
+    await Task.CompletedTask;
+  }
+
+  public static async Task RepeatedProjectPath_Should_BeReadOnce()
+  {
+    string fixture = Fixture("duplicate-path");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "duplicate-path.slnx"));
+
+    result.Graph.Nodes.Select(node => node.Name).ToArray().ShouldBe(["Shouldly", "app"]);
+    result.Graph.Edges.ShouldHaveSingleItem();
+    result.MissingProjects.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ReferenceDeclaredTwice_Should_KeepTheEarliestEvidence()
+  {
+    string fixture = Fixture("twice");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "twice.slnx"));
+
+    ObservedEdge edge = result.Graph.Edges.ShouldHaveSingleItem();
+    edge.From.ShouldBe("app");
+    edge.To.ShouldBe("From.Props");
+    edge.Kind.ShouldBe(ObservedEdgeKind.PackageReference);
+    edge.Evidence.File.ShouldBe("Directory.Build.props");
+    edge.Evidence.Line.ShouldBe(LineOf(fixture, "Directory.Build.props", "Include=\"From.Props\""));
+    edge.Evidence.Line.ShouldBeLessThan(LaterLine(fixture, "Directory.Build.props", "Include=\"From.Props\""));
     await Task.CompletedTask;
   }
 
@@ -190,6 +254,21 @@ public class Read_Given_
     }
 
     throw new InvalidOperationException($"'{fragment}' was not found in {relativeFile}.");
+  }
+
+  private static int LaterLine(string solutionDirectory, string relativeFile, string fragment)
+  {
+    string path = Path.Combine(solutionDirectory, relativeFile.Replace('/', Path.DirectorySeparatorChar));
+    string[] lines = File.ReadAllLines(path);
+    int found = 0;
+    for (int index = 0; index < lines.Length; index++)
+    {
+      if (!lines[index].Contains(fragment, StringComparison.Ordinal)) continue;
+      found++;
+      if (found == 2) return index + 1;
+    }
+
+    throw new InvalidOperationException($"'{fragment}' was not found twice in {relativeFile}.");
   }
 }
 }

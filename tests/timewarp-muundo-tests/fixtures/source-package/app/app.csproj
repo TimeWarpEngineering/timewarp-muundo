@@ -6,5 +6,6 @@
     <PackageReference Include="Normal.Library" />
     <PackageReference Include="Source.Only" />
     <PackageReference Include="Content.Files" />
+    <PackageReference Include="Absent.Package" />
   </ItemGroup>
 </Project>

@@ -15,4 +15,4 @@ IReadOnlyList<ObservedNamePair> pairs = result.Graph.NamePairs;
 
 A source-only package, whose files compile into the consumer and which adds no assembly, is an edge of kind `SourcePackage`. The reader tells that apart from an ordinary package by `obj/project.assets.json`. When that file is absent, the edge stays `PackageReference` and `UnknownPackageKinds` says the kind is unknown.
 
-`NamePairs` is the (from, to) projection of the edges.
+`NamePairs` is the (from, to) projection of every edge, including `SourcePackage`. A caller that must leave source packages out filters `Edges` by `Kind` first.

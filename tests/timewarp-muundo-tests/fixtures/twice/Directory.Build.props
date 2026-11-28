@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="From.Props" />
+    <PackageReference Include="From.Props" />
+  </ItemGroup>
+</Project>
