@@ -47,20 +47,105 @@ draws it. Muundo depends on neither.
   call. `./bin/dev build`, `./bin/dev test`, `ganda repo audit` pass. tw-csharp
   conventions. Files under 500 lines.
 
+## Goal (implementer restatement)
+
+Ship TimeWarp.Muundo, a library that reads a `.slnx` file, or a directory that holds one, and
+returns an immutable graph of the projects and packages that solution declares. A node is a
+project or a NuGet package id. `Namespace` stays on the kind enum for the later namespace
+reader, and this reader does not emit it. A project node can name the solution folder it sits
+in. An edge is a project reference, an ordinary package reference, or a source-only package,
+and it records the file and line that declare it. The library does not judge a dependency and
+does not draw one, and it does not reference Ramani, Pele, or Roslyn.
+
+Acceptance:
+
+- The library project and the Jaribu test project are both in `timewarp-muundo.slnx`.
+- A project the solution names that is missing on disk is listed on the result and does not
+  throw.
+- A project path listed twice is read once. Two different paths that share a project file
+  name fail the read with one message that names both paths.
+- A reference declared only in `Directory.Build.props` is still an edge. When the same
+  reference is declared more than once, the evidence that sorts first by file path, then by
+  line, is the one kept.
+- A source-only package (compile-time source under `content/` or `contentFiles/`, and no
+  `lib` assembly in `obj/project.assets.json`) is a `SourcePackage` edge. A normal package
+  beside it stays `PackageReference`. When the assets file is absent, unreadable, or has no
+  entry for the package, the edge stays `PackageReference` and the result says why the kind
+  is unknown.
+- `NamePairs` projects every edge, including `SourcePackage`, to (from, to) pairs in ordinal
+  order. A caller that must leave source packages out filters `Edges` by kind first.
+- Nodes and edges come back in ordinal name order on every read.
+- Fixtures cover a clean solution, a missing project, a props-only reference, a source-only
+  package beside a normal one, an unknown package kind, and a reference declared twice.
+  Reading this repository is a test.
+- The readme says what Muundo is, that it does not judge or draw, shows the call, and says
+  that `NamePairs` includes every edge kind.
+
 ## Checklist
 
-- [ ] Project and test project in the solution
-- [ ] `ObservedGraph` with nodes, edges, evidence
-- [ ] `SolutionReader`, with the XML-or-MSBuild decision recorded
-- [ ] Source-only package detection
-- [ ] Fixture solutions and tests
-- [ ] Readme
+- [x] Project and test project in the solution
+- [x] `ObservedGraph` with nodes, edges, evidence
+- [x] `SolutionReader`, with the XML-or-MSBuild decision recorded
+- [x] Source-only package detection
+- [x] Fixture solutions and tests
+- [x] Readme
 - [ ] PR open, CI green
 
 ## Session
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
+- Implementer: the test project carries no `NoWarn`. The build is clean without it.
+- Implementer: `Directory.Packages.props` has versions for the fixture package ids
+  (`From.Props`, `Normal.Library`, `Source.Only`, `Content.Files`, `Absent.Package`).
+  `cpm-consistency` discovers every `PackageReference` in the repo, including fixture
+  projects and props, and it reads only the root `Directory.Packages.props`. A
+  fixture-local packages file would not satisfy that check. The solution does not
+  restore those ids.
+- Implementer: added `assets/logo.png`. `source/Directory.Build.props` already named that
+  icon and the file was missing.
+- Implementer: `ganda repo audit` passes with two warnings that were already the repo's.
+  `ci-code-coverage` wants coverage flags on the dev test command, and the check could not
+  edit that invocation. `vscode-window-icon` wants a `.vscode/settings.json`, which
+  `.gitignore` keeps untracked.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T22:55:36Z
+- Review oracle round 1 (2026-11-29): Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed. 7 open findings (M1–M7). Fix pass requested. See `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4034a345-7fc9-42e6-8e8f-d9a2446b685c, max-turns 200, artifacts general.md, merged.md — 2026-11-28T22:59:29Z
+- Review oracle round 2 (2026-11-29): Claude Code (claude-opus-5-5), effort 2, roster general, session id not exposed. M1–M7 fixed; M8 nit wontfix; disposition accepted-exceptions. See `review/round-2/merged.md` and `review/disposition.md`.
+- Fix pass: `assets/logo.png` is the org logo the sibling repos pack (4778 bytes).
+- Fix pass: `global.json` selects the Microsoft.Testing.Platform runner. `./bin/dev test`
+  is `dotnet test`, and the .NET 10+ SDK refuses the VSTest target for this project
+  without that runner.
+- Fix pass: the runfile `#:project` path uses `$(SourceDirectory)`. The
+  `runfile-project-directives` audit rejects a relative path.
 
+## Results
+
+### How to validate
+
+Smoke: from the repository root, `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/clean")` returns projects `app` and `lib` under the solution folder `source`, a project reference from `app` to `lib`, and a package reference to `Shouldly`. That package edge stays `PackageReference`, and `UnknownPackageKinds` says the kind is unknown because `obj/project.assets.json` is absent. `SolutionReader.Read("tests/timewarp-muundo-tests/fixtures/source-package")` reports `Source.Only` and `Content.Files` as `SourcePackage`, `Normal.Library` as `PackageReference`, and `Absent.Package` as `PackageReference` with reason `PackageAbsent` on `app` and `AssetsFileUnreadable` on `broken`.
+
+Expect: node and edge order is ordinal by name on every read. A project the solution names that is missing on disk is listed on `MissingProjects` and does not throw. A path listed twice is read once. Two different paths that share a project file name throw `InvalidOperationException`, and the message names both paths. A reference that exists only in `Directory.Build.props` is an edge whose evidence file is that props file. When the same reference is declared more than once, the evidence that sorts first by file path, then line, is the one kept. Reading this repository returns `timewarp-muundo` under `source`, `timewarp-muundo-tests` under `tests`, and a project reference between them. `NamePairs` is every edge, including `SourcePackage`, as (from, to) in that same order. A caller that must leave source packages out filters `Edges` by `Kind` first.
+
+Gates:
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — passed, 12 tests. The file is a standalone runfile (`#if !JARIBU_MULTI`).
+- `./bin/dev test` — passed, 12 succeeded, 0 failed. This is the `dotnet test` path (`JARIBU_MULTI`, Microsoft.Testing.Platform).
+- `ganda repo audit` — passed (44 passed, 0 failed, 2 warnings: `ci-code-coverage`, `vscode-window-icon`)
+
+### Review
+
+- Round 1 (2026-11-29, effort 3, roster general): 2 bug, 2 suggestion, 3 nit. The fix pass addresses M1–M7.
+- Round 2 (2026-11-29, effort 2, roster general): M1–M7 verified fixed against ec3db76. One new nit, M8: no test checks that resolved packages stay off `UnknownPackageKinds`. M8 is wontfix with a stated rationale.
+- Final counts: bug 2 fixed; suggestion 2 fixed; nit 3 fixed, 1 wontfix; 0 open.
+- Disposition: **accepted-exceptions** (M8 nit, decided by the review oracle; a human may reopen it as a one-line follow-up).
+- M1: `assets/logo.png` is the org logo. M2: `./bin/dev test` passed, 12 tests. M3: a repeated path is read once, and a repeated project name throws with both paths. M4: `NamePairs` and the readme say every edge kind is included. M5: the fixture package versions stay in the root `Directory.Packages.props` because `cpm-consistency` requires them. M6: `NuGet` is a term. M7: tests cover `PackageAbsent`, `AssetsFileUnreadable`, and a reference declared twice.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1 findings M1–M7 fixed on the fix pass and verified in round 2. M8 (nit) is wontfix. Disposition: accepted-exceptions, 0 open.
+- Round 2: Done
 ## Notes
 
 - Why: Steve 2026-11-28, a library separate from Ramani and from timewarp-architecture, so
@@ -72,3 +157,34 @@ draws it. Muundo depends on neither.
   exact one where it ships partial types the consumer completes.
   `SourcePackage` is what the Pele adapter (task 003) draws as `«merge»`.
 - No release in this task. The package only has to pack.
+- Reader (implementer): the reader parses project XML. It does not evaluate the project with
+  MSBuild. Evaluation would apply conditions and central package versions, and it needs an
+  SDK on the machine plus the Microsoft.Build assemblies. This package is the observed-data
+  half Ramani and Pele call, and the namespace reader (task 002) is the project that takes
+  the Roslyn and MSBuild workspace stack. A read here should not require that stack.
+  Plain XML of the csproj alone would miss `Directory.Build.props`. The reader therefore
+  also reads the nearest `Directory.Build.props` and `Directory.Build.targets` walking up
+  from the project, and `Import` paths that are literal, `$(MSBuildThisFileDirectory)`,
+  `$(MSBuildProjectDirectory)`, or `$([MSBuild]::GetPathOfFileAbove(...))`. Those imports
+  are how this repository's own package references reach every project. An item that
+  carries a `Condition` is still reported; the condition is not evaluated. A version that
+  lives only in `Directory.Packages.props` is not part of the graph: the package id on
+  `PackageReference` is the node name.
+- Source-only marker (implementer): a package is source-only when `obj/project.assets.json`
+  shows compile-time source and no lib assembly. Compile-time source is a file under
+  `content/` or `contentFiles/` ending in `.cs`, `.vb`, `.fs`, `.fsx`, or `.csx`, or a
+  `contentFiles` entry whose `buildAction` is `Compile`. A lib assembly is a `lib/**/*.dll`
+  path in `libraries[].files` or in a target's `compile` or `runtime` group.
+  TimeWarp.Nuru.DevCli matches: `content/any/**/*.cs`, a props file that compiles those
+  files into the consumer, and no `lib` assembly. An analyzer dll under `analyzers/` is
+  not a lib assembly and is not, by itself, a source package. When the assets file is
+  missing, unreadable, or has no entry for the package, the edge stays `PackageReference`
+  and `UnknownPackageKinds` carries the package.
+- `global.json` selects `"runner": "Microsoft.Testing.Platform"`. `./bin/dev test` runs
+  `dotnet test`, and the .NET 10+ SDK refuses the VSTest target for a testing-platform
+  project unless that runner is selected.
+- A project path listed twice is read once. Two different paths with the same project
+  file name fail the read, and the message names both paths.
+- Node names (implementer): a project node is the project file name without the extension.
+  A package node is the package id as written. The parent of a project is the solution
+  folder `Name` with leading and trailing slashes removed (`/source/` is `source`).
