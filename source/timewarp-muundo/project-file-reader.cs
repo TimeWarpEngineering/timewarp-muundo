@@ -6,7 +6,11 @@
 // and Directory.Build.targets walking up from the project, and Import paths it can resolve: a literal
 // path, $(MSBuildThisFileDirectory), $(MSBuildProjectDirectory), and
 // $([MSBuild]::GetPathOfFileAbove('file', 'start')). A Condition is not evaluated; the declared item
-// is still collected. An import whose path still contains '$' or that is not on disk is skipped.
+// is still collected. An import whose path contains '$' or that is not on disk is skipped.
+// After those two substitutions, SolutionReader leaves off the graph an Include whose node name
+// contains $(. A package name is the Include text. A project name is the file name without an
+// extension, so $(SourceDirectory)x/x.csproj stays a project named x. The include is reported on
+// UnresolvedReferences with the declaring file and line. PropertyGroups are not read.
 #endregion
 
 namespace TimeWarp.Muundo;

@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 459
-- Effort: 2
+- Lines changed: 2348
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Scope (review oracle, round 1)
 
@@ -40,3 +40,12 @@
 **Reviewer roster:** general
 **Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed
 **Ground rules:** as round 1. Round 1 files are frozen.
+
+## Scope (review oracle, round 3)
+
+**Date:** 2026-11-29
+**Diff scope:** the whole branch, `git diff master...HEAD` (2348 lines). No product file changed after ec3db76; later commits touch only the kitchen. M1–M8 are carried, and the full diff is read again for new defects.
+**Effort:** 3 (by-diff budget above). Roster axis `general`, one general reviewer.
+**Reviewer roster:** general
+**Session IDs:** review oracle, Claude Code (claude-opus-5-5), headless, session id not exposed
+**Ground rules:** as round 1. Round 1 and round 2 files are frozen.

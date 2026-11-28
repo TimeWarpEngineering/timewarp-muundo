@@ -7,7 +7,9 @@
 // read once. Two different paths with the same project file name fail the read, and the message
 // names both paths. Package kind comes from PackageAssetIndex. The same reference declared twice
 // keeps the evidence that sorts first by file path, then line, so the graph does not depend on
-// import order.
+// import order. A node name that contains $( is left off the graph and reported on
+// UnresolvedReferences. A package name is the Include text. A project name is the file name,
+// so $(SourceDirectory)x/x.csproj stays a project named x. PropertyGroups are not read.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -22,7 +24,7 @@ public static class SolutionReader
   /// A project path listed twice is read once. Two projects with the same file name and different paths fail the read.
   /// </summary>
   /// <param name="path">The solution file, or a directory whose <c>.slnx</c> to read.</param>
-  /// <returns>The graph, any missing projects, and any package whose kind is unknown.</returns>
+  /// <returns>The graph, any missing projects, any package whose kind is unknown, and any include whose node name contains <c>$(</c>.</returns>
   /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty or is not a solution file or a directory that contains one.</exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static SolutionReadResult Read(string path)
@@ -36,6 +38,7 @@ public static class SolutionReader
     GraphAccumulator accumulator = new();
     List<MissingProject> missing = [];
     List<UnknownPackageKind> unknown = [];
+    List<UnresolvedReference> unresolved = [];
 
     foreach (SlnxDocument.ProjectEntry project in DistinctProjects(SlnxDocument.Load(solutionPath)))
     {
@@ -46,10 +49,10 @@ public static class SolutionReader
         continue;
       }
 
-      ReadProject(project, solutionDirectory, accumulator, unknown);
+      ReadProject(project, solutionDirectory, accumulator, unknown, unresolved);
     }
 
-    return new SolutionReadResult(accumulator.ToGraph(), missing, unknown);
+    return new SolutionReadResult(accumulator.ToGraph(), missing, unknown, unresolved);
   }
 
   private static void ReadProject
@@ -57,7 +60,8 @@ public static class SolutionReader
     SlnxDocument.ProjectEntry project,
     string solutionDirectory,
     GraphAccumulator accumulator,
-    List<UnknownPackageKind> unknown
+    List<UnknownPackageKind> unknown,
+    List<UnresolvedReference> unresolved
   )
   {
     string projectDirectory = Path.GetDirectoryName(project.FullPath) ?? solutionDirectory;
@@ -72,6 +76,12 @@ public static class SolutionReader
       {
         to = ProjectName(reference.Include);
         if (string.IsNullOrEmpty(to)) continue;
+        if (NameHasProperty(to))
+        {
+          AddUnresolved(unresolved, solutionDirectory, reference, UnresolvedReferenceKind.Project);
+          continue;
+        }
+
         kind = ObservedEdgeKind.ProjectReference;
         accumulator.AddReferencedProject(to);
       }
@@ -79,6 +89,12 @@ public static class SolutionReader
       {
         to = reference.Include.Trim();
         if (string.IsNullOrEmpty(to)) continue;
+        if (NameHasProperty(to))
+        {
+          AddUnresolved(unresolved, solutionDirectory, reference, UnresolvedReferenceKind.Package);
+          continue;
+        }
+
         kind = ClassifyPackage(project.Name, to, assets, unknown);
         accumulator.AddPackage(to);
       }
@@ -118,6 +134,31 @@ public static class SolutionReader
   {
     int file = string.Compare(left.File, right.File, StringComparison.Ordinal);
     return file != 0 ? file : left.Line.CompareTo(right.Line);
+  }
+
+  private static void AddUnresolved
+  (
+    List<UnresolvedReference> unresolved,
+    string solutionDirectory,
+    ProjectFileReader.DeclaredReference reference,
+    UnresolvedReferenceKind kind
+  )
+  {
+    unresolved.Add
+    (
+      new UnresolvedReference
+      (
+        reference.Include.Trim(),
+        RelativeTo(solutionDirectory, reference.File),
+        reference.Line,
+        kind
+      )
+    );
+  }
+
+  private static bool NameHasProperty(string name)
+  {
+    return name.Contains("$(", StringComparison.Ordinal);
   }
 
   private static string ProjectName(string include)

@@ -1,5 +1,9 @@
 # Disposition — task 001
 
+> **Reopened by round 3 (2026-11-29).** Round 3 (effort 3, general) raised M9, a suggestion,
+> and it is open. This round 2 disposition no longer holds. A new disposition is written
+> after the M9 fix pass and the next round. See `review/round-3/merged.md`.
+
 **Date:** 2026-11-29
 **Outcome:** accepted-exceptions
 **Rounds:** 2

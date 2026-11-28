@@ -47,6 +47,7 @@ public class Read_Given_
     result.UnknownPackageKinds[0].PackageId.ShouldBe("Shouldly");
     result.UnknownPackageKinds[0].Reason.ShouldBe(UnknownPackageKind.AssetsFileAbsent);
     result.MissingProjects.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
     result.Graph.Nodes.Select(node => node.Name).ShouldNotContain("TimeWarp.SourceGenerators");
 
     result.Graph.NamePairs.Count.ShouldBe(result.Graph.Edges.Count);
@@ -128,6 +129,7 @@ public class Read_Given_
     generators.Kind.ShouldBe(ObservedEdgeKind.PackageReference);
     generators.Evidence.File.ShouldBe("Directory.Build.props");
     result.MissingProjects.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
     string[] once = Names(result);
     string[] twice = Names(SolutionReader.Read(RepoRoot()));
     twice.ShouldBe(once);
@@ -196,6 +198,37 @@ public class Read_Given_
     edge.Evidence.File.ShouldBe("Directory.Build.props");
     edge.Evidence.Line.ShouldBe(LineOf(fixture, "Directory.Build.props", "Include=\"From.Props\""));
     edge.Evidence.Line.ShouldBeLessThan(LaterLine(fixture, "Directory.Build.props", "Include=\"From.Props\""));
+    await Task.CompletedTask;
+  }
+
+  public static async Task PropertyInclude_Should_StayOffTheGraphAndBeReported()
+  {
+    string fixture = Fixture("unresolved");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "unresolved.slnx"));
+
+    result.Graph.Nodes.Select(node => node.Name).ToArray().ShouldBe(["app", "lib"]);
+    ObservedEdge kept = result.Graph.Edges.ShouldHaveSingleItem();
+    kept.From.ShouldBe("app");
+    kept.To.ShouldBe("lib");
+    kept.Kind.ShouldBe(ObservedEdgeKind.ProjectReference);
+    kept.Evidence.File.ShouldBe("app/app.csproj");
+    kept.Evidence.Line.ShouldBe(LineOf(fixture, "app/app.csproj", "Include=\"$(SourceDirectory)../lib/lib.csproj\""));
+    result.Graph.NamePairs.ShouldHaveSingleItem().To.ShouldBe("lib");
+    result.UnknownPackageKinds.ShouldBeEmpty();
+    result.MissingProjects.ShouldBeEmpty();
+
+    result.UnresolvedReferences.Count.ShouldBe(2);
+    UnresolvedReference package = result.UnresolvedReferences[0];
+    package.Kind.ShouldBe(UnresolvedReferenceKind.Package);
+    package.Include.ShouldBe("$(MuundoUnresolvedFixturePackageId)");
+    package.File.ShouldBe("Directory.Build.props");
+    package.Line.ShouldBe(LineOf(fixture, "Directory.Build.props", "Include=\"$(MuundoUnresolvedFixturePackageId)\""));
+
+    UnresolvedReference project = result.UnresolvedReferences[1];
+    project.Kind.ShouldBe(UnresolvedReferenceKind.Project);
+    project.Include.ShouldBe("$(DevToolsProject)");
+    project.File.ShouldBe("app/app.csproj");
+    project.Line.ShouldBe(LineOf(fixture, "app/app.csproj", "Include=\"$(DevToolsProject)\""));
     await Task.CompletedTask;
   }
 
