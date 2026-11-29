@@ -219,3 +219,9 @@ Gates:
   file and line are listed once when several projects import that file. PropertyGroups
   are not read. The package ids in timewarp-architecture are composed from other
   properties, and reading those needs MSBuild evaluation.
+
+## Parked
+
+2026-11-29 at merge: PR #1 CI still pending after wait timeout; refusing merge.
+
+No failing command output.
