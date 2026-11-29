@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "targets": {
+    "net11.0": {
+      "Normal.Library/1.0.0": {
+        "type": "package",
+        "compile": {
+          "lib/net11.0/Normal.Library.dll": {}
+        },
+        "runtime": {
+          "lib/net11.0/Normal.Library.dll": {}
+        }
+      },
+      "Source.Only/1.0.0": {
+        "type": "package",
+        "build": {
+          "build/Source.Only.props": {}
+        }
+      },
+      "Content.Files/1.0.0": {
+        "type": "package",
+        "contentFiles": {
+          "contentFiles/cs/any/content-files.cs": {
+            "buildAction": "Compile"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Normal.Library/1.0.0": {
+      "type": "package",
+      "path": "normal.library/1.0.0",
+      "files": [
+        "lib/net11.0/Normal.Library.dll",
+        "normal.library.nuspec"
+      ]
+    },
+    "Source.Only/1.0.0": {
+      "type": "package",
+      "path": "source.only/1.0.0",
+      "files": [
+        "content/any/marker.cs",
+        "build/Source.Only.props",
+        "source.only.nuspec"
+      ]
+    },
+    "Content.Files/1.0.0": {
+      "type": "package",
+      "path": "content.files/1.0.0",
+      "files": [
+        "content.files.nuspec"
+      ]
+    }
+  }
+}

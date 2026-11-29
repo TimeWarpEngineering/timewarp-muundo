@@ -1,2 +1,20 @@
 # timewarp-muundo
-Reads a .NET solution and reports its structure and dependency graph
+
+TimeWarp.Muundo reads a .NET solution and reports the projects and packages it references.
+
+A picture of those references is a derived view. The rules about which dependencies are allowed live in a Ramani package model. Muundo is the other half: what the code declares, as plain data. It does not judge a dependency, and it does not draw one. It does not reference Ramani, Pele, or Roslyn.
+
+```csharp
+using TimeWarp.Muundo;
+
+SolutionReadResult result = SolutionReader.Read("app.slnx");
+IReadOnlyList<ObservedNamePair> pairs = result.Graph.NamePairs;
+```
+
+`Read` takes a `.slnx` path or a directory that contains one. Nodes and edges are ordered by name. Each edge records the file and line that declare it. A project the solution names that is missing on disk is listed on `SolutionReadResult.MissingProjects` and does not throw.
+
+An include whose node name contains `$(` is left off the graph. The reader substitutes `$(MSBuildThisFileDirectory)` and `$(MSBuildProjectDirectory)` and does not evaluate other properties. `UnresolvedReferences` lists each such include with the file and line that declare it. A project path such as `$(SourceDirectory)x/x.csproj` stays on the graph, because the node name is the file name.
+
+A source-only package, whose files compile into the consumer and which adds no assembly, is an edge of kind `SourcePackage`. The reader tells that apart from an ordinary package by `obj/project.assets.json`. When that file is absent, the edge stays `PackageReference` and `UnknownPackageKinds` says the kind is unknown.
+
+`NamePairs` is the (from, to) projection of every edge, including `SourcePackage`. A caller that must leave source packages out filters `Edges` by `Kind` first.

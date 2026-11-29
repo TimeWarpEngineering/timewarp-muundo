@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Normal.Library" />
+    <PackageReference Include="Source.Only" />
+    <PackageReference Include="Content.Files" />
+    <PackageReference Include="Absent.Package" />
+  </ItemGroup>
+</Project>
