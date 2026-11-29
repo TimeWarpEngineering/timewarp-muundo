@@ -219,3 +219,9 @@ Gates:
   file and line are listed once when several projects import that file. PropertyGroups
   are not read. The package ids in timewarp-architecture are composed from other
   properties, and reading those needs MSBuild evaluation.
+
+## Parked
+
+2026-11-29 at merge: Repo audit has blocking failures at /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-muundo/task-001-observed-dependency-graph-and-project-level-reader; refusing merge. - kanban-landed: 1 live claim kitchen(s) differ from origin-home - KitchenNotLanded: 001: kanban/in-progress/001-observed-dependency-graph-and-project-level-reader-for-slnx-and-csproj/task.md Pass --skip-audit to override (emergency only).
+
+No failing command output.
