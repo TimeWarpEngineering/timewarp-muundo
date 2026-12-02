@@ -9,7 +9,8 @@
 // The block is off the caller thread via Task.Run so a caller with a synchronization context does
 // not deadlock. The workspace's build host is reached through reflection-based JSON, so the calling
 // process has to allow that and dynamic code. A file-based app turns both off unless its properties
-// say otherwise.
+// say otherwise. A project document under that project's obj directory is generated: the SDK writes
+// AssemblyInfo and AssemblyAttributes there and lists them as documents.
 #endregion
 
 namespace TimeWarp.Muundo.Roslyn;
@@ -129,7 +130,9 @@ public static class NamespaceReader
 
   private static bool IsGenerated(Project project, SyntaxTree tree)
   {
-    if (string.IsNullOrEmpty(tree.FilePath) || SourcePackageFiles.IsGeneratorOutput(tree.FilePath))
+    if (string.IsNullOrEmpty(tree.FilePath)
+      || SourcePackageFiles.IsGeneratorOutput(tree.FilePath)
+      || IsUnderProjectIntermediate(project, tree.FilePath))
     {
       return true;
     }
@@ -143,6 +146,18 @@ public static class NamespaceReader
     }
 
     return true;
+  }
+
+  private static bool IsUnderProjectIntermediate(Project project, string filePath)
+  {
+    if (string.IsNullOrEmpty(project.FilePath)) return false;
+    string? projectDirectory = Path.GetDirectoryName(project.FilePath);
+    if (string.IsNullOrEmpty(projectDirectory)) return false;
+    string intermediate = Path.GetFullPath(Path.Combine(projectDirectory, "obj"));
+    string full = Path.GetFullPath(filePath);
+    char separator = Path.DirectorySeparatorChar;
+    string prefix = intermediate.TrimEnd(separator, Path.AltDirectorySeparatorChar) + separator;
+    return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
   }
 
   private static void AddWorkspaceFailures

@@ -39,12 +39,26 @@ public class Read_Given_
         "Alpha",
         "Alpha.Nested",
         "Beta",
+        "Chi",
         "CycleA",
         "CycleB",
         "Delta",
         "Epsilon",
         "Gamma",
+        "Iota",
+        "Kappa",
+        "Mu",
+        "Nu",
+        "Omega",
+        "Phi",
+        "Psi",
+        "Rho",
         "Shared",
+        "Sigma",
+        "Tau",
+        "Theta",
+        "Upsilon",
+        "Xi",
         "Zeta"
       ]
     );
@@ -52,9 +66,23 @@ public class Read_Given_
     (
       [
         "Beta->Alpha",
+        "Beta->Chi",
         "Beta->Delta",
         "Beta->Epsilon",
         "Beta->Gamma",
+        "Beta->Iota",
+        "Beta->Kappa",
+        "Beta->Mu",
+        "Beta->Nu",
+        "Beta->Omega",
+        "Beta->Phi",
+        "Beta->Psi",
+        "Beta->Rho",
+        "Beta->Sigma",
+        "Beta->Tau",
+        "Beta->Theta",
+        "Beta->Upsilon",
+        "Beta->Xi",
         "CycleA->CycleB",
         "CycleB->CycleA"
       ]
@@ -79,8 +107,38 @@ public class Read_Given_
 
     (Edge(result, "Beta", "Delta").Evidence.ToSymbol ?? "").ShouldContain("Marker");
     Edge(result, "Beta", "Delta").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Epsilon").Evidence.FromSymbol.ShouldBe("Beta.Dog.Box");
     Edge(result, "Beta", "Epsilon").Evidence.ToSymbol.ShouldBe("Epsilon.Item");
     Edge(result, "Beta", "Gamma").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Iota").Evidence.FromSymbol.ShouldBe("Beta.Dog.LeftOfQualified");
+    Edge(result, "Beta", "Iota").Evidence.ToSymbol.ShouldBe("Iota.Token");
+    Edge(result, "Beta", "Iota").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Mu").Evidence.ToSymbol.ShouldBe("Mu.Key");
+    Edge(result, "Beta", "Mu").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Kappa").Evidence.ToSymbol.ShouldBe("Kappa.Slot");
+    Edge(result, "Beta", "Kappa").Evidence.AdditionalCount.ShouldBe(2);
+    Edge(result, "Beta", "Sigma").Evidence.ToSymbol.ShouldBe("Sigma.Slot");
+    Edge(result, "Beta", "Sigma").Evidence.AdditionalCount.ShouldBe(2);
+    Edge(result, "Beta", "Nu").Evidence.ToSymbol.ShouldBe("Nu.Signal");
+    Edge(result, "Beta", "Nu").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Rho").Evidence.ToSymbol.ShouldBe("Rho.Widget");
+    Edge(result, "Beta", "Rho").Evidence.AdditionalCount.ShouldBe(1);
+    Edge(result, "Beta", "Tau").Evidence.ToSymbol.ShouldBe("Tau.Counter");
+    Edge(result, "Beta", "Tau").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Upsilon").Evidence.ToSymbol.ShouldBe("Upsilon.Mark");
+    Edge(result, "Beta", "Phi").Evidence.ToSymbol.ShouldBe("Phi.Mark");
+    Edge(result, "Beta", "Phi").Evidence.AdditionalCount.ShouldBe(1);
+    Edge(result, "Beta", "Chi").Evidence.ToSymbol.ShouldBe("Chi.Mark");
+    Edge(result, "Beta", "Chi").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Psi").Evidence.ToSymbol.ShouldBe("Psi.Boom");
+    Edge(result, "Beta", "Psi").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Omega").Evidence.ToSymbol.ShouldBe("Omega.Unit");
+    Edge(result, "Beta", "Omega").Evidence.AdditionalCount.ShouldBe(0);
+    Edge(result, "Beta", "Theta").Evidence.FromSymbol.ShouldBe("Beta.Dog.Supply");
+    Edge(result, "Beta", "Theta").Evidence.ToSymbol.ShouldBe("Theta.Made");
+    Edge(result, "Beta", "Theta").Evidence.AdditionalCount.ShouldBe(2);
+    Edge(result, "Beta", "Xi").Evidence.FromSymbol.ShouldBe("Beta.Dog.Rung");
+    Edge(result, "Beta", "Xi").Evidence.ToSymbol.ShouldBe("Xi.AlarmHandler");
     Edge(result, "CycleA", "CycleB").Evidence.AdditionalCount.ShouldBe(0);
     Edge(result, "CycleB", "CycleA").Evidence.AdditionalCount.ShouldBe(0);
 

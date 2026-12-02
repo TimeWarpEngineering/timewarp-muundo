@@ -42,31 +42,38 @@ compiled symbols and reports them in the same `ObservedGraph`.
 
 ## Goal (implementer restatement)
 
-Ship `TimeWarp.Muundo.Roslyn`, a second package that reads namespace-to-namespace uses from
-compiled symbols. The core `TimeWarp.Muundo` package stays free of Roslyn and MSBuild. The
-reader returns the same `ObservedGraph` task 001 defined: namespace nodes, nested by dotted
-name, and edges where a type in one namespace uses a type in another.
+Ship a Roslyn reader, in its own package, that turns compiled type uses into the same
+`ObservedGraph` the core package already uses for projects. The core package stays free of
+Roslyn and MSBuild. A node is a namespace. An edge means a type in one namespace names a type
+in another.
 
 Acceptance:
 
-- `source/timewarp-muundo-roslyn` and `tests/timewarp-muundo-roslyn-tests` are in the solution.
-- `NamespaceReader.Read` takes a `.slnx`, a `.sln`, a `.csproj`, or a directory that holds one
-  solution. Nodes are kind `Namespace`. `Parent` is the parent namespace. Each node lists the
-  project file names that declare it. One namespace may list several projects.
-- An edge exists for a base type, an interface, a member signature, an attribute, a generic
-  argument, or a type named in a method body. A `using` or `using static` alone is not an edge.
-  A namespace does not get an edge to itself.
-- Each edge keeps the earliest occurrence (file, then line, then span) and the two symbols.
-  `AdditionalCount` is the number of further occurrences of that namespace pair.
-- By default, edges stay inside namespaces the solution declares, so `System.*` and package
-  namespaces drop out. Turning that option off keeps them.
-- A type whose file sits under a NuGet packages folder is marked with that package id on the
-  namespace node and on the edges that use it. An option leaves those types out.
-- Source-generated trees are included unless an option excludes them.
-- A project that fails to load or compile is listed with its diagnostics. The read continues.
-- Fixtures cover every use kind above, a using with no use, a two-namespace cycle, one
-  namespace in two projects, the solution-only filter, generated code, source-package marking,
-  and a load failure beside a project that still reads.
+- `NamespaceReader.Read` accepts a `.slnx`, a `.sln`, a `.csproj`, or a directory that holds
+  one solution. Nodes are kind `Namespace`, nested by dotted name, and each lists every project
+  that declares it. One namespace may list several projects, including when a source-only
+  package compiles the same files into each consumer.
+- An edge is recorded for a base type, an interface, a signature, an attribute, a generic
+  argument, or a type named in a body. That includes a generic argument on the left of a
+  qualified name (`List<T>.Enumerator`), a type named in an array rank size (`new T[N.Max]`,
+  `stackalloc`), a function-pointer parameter, a named `new`, a static member access, `typeof`,
+  a cast, `is`, `catch`, and a generic method argument. A `using` alone is not an edge. `var`
+  is not an edge either: the inferred type of a local, `foreach`, `out var`, or deconstruction
+  is not a name. A namespace does not point at itself.
+- The kept evidence is the earliest file, line, and span, plus the two symbols. A field or
+  event field is named by its first declarator. `AdditionalCount` is every later occurrence of
+  that namespace pair.
+- Edges stay inside namespaces the solution declares unless the caller turns that filter off.
+- A file under a NuGet packages folder is marked with the package id. The folder list in
+  `obj/project.assets.json` (`packageFolders`) is the first match; `.nuget/packages/<id>/<version>`
+  is the fallback. An option leaves those types out.
+- Generated trees stay in unless an option excludes them. That option also drops project
+  documents under the project's `obj/` directory, such as the SDK's assembly attributes. A
+  checked-in file outside `obj/` stays.
+- A project that fails to load or compile is reported, and the read continues.
+- Fixtures cover each use above, a using with no use, a cycle, one namespace in two projects,
+  the solution-only filter, generated code, both package-path rules, and a load failure beside
+  a project that still reads. `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass.
 
 ## Checklist
 
@@ -84,25 +91,38 @@ Acceptance:
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
 - Implemented: cursor/grok (2026-12-03), claim worktree, gates green
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T18:35:09Z
+- Review oracle round 1: general reviewer (claude-opus-5-5), effort 3, session not reported (2026-12-03). 6 open (1 bug, 3 suggestion, 2 nit); fix pass requested for M1–M6.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 29700b45-8ed0-4ea3-8154-1f2d6ca21894, max-turns 200, artifacts general.md, merged.md — 2026-12-02T18:39:19Z
+- Fix pass (review round 1): implementer-cursor (2026-12-03). The walker now records a generic argument on the left of a qualified name, a type named in an array rank size (including stackalloc), a function-pointer parameter, and a static member access. `var` (local, foreach, out var, deconstruction) is not an edge. A field or event field is named by its first declarator. Project documents under the project's `obj/` directory count as generated. `packageFolders` is covered by a direct test. `ganda repo audit --fix` bumped the dev-only pins Amuru 3.0.0-beta.12, Jaribu 1.0.0-beta.20, and Nuru 4.0.0-beta.19, and set the executable bit on the Roslyn runfiles.
 
 ## Results
 
-`TimeWarp.Muundo.Roslyn` reads a `.slnx`, `.sln`, `.csproj`, or a directory with one solution and returns an `ObservedGraph` of namespace nodes and `NamespaceUse` edges. The core package still does not reference Roslyn. A namespace node lists every project that declares it and nests under its parent name. An edge is a type use (base, interface, signature, attribute, generic argument, or a type named in a body). A `using` alone and a value that merely has a foreign type are not edges. The kept evidence is the earliest file, line, and span; `AdditionalCount` is the rest. One project that fails to load or compile is reported and the rest are still read.
+`TimeWarp.Muundo.Roslyn` reads a `.slnx`, `.sln`, `.csproj`, or a directory with one solution and returns an `ObservedGraph` of namespace nodes and `NamespaceUse` edges. The core package still does not reference Roslyn. A namespace node lists every project that declares it and nests under its parent name. An edge is a type use: a base, an interface, a signature, an attribute, a generic argument (including one on the left of a qualified name), or a type named in a body (named `new`, static member access, `typeof`, cast, `is`, `catch`, generic method argument, array rank size, function-pointer parameter). A `using` alone is not an edge. `var` is not an edge: a local, `foreach`, `out var`, or deconstruction names no type. The kept evidence is the earliest file, line, and span; a field or event field is named by its first declarator. `AdditionalCount` is the rest. One project that fails to load or compile is reported and the rest are still read.
 
-The solution-only filter is on by default. Source-package types are marked with the package id and can be left out. Generated trees are included unless excluded. A file-based host has to set `JsonSerializerIsReflectionEnabledByDefault` and `DynamicCodeSupport`, because the workspace build host serializes with reflection.
+The solution-only filter is on by default. Source-package types are marked with the package id, from `packageFolders` in `obj/project.assets.json` or from a `.nuget/packages/<id>/<version>` path, and can be left out. Generated trees are included unless excluded. That option also drops project documents under the project's `obj/` directory. A file-based host has to set `JsonSerializerIsReflectionEnabledByDefault` and `DynamicCodeSupport`, because the workspace build host serializes with reflection.
 
 ### How to validate
 
 Smoke: `NamespaceReader.Read` on `tests/timewarp-muundo-roslyn-tests/fixtures/uses/uses.slnx`.
-Expect: namespace nodes `Alpha` through `Zeta` and `Shared`, edges `Beta` to `Alpha`, `Delta`, `Epsilon`, and `Gamma`, plus the `CycleA`/`CycleB` cycle. No edge to `Zeta`. `Shared` lists projects `app` and `other`. `Beta` to `Alpha` evidence is `app/types.cs`, symbols `Beta.Dog` and `Alpha.Animal`, additional count 4.
+Expect: no edge to `Zeta`. `Shared` lists projects `app` and `other`. `Beta` to `Alpha` evidence is `app/types.cs`, symbols `Beta.Dog` and `Alpha.Animal`, additional count 4. `Beta` to `Epsilon` names `Beta.Dog.Box`. `Beta` to `Iota` is `List<Iota.Token>.Enumerator` and names `Iota.Token`. `Beta` to `Kappa` and `Beta` to `Sigma` each have additional count 2 (the rank size is the third use). `Beta` to `Theta` has additional count 2 (three named uses; the `var` forms are not counted) and from-symbol `Beta.Dog.Supply`. `Beta` to `Xi` names `Beta.Dog.Rung`. With generated code excluded and the solution filter off, the generated fixture has no `<global>` edge to `System.Runtime.Versioning`.
 
-- `./bin/dev build` — succeeded, 0 warnings, 0 errors
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors (rerun after the pin bump)
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` — 3 passed
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/source-package-files.try-get-id.cs` — 3 passed
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` — 2 passed
-- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` — 2 passed
-- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` — 1 passed
-- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — 13 passed (core graph types this change extended)
-- `ganda repo audit` — 44 passed, 0 failed, 2 warnings (ci-code-coverage, vscode-window-icon)
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` — 3 passed
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` — not rerun alone; the file was not edited. `./bin/dev test` runs it
+- `./bin/dev test` — timewarp-muundo-tests 13 passed, timewarp-muundo-roslyn-tests 12 passed, 25 total, 0 failed
+- `ganda repo audit` — 45 passed, 0 failed, 1 warning (ci-code-coverage). The first run failed on package-pin-currency and runfile-executable; `ganda repo audit --fix` bumped the dev-only pins and set the runfile executable bit, and this is the audit of the tree after that fix
+
+### Review
+
+- Round 1 (general, effort 3): M1–M6 implemented on this branch. Round 2 has not run.
+  Paths: `review/review-framework.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: M1–M6 implemented in the fix pass. Round 2 has not run.
 
 ## Notes
 
@@ -118,6 +138,8 @@ Expect: namespace nodes `Alpha` through `Zeta` and `Shared`, edges `Beta` to `Al
   and the version starts with a digit. The package id is that folder name (NuGet lowercases it).
   A symbol is package-only when every source location is such a path.
 - Source-generated trees are told apart by path and membership, not by a `.g.cs` suffix. A tree
-  is generated when its path is empty, when the path contains both `/obj/` and `/generated/`, or
-  when the compilation has the tree and the project does not list it as a document. A checked-in
-  `*.g.cs` next to the project is an ordinary document and stays when generated code is excluded.
+  is generated when its path is empty, when the path contains both `/obj/` and `/generated/`,
+  when the file sits under that project's `obj/` directory (the SDK's `AssemblyInfo` and
+  `AssemblyAttributes` are project documents there), or when the compilation has the tree and the
+  project does not list it as a document. A checked-in `*.g.cs` outside `obj/` is an ordinary
+  document and stays when generated code is excluded.

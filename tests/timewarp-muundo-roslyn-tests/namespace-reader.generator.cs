@@ -69,6 +69,30 @@ public class Generated_Given_
     await Task.CompletedTask;
   }
 
+  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
+  public static async Task Excluded_Should_DropSdkDocumentsUnderObj()
+  {
+    string path = Path.Combine(Fixture(), "generated.slnx");
+    NamespaceReadResult included = NamespaceReader.Read
+    (
+      path,
+      new NamespaceReadOptions { SolutionNamespacesOnly = false }
+    );
+    Edge(included, "<global>", "System.Runtime.Versioning").Kind.ShouldBe(ObservedEdgeKind.NamespaceUse);
+
+    NamespaceReadResult excluded = NamespaceReader.Read
+    (
+      path,
+      new NamespaceReadOptions { ExcludeGeneratedCode = true, SolutionNamespacesOnly = false }
+    );
+
+    excluded.ProjectFailures.ShouldBeEmpty();
+    excluded.Graph.Edges.Count(edge => edge.To == "System.Runtime.Versioning").ShouldBe(0);
+    excluded.Graph.Edges.Count(edge => edge.From == "<global>").ShouldBe(0);
+    Edge(excluded, "CheckedIn", "AppNs").Evidence.File.ShouldBe("app/checked-in.g.cs");
+    await Task.CompletedTask;
+  }
+
   private static ObservedNode Node(NamespaceReadResult result, string name)
   {
     return result.Graph.Nodes.Single(node => node.Name == name);

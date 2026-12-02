@@ -24,7 +24,9 @@ public sealed record NamespaceReadOptions
   public bool ExcludeSourcePackageTypes { get; init; }
 
   /// <summary>
-  /// When <see langword="true"/>, source-generated trees are left out.
+  /// When <see langword="true"/>, source-generated trees are left out, and so are project documents
+  /// under the project's intermediate output directory (<c>obj/</c>), such as the SDK's assembly attributes.
+  /// A checked-in file outside that directory stays.
   /// </summary>
   public bool ExcludeGeneratedCode { get; init; }
 }

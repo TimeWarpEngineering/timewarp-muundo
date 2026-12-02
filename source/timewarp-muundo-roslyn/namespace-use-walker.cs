@@ -3,10 +3,13 @@
 #endregion
 #region Design
 // Uses come from syntax that names a type: base lists, signatures, attributes, generic arguments,
-// and type names in method bodies. A using directive is not visited, so a using with no use is
-// not an edge. An identifier that names a value is not an edge either, even though its expression
-// type lives in another namespace. The from-namespace is the enclosing namespace declaration. The
-// from-symbol is the enclosing type or member, skipping lambdas and local functions.
+// and type names in method bodies. A using directive is not visited. `var` names no type, so an
+// inferred local, foreach, out var, or deconstruction is not an edge. A qualified name is walked
+// on the left as well as the right, so a generic argument there counts. Array rank sizes and
+// function-pointer parameter types are walked too. A member access that binds to a type is a use.
+// The from-namespace is the enclosing namespace declaration. The from-symbol is the enclosing
+// member; a field or event field uses its first declarator, because the declaration itself has
+// no symbol. Lambdas and local functions are skipped on the way out.
 #endregion
 
 namespace TimeWarp.Muundo.Roslyn;
@@ -43,7 +46,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
 
   public override void Visit(SyntaxNode? node)
   {
-    if (node is null || node is UsingDirectiveSyntax) return;
+    if (node is null || node is UsingDirectiveSyntax || node is TypeSyntax { IsVar: true }) return;
 
     if (node is BaseNamespaceDeclarationSyntax namespaceDeclaration)
     {
@@ -59,11 +62,23 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
       && typeSyntax.Parent is not TypeSyntax
       && typeSyntax.Parent is not BaseNamespaceDeclarationSyntax)
     {
+      if (typeSyntax.Parent is MemberAccessExpressionSyntax member && ReferenceEquals(member.Name, typeSyntax))
+      {
+        if (typeSyntax is GenericNameSyntax generic) VisitArguments(generic);
+        return;
+      }
+
       VisitOuterType(typeSyntax);
       return;
     }
 
     base.Visit(node);
+  }
+
+  public override void VisitMemberAccessExpression(MemberAccessExpressionSyntax node)
+  {
+    if (BindsToType(node, out _)) RecordUse(node);
+    base.VisitMemberAccessExpression(node);
   }
 
   private void VisitOuterType(TypeSyntax typeSyntax)
@@ -72,6 +87,11 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     {
       case ArrayTypeSyntax array:
         VisitOuterType(array.ElementType);
+        foreach (ArrayRankSpecifierSyntax rank in array.RankSpecifiers)
+        {
+          Visit(rank);
+        }
+
         return;
       case NullableTypeSyntax nullable:
         VisitOuterType(nullable.ElementType);
@@ -88,6 +108,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
         return;
       case QualifiedNameSyntax qualified:
         RecordUse(qualified);
+        VisitOuterType(qualified.Left);
         if (qualified.Right is GenericNameSyntax generic) VisitArguments(generic);
         return;
       case AliasQualifiedNameSyntax alias:
@@ -100,6 +121,13 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
         return;
       case RefTypeSyntax reference:
         VisitOuterType(reference.Type);
+        return;
+      case FunctionPointerTypeSyntax functionPointer:
+        foreach (FunctionPointerParameterSyntax parameter in functionPointer.ParameterList.Parameters)
+        {
+          VisitOuterType(parameter.Type);
+        }
+
         return;
       default:
         RecordUse(typeSyntax);
@@ -149,11 +177,9 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     Builder.Declare(namespaceSymbol.ToDisplayString(), Project, packageId);
   }
 
-  private void RecordUse(TypeSyntax typeSyntax)
+  private void RecordUse(ExpressionSyntax expression)
   {
-    if (!NamesAType(typeSyntax)) return;
-    ITypeSymbol? type = Resolve(typeSyntax);
-    if (type is null) return;
+    if (!TryGetNamedType(expression, out ITypeSymbol? type) || type is null) return;
     while (type is IArrayTypeSymbol array) type = array.ElementType;
     while (type is IPointerTypeSymbol pointer) type = pointer.PointedAtType;
     if (type.TypeKind is TypeKind.Error or TypeKind.TypeParameter or TypeKind.Dynamic) return;
@@ -163,23 +189,66 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     if (namespaceSymbol is null || namespaceSymbol.IsGlobalNamespace) return;
 
     string to = namespaceSymbol.ToDisplayString();
-    string from = EnclosingNamespace(typeSyntax);
+    string from = EnclosingNamespace(expression);
     if (string.Equals(from, to, StringComparison.Ordinal)) return;
 
     string? packageId = SourcePackageFiles.IdOf(type, PackageFolders) ?? TreePackageId;
-    FileLinePositionSpan span = typeSyntax.GetLocation().GetLineSpan();
+    FileLinePositionSpan span = expression.GetLocation().GetLineSpan();
     int line = span.StartLinePosition.Line + 1;
     Builder.AddUse
     (
       from,
       to,
-      Relative(typeSyntax.SyntaxTree.FilePath),
+      Relative(expression.SyntaxTree.FilePath),
       line < 1 ? 1 : line,
-      typeSyntax.SpanStart,
-      FromSymbol(typeSyntax),
+      expression.SpanStart,
+      FromSymbol(expression),
       SymbolNames.Of(type),
       packageId
     );
+  }
+
+  private bool TryGetNamedType(ExpressionSyntax expression, out ITypeSymbol? type)
+  {
+    if (expression is TypeSyntax { IsVar: true })
+    {
+      type = null;
+      return false;
+    }
+
+    if (expression is TypeSyntax typeSyntax)
+    {
+      if (!NamesAType(typeSyntax))
+      {
+        type = null;
+        return false;
+      }
+
+      type = Resolve(typeSyntax);
+      return type is not null;
+    }
+
+    return BindsToType(expression, out type);
+  }
+
+  private bool BindsToType(ExpressionSyntax expression, out ITypeSymbol? type)
+  {
+    type = null;
+    ISymbol? symbol = SemanticModel.GetSymbolInfo(expression).Symbol;
+    if (symbol is ITypeSymbol { TypeKind: not TypeKind.Error and not TypeKind.Dynamic } typeSymbol)
+    {
+      type = typeSymbol;
+      return true;
+    }
+
+    if (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } method
+      && method.ContainingType.TypeKind != TypeKind.Error)
+    {
+      type = method.ContainingType;
+      return true;
+    }
+
+    return false;
   }
 
   private bool NamesAType(TypeSyntax typeSyntax)
@@ -229,6 +298,20 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     for (SyntaxNode? current = node; current is not null; current = current.Parent)
     {
       if (current is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax) continue;
+      if (current is BaseFieldDeclarationSyntax field)
+      {
+        foreach (VariableDeclaratorSyntax declarator in field.Declaration.Variables)
+        {
+          if (SemanticModel.GetDeclaredSymbol(declarator) is ISymbol fieldSymbol
+            and (IFieldSymbol or IEventSymbol))
+          {
+            return SymbolNames.Of(fieldSymbol);
+          }
+
+          break;
+        }
+      }
+
       ISymbol? declared = SemanticModel.GetDeclaredSymbol(current);
       if (declared is IMethodSymbol or IPropertySymbol or IFieldSymbol or IEventSymbol or INamedTypeSymbol)
       {
