@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+    <!-- The workspace build host serializes with reflection, and the compilation emits dynamic code. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <DynamicCodeSupport>true</DynamicCodeSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo-roslyn/timewarp-muundo-roslyn.csproj" />
+    <Compile Remove="fixtures/**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Muundo.Roslyn</AssemblyName>
+    <RootNamespace>TimeWarp.Muundo.Roslyn</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Reads namespace-to-namespace uses from a .NET solution's compiled symbols.</Description>
+    <PackageTags>timewarp;muundo;dependencies;namespaces;roslyn</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-muundo-roslyn-tests" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+    <PackageReference Include="Microsoft.Build.Locator" />
+    <!-- The locator loads the SDK's MSBuild. A compile reference to Framework must not also copy those assemblies. -->
+    <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

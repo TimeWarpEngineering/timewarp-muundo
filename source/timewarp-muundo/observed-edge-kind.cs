@@ -22,4 +22,7 @@ public enum ObservedEdgeKind
 
   /// <summary>A source-only package. Its files compile into the consumer.</summary>
   SourcePackage,
+
+  /// <summary>A type in one namespace uses a type in another namespace.</summary>
+  NamespaceUse,
 }
