@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="good/good.csproj" />
+  <Project Path="bad/bad.csproj" />
+  <Project Path="unloadable/unloadable.csproj" />
+</Solution>

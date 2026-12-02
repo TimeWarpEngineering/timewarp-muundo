@@ -1,5 +1,5 @@
 #region Purpose
-// An immutable graph of the projects and packages a solution references.
+// An immutable graph of the projects, packages, and namespaces a solution references.
 #endregion
 #region Design
 // The constructor sorts and rejects duplicate nodes and edges, so two reads of the same files

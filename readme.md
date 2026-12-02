@@ -18,3 +18,15 @@ An include whose node name contains `$(` is left off the graph. The reader subst
 A source-only package, whose files compile into the consumer and which adds no assembly, is an edge of kind `SourcePackage`. The reader tells that apart from an ordinary package by `obj/project.assets.json`. When that file is absent, the edge stays `PackageReference` and `UnknownPackageKinds` says the kind is unknown.
 
 `NamePairs` is the (from, to) projection of every edge, including `SourcePackage`. A caller that must leave source packages out filters `Edges` by `Kind` first.
+
+## Namespaces
+
+`TimeWarp.Muundo.Roslyn` reads namespace-to-namespace uses from compiled symbols. The core package does not reference it.
+
+```csharp
+using TimeWarp.Muundo.Roslyn;
+
+NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
+```
+
+Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.

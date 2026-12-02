@@ -15,6 +15,6 @@ public enum ObservedNodeKind
   /// <summary>A NuGet package, named by its package id.</summary>
   Package,
 
-  /// <summary>Reserved for the namespace reader. The solution reader does not emit this kind.</summary>
+  /// <summary>A namespace, named by its dotted name. The solution reader does not emit this kind.</summary>
   Namespace,
 }
