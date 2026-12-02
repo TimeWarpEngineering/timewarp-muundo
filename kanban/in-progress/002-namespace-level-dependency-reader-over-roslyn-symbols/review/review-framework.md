@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2192
+- Lines changed: 862
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -27,3 +27,12 @@
 - No full build, full test run, audit, or hooks; one targeted command per suspected bug, named
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 setup
+
+**Date:** 2026-12-03
+**Diff scope:** fix-pass delta `6df037c..4f3040f` (re-verify M1–M6, scan the delta for new defects)
+**Effort:** 3 (by-diff, 862 lines), roster axes: general
+**Reviewer roster:** general (review oracle, claude-opus-5-5)
+**Session IDs:** not reported by the harness
+**Ground rules:** as above; round 1 is frozen

@@ -94,6 +94,7 @@ Acceptance:
 - Review oracle round 1: general reviewer (claude-opus-5-5), effort 3, session not reported (2026-12-03). 6 open (1 bug, 3 suggestion, 2 nit); fix pass requested for M1–M6.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 29700b45-8ed0-4ea3-8154-1f2d6ca21894, max-turns 200, artifacts general.md, merged.md — 2026-12-02T18:39:19Z
 - Fix pass (review round 1): implementer-cursor (2026-12-03). The walker now records a generic argument on the left of a qualified name, a type named in an array rank size (including stackalloc), a function-pointer parameter, and a static member access. `var` (local, foreach, out var, deconstruction) is not an edge. A field or event field is named by its first declarator. Project documents under the project's `obj/` directory count as generated. `packageFolders` is covered by a direct test. `ganda repo audit --fix` bumped the dev-only pins Amuru 3.0.0-beta.12, Jaribu 1.0.0-beta.20, and Nuru 4.0.0-beta.19, and set the executable bit on the Roslyn runfiles.
+- Review oracle round 2: general reviewer (claude-opus-5-5), effort 3, session not reported (2026-12-03). Re-verified M1–M6 as fixed against `4f3040f`; no new findings. Disposition clean.
 
 ## Results
 
@@ -117,13 +118,17 @@ Expect: no edge to `Zeta`. `Shared` lists projects `app` and `other`. `Beta` to 
 
 ### Review
 
-- Round 1 (general, effort 3): M1–M6 implemented on this branch. Round 2 has not run.
-  Paths: `review/review-framework.md`, `review/round-1/merged.md`.
+- Rounds: 2. Roster: general (claude-opus-5-5), effort 3 (by-diff, 862 lines).
+- Round 1: 6 open (1 bug, 3 suggestion, 2 nit). Round 2 re-verified the fix pass `4f3040f` by
+  reading: all six fixed, no new findings.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 / 3 / 0; nit 0 / 2 / 0.
+- Disposition: **clean** (0 open, no wontfix, no escalations).
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
-- Round 1: M1–M6 implemented in the fix pass. Round 2 has not run.
-
+- Round 1: M1–M6 implemented in the fix pass.
+- Round 2: Done
 ## Notes
 
 - Merge added 2026-11-28 (Steve): a source-only package, Nuru DevCli for one, compiles its
