@@ -62,7 +62,7 @@ Acceptance:
 
 ## Results
 
-`SolutionConformance.Check` reads a `.slnx`, maps a project to its assembly name and a namespace to its name, and returns each refused edge as `{from} -> {to} refused by {rule} at {file}:{line}`. A namespace edge with a source-package id is a source-package edge: a Depends is refused (`PK011`) and a merge is allowed. An unresolved project include, a missing project, and a project that fails to compile are errors. An unresolved package include is reported and does not fail the check. Unclaimed names are warnings unless `UnclaimedNamesAreErrors` is set. This repo's model allows Roslyn to depend on Muundo, and Conformance to depend on Muundo, Roslyn, and `TimeWarp.Ramani.Packages`. `TimeWarp.Muundo.Conformance` is not a nuget.org package.
+`SolutionConformance.Check` reads a `.slnx`, maps a project to its assembly name and a namespace to its name, and returns each refused edge as `{from} -> {to} refused by {rule} at {file}:{line}`. A namespace edge with a source-package id is a source-package edge: a Depends is refused (`PK011`) and a merge is allowed. An unresolved project include, a missing project, and a project that fails to compile are errors. An unresolved package include is reported and does not fail the check. Unclaimed names are warnings unless `UnclaimedNamesAreErrors` is set. This repo's model allows Roslyn to depend on Muundo, and Conformance to depend on Muundo, Roslyn, and `TimeWarp.Ramani.Packages`. `TimeWarp.Muundo.Conformance` is not a nuget.org package. The dev CLI's `TimeWarp.Terminal` pin is 2.0.0-beta.4, the release the merge audit named.
 
 ### How to validate
 
@@ -74,8 +74,9 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` — 9 passed
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — 14 passed
 - `./bin/dev test` — passed, 35 succeeded, 0 failed: `timewarp-muundo-conformance-tests` 9, `timewarp-muundo-roslyn-tests` 12, `timewarp-muundo-tests` 14
-- `ganda repo audit` — pass, 44 passed, 0 failed, 2 warnings (`ci-code-coverage`, `vscode-window-icon`)
+- `ganda repo audit` — pass, 45 passed, 0 failed, 1 warning (`ci-code-coverage`)
 - No test file covers `GitHubPackagesRestore`. The dev CLI is a runfile, not a test project. CI does not run a separate test for it.
+- Pin pass: `./bin/dev build` — succeeded, 0 warnings, 0 errors. No test file was added or edited. `TimeWarp.Terminal` is a dev-cli reference, and the solution does not compile that project. `dotnet run --file tools/dev-cli/dev.cs -- --help` compiled against 2.0.0-beta.4 and printed the command list.
 
 ### Review
 
@@ -92,6 +93,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53192413-a02b-4336-815a-ab75fa5195a2, max-turns 200, artifacts general.md, merged.md — 2026-12-03T02:50:23Z
 - Fix pass (review round 1, M1–M8): source-package namespace edges use `ObservedDependencyKind.SourcePackage`; unresolved project includes fail the check; missing and failed projects are tested; conditional `AssemblyName` values are skipped; `SolutionReader.Resolve` is the one solution path; `TimeWarp.Muundo.Conformance` stays off nuget.org; `gh auth token` runs only for `build`, `test`, `pack`, and `workflow`. The conformance runfile's executable bit was restored after the edit (`runfile-executable`). Audit warnings `ci-code-coverage` and `vscode-window-icon` were already the repo's. (2026-12-03)
 - Review oracle round 2: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Re-verified M1–M8 as fixed; no new findings; disposition clean. Gates were not re-run; the one targeted command was `./bin/dev --help`, to list the commands for the M8 fix.
+- Pin pass: the merge audit refused `TimeWarp.Terminal` 2.0.0-beta.3, which is behind 2.0.0-beta.4. The reference is dev-only (`tools/dev-cli`). The central pin is 2.0.0-beta.4. beta.4 changes a CI pack flag and truncated table columns, and `TimeWarp.Nuru` 4.0.0-beta.19 accepts it (`>= 2.0.0-beta.3`). (2026-12-03)
 
 ## Learnings
 
