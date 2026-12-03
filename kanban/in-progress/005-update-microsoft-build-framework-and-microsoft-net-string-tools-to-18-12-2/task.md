@@ -38,6 +38,7 @@ Move the two compile-only MSBuild pins in `Directory.Packages.props` from 18.7.1
 
 - Created: 76197d50-c6b3-460e-86b2-8ecb46b5074d (2026-12-03)
 - Implementation: task-work implementer (2026-12-03). Checked the 18.7.1 pin, then moved both compile references to 18.12.2.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T06:19:25Z
 
 ## Notes
 
