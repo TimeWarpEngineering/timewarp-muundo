@@ -68,6 +68,8 @@ Acceptance criteria:
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cdf23373-8b7c-4c32-ab06-e40a761a5f5d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:16:10Z
 - Resume (2026-12-03): no product change. Merged `origin/master` (`36fbb43`, land kanban 003). PR #4 run 47034097954 attempt 2 is success after attempt 1's GitHub Packages 403.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:29:12Z
+- Review oracle: claude-opus-5-5 (Claude Code), round 2, effort 3, roster general, max-turns 200, session id not exposed to the oracle; no new findings, disposition accepted-exceptions (0 open) — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d850194-7b8b-4f9e-8987-2b765fd67392, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:30:18Z
 
 ## Results
 
@@ -104,11 +106,12 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort 3 (budget by diff, 1162 lines).
-- Final counts: bug 0, suggestion 1 wontfix, nit 0. 0 open.
-- Disposition: **accepted-exceptions**. M1 (suggestion): the gate record has no full `./bin/dev test` run. It is wontfix because CI's `workflow` command runs `./bin/dev test` and the walk merges only on green CI.
+- Rounds: 2. Roster: general. Effort 3 (budget by diff; 1162 lines in round 1, 1145 in round 2).
+- Final counts (round 2): bug 0, suggestion 1 wontfix, nit 0. 0 open.
+- Disposition: **accepted-exceptions**. M1 (suggestion): the gate record has no full `./bin/dev test` run. It is wontfix because CI's `workflow` command runs `./bin/dev test` and the walk merges only on green CI. Round 2 confirmed it: CI run 47034097954 attempt 2 on `15fc5f8` ran the full suite and passed (pele tests +23).
+- Round 2 reviewed the delta since round 1: audit fix `15fc5f8` (the two pele test runfiles' `#:project` paths now use `$(SourceDirectory)`, as every other runfile does), the master merge, and kanban notes. No new findings. No product code changed after `15fc5f8`.
 - No bugs found. The reviewer checked that `PinFont` copies all 20 `RenderOptions` properties of Pele 1.0.0-beta.4 with `ilspycmd -t TimeWarp.Pele.RenderOptions`, and checked the violation, omit-packages, and source-package snapshots by their SVG content.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md` (last merged), `review/disposition.md`.
 
 ## Learnings
 
@@ -117,7 +120,7 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - The Requirements were written against the shape discussed 2026-11-28, and the released
