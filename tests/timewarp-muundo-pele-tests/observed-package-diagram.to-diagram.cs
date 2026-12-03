@@ -1,6 +1,6 @@
 #!/usr/bin/env -S dotnet --
-#:project ../../source/timewarp-muundo/timewarp-muundo.csproj
-#:project ../../source/timewarp-muundo-pele/timewarp-muundo-pele.csproj
+#:project $(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj
+#:project $(SourceDirectory)timewarp-muundo-pele/timewarp-muundo-pele.csproj
 
 #region Purpose
 // ObservedPackageDiagram.ToDiagram: nesting, edge kinds, the violation overlay, and the two options.

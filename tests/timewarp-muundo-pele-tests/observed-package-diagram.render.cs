@@ -1,6 +1,6 @@
 #!/usr/bin/env -S dotnet --
-#:project ../../source/timewarp-muundo/timewarp-muundo.csproj
-#:project ../../source/timewarp-muundo-pele/timewarp-muundo-pele.csproj
+#:project $(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj
+#:project $(SourceDirectory)timewarp-muundo-pele/timewarp-muundo-pele.csproj
 
 #region Purpose
 // SVG snapshots of the task 001 fixture solutions, plus a violation and a package-free drawing.
