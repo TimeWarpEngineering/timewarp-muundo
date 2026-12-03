@@ -7,8 +7,8 @@ dependencies are allowed. Muundo (tasks 001 and 002) reports which exist. This t
 `PackageConformance.Check` over a real solution and fails when the code crosses an edge the
 model does not allow, naming the file and line.
 
-Blocked: `TimeWarp.Ramani.Packages` does not exist yet. This card waits for
-timewarp-ramani 038 to merge and ship in a Ramani release.
+`TimeWarp.Ramani.Packages` shipped in Ramani 1.0.0-beta.27 (timewarp-ramani 038), on the
+org GitHub Packages feed.
 
 ## Depends on
 
@@ -35,7 +35,7 @@ timewarp-ramani 038 to merge and ship in a Ramani release.
 
 ## Checklist
 
-- [ ] timewarp-ramani 038 released
+- [x] timewarp-ramani 038 released (`TimeWarp.Ramani.Packages` 1.0.0-beta.27)
 - [ ] Home and run-mode decisions recorded
 - [ ] Mapping from observed nodes to packages
 - [ ] Violation report with evidence
@@ -48,5 +48,6 @@ timewarp-ramani 038 to merge and ship in a Ramani release.
 
 ## Notes
 
+- Groomed 2026-12-03: blocker cleared, moved to to-do.
 - Later, not filed: restate timewarp-architecture TWA0009 (slice isolation) as a package
   model checked this way; a `ganda repo audit` check.
