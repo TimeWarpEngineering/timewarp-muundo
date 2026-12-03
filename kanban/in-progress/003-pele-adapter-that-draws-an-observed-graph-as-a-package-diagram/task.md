@@ -66,8 +66,11 @@ Acceptance criteria:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:13:20Z
 - Review oracle: claude-opus-5-5 (Claude Code), round 1, effort 3, roster general, session id not exposed to the oracle; disposition accepted-exceptions (0 open) — 2026-12-03
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cdf23373-8b7c-4c32-ab06-e40a761a5f5d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:16:10Z
+- Resume (2026-12-03): no product change. Merged `origin/master` (`36fbb43`, land kanban 003). PR #4 run 47034097954 attempt 2 is success after attempt 1's GitHub Packages 403.
 
 ## Results
+
+No product change: the adapter is already on this branch. PR #4 CI run 47034097954 attempt 2 restored `TimeWarp.Pele`, built with 0 warnings and 0 errors, and tests passed (pele tests +23). Attempt 1 was the 403 that parked the walk. This pass did not re-run local gates.
 
 `TimeWarp.Muundo.Pele` turns an `ObservedGraph` into a Pele `PackageDiagram` and renders it to SVG. `ObservedPackageDiagram.ToDiagram` and `Render` take the graph, an optional `PackageDiagramOptions`, and an optional set of `ObservedNamePair` violations. The adapter does not reference Ramani.
 
@@ -92,6 +95,7 @@ Gates:
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` — 14 passed.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` — 9 passed.
 - `ganda repo audit` — failed once on `package-pin-currency` (`TimeWarp.SourceGenerators` 1.0.0-beta.17 behind 1.0.0-beta.18). After the pin bump and rebuild: passed, 44 passed, 0 failed, 2 warnings (`ci-code-coverage`, `vscode-window-icon`).
+- CI [run 47034097954](https://github.com/TimeWarpEngineering/timewarp-muundo/actions/runs/47034097954) attempt 2 on `15fc5f8` — passed. Build 0 warnings, 0 errors. Test summary Passed. `timewarp-muundo-pele-tests` +23. Attempt 1 on the same run was NU1301 403 restoring `TimeWarp.Pele`.
 
 `./bin/dev test` takes no file arguments in this repo, so the two runfiles were run with `dotnet run --file`. CI runs the full suite.
 
@@ -130,6 +134,8 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
 - Groomed 2026-12-03: blocker cleared, moved to to-do.
 
 ## Parked
+
+2026-12-03 resume: cleared. The same run's attempt 2 concluded success: `TimeWarp.Pele` restored, the build reported 0 warnings and 0 errors, and tests passed. https://github.com/TimeWarpEngineering/timewarp-muundo/actions/runs/47034097954
 
 2026-12-03 at merge: PR #4 CI is red; refusing merge. check 'ci' (run 47034097954) concluded failure.
 
