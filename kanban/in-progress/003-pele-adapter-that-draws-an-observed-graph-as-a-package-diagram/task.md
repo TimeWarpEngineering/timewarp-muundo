@@ -63,6 +63,7 @@ Acceptance criteria:
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
 - Implementer: grok (2026-12-03). Merged origin/master so the adapter builds on the conformance reader and the GitHub Packages feed. Bumped the central `TimeWarp.SourceGenerators` pin from 1.0.0-beta.17 to 1.0.0-beta.18 so `package-pin-currency` passes.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:13:20Z
 
 ## Results
 
