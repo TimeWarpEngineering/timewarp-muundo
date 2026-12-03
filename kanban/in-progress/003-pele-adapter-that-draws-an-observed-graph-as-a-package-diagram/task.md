@@ -66,8 +66,14 @@ Acceptance criteria:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:13:20Z
 - Review oracle: claude-opus-5-5 (Claude Code), round 1, effort 3, roster general, session id not exposed to the oracle; disposition accepted-exceptions (0 open) — 2026-12-03
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cdf23373-8b7c-4c32-ab06-e40a761a5f5d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:16:10Z
+- Resume (2026-12-03): no product change. Merged `origin/master` (`36fbb43`, land kanban 003). PR #4 run 47034097954 attempt 2 is success after attempt 1's GitHub Packages 403.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:29:12Z
+- Review oracle: claude-opus-5-5 (Claude Code), round 2, effort 3, roster general, max-turns 200, session id not exposed to the oracle; no new findings, disposition accepted-exceptions (0 open) — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d850194-7b8b-4f9e-8987-2b765fd67392, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:30:18Z
 
 ## Results
+
+No product change: the adapter is already on this branch. PR #4 CI run 47034097954 attempt 2 restored `TimeWarp.Pele`, built with 0 warnings and 0 errors, and tests passed (pele tests +23). Attempt 1 was the 403 that parked the walk. This pass did not re-run local gates.
 
 `TimeWarp.Muundo.Pele` turns an `ObservedGraph` into a Pele `PackageDiagram` and renders it to SVG. `ObservedPackageDiagram.ToDiagram` and `Render` take the graph, an optional `PackageDiagramOptions`, and an optional set of `ObservedNamePair` violations. The adapter does not reference Ramani.
 
@@ -92,6 +98,7 @@ Gates:
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` — 14 passed.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` — 9 passed.
 - `ganda repo audit` — failed once on `package-pin-currency` (`TimeWarp.SourceGenerators` 1.0.0-beta.17 behind 1.0.0-beta.18). After the pin bump and rebuild: passed, 44 passed, 0 failed, 2 warnings (`ci-code-coverage`, `vscode-window-icon`).
+- CI [run 47034097954](https://github.com/TimeWarpEngineering/timewarp-muundo/actions/runs/47034097954) attempt 2 on `15fc5f8` — passed. Build 0 warnings, 0 errors. Test summary Passed. `timewarp-muundo-pele-tests` +23. Attempt 1 on the same run was NU1301 403 restoring `TimeWarp.Pele`.
 
 `./bin/dev test` takes no file arguments in this repo, so the two runfiles were run with `dotnet run --file`. CI runs the full suite.
 
@@ -99,11 +106,12 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort 3 (budget by diff, 1162 lines).
-- Final counts: bug 0, suggestion 1 wontfix, nit 0. 0 open.
-- Disposition: **accepted-exceptions**. M1 (suggestion): the gate record has no full `./bin/dev test` run. It is wontfix because CI's `workflow` command runs `./bin/dev test` and the walk merges only on green CI.
+- Rounds: 2. Roster: general. Effort 3 (budget by diff; 1162 lines in round 1, 1145 in round 2).
+- Final counts (round 2): bug 0, suggestion 1 wontfix, nit 0. 0 open.
+- Disposition: **accepted-exceptions**. M1 (suggestion): the gate record has no full `./bin/dev test` run. It is wontfix because CI's `workflow` command runs `./bin/dev test` and the walk merges only on green CI. Round 2 confirmed it: CI run 47034097954 attempt 2 on `15fc5f8` ran the full suite and passed (pele tests +23).
+- Round 2 reviewed the delta since round 1: audit fix `15fc5f8` (the two pele test runfiles' `#:project` paths now use `$(SourceDirectory)`, as every other runfile does), the master merge, and kanban notes. No new findings. No product code changed after `15fc5f8`.
 - No bugs found. The reviewer checked that `PinFont` copies all 20 `RenderOptions` properties of Pele 1.0.0-beta.4 with `ilspycmd -t TimeWarp.Pele.RenderOptions`, and checked the violation, omit-packages, and source-package snapshots by their SVG content.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md` (last merged), `review/disposition.md`.
 
 ## Learnings
 
@@ -112,7 +120,7 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - The Requirements were written against the shape discussed 2026-11-28, and the released
@@ -128,3 +136,52 @@ Evidence boundaries: Proved none. Empirical checks are the two runfiles and the 
   points from the receiver to the merged package, which is the direction Muundo records).
   Every edge is `Observed` unless a violation pair names it, and then it is `Violation`.
 - Groomed 2026-12-03: blocker cleared, moved to to-do.
+
+## Parked
+
+2026-12-03 resume: cleared. The same run's attempt 2 concluded success: `TimeWarp.Pele` restored, the build reported 0 warnings and 0 errors, and tests passed. https://github.com/TimeWarpEngineering/timewarp-muundo/actions/runs/47034097954
+
+2026-12-03 at merge: PR #4 CI is red; refusing merge. check 'ci' (run 47034097954) concluded failure.
+
+```text
+ci	Run CI Pipeline	2026-12-03T04:18:39.1137631Z   Retrying 'FindPackagesByIdAsync' for source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'.
+ci	Run CI Pipeline	2026-12-03T04:18:39.1138169Z   Response status code does not indicate success: 403 (Forbidden).
+ci	Run CI Pipeline	2026-12-03T04:18:39.1537993Z   Restored /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-conformance/timewarp-muundo-conformance.csproj (in 433 ms).
+ci	Run CI Pipeline	2026-12-03T04:18:39.1539001Z   Restored /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-conformance-tests/timewarp-muundo-conformance-tests.csproj (in 2.72 sec).
+ci	Run CI Pipeline	2026-12-03T04:18:40.8738888Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:40.8740298Z   Retrying 'FindPackagesByIdAsync' for source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'.
+ci	Run CI Pipeline	2026-12-03T04:18:40.8741028Z   Response status code does not indicate success: 403 (Forbidden).
+ci	Run CI Pipeline	2026-12-03T04:18:42.6744275Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:42.6745980Z   Retrying 'FindPackagesByIdAsync' for source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'.
+ci	Run CI Pipeline	2026-12-03T04:18:42.6746549Z   Response status code does not indicate success: 403 (Forbidden).
+ci	Run CI Pipeline	2026-12-03T04:18:44.4334317Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:44.4335993Z   Retrying 'FindPackagesByIdAsync' for source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'.
+ci	Run CI Pipeline	2026-12-03T04:18:44.4336541Z   Response status code does not indicate success: 403 (Forbidden).
+ci	Run CI Pipeline	2026-12-03T04:18:46.2336836Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2340871Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-pele/timewarp-muundo-pele.csproj : error NU1301: Failed to retrieve information about 'TimeWarp.Pele' from remote source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2344289Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-pele/timewarp-muundo-pele.csproj : error NU1301:   Response status code does not indicate success: 403 (Forbidden). [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2347231Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj : error NU1301: Failed to retrieve information about 'TimeWarp.Pele' from remote source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2350140Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj : error NU1301:   Response status code does not indicate success: 403 (Forbidden). [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2731945Z   Failed to restore /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-pele/timewarp-muundo-pele.csproj (in 9.82 sec).
+ci	Run CI Pipeline	2026-12-03T04:18:46.2733557Z   Failed to restore /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj (in 9.82 sec).
+ci	Run CI Pipeline	2026-12-03T04:18:46.2902439Z 
+ci	Run CI Pipeline	2026-12-03T04:18:46.2903929Z Build FAILED.
+ci	Run CI Pipeline	2026-12-03T04:18:46.2904338Z 
+ci	Run CI Pipeline	2026-12-03T04:18:46.2905913Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2908824Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2911218Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2914996Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2918171Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2921185Z /home/runner/actions-runner/_work/_tool/dotnet/sdk/11.0.100-rc.3.26522.148/NuGet.targets(200,5): warning : Your request could not be authenticated by the GitHub Packages service. Please ensure your access token is valid and has the appropriate scopes configured. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2924592Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-pele/timewarp-muundo-pele.csproj : error NU1301: Failed to retrieve information about 'TimeWarp.Pele' from remote source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2927503Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/source/timewarp-muundo-pele/timewarp-muundo-pele.csproj : error NU1301:   Response status code does not indicate success: 403 (Forbidden). [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2930557Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj : error NU1301: Failed to retrieve information about 'TimeWarp.Pele' from remote source 'https://nuget.pkg.github.com/TimeWarpEngineering/download/timewarp.pele/index.json'. [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2933426Z /home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj : error NU1301:   Response status code does not indicate success: 403 (Forbidden). [/home/runner/actions-runner/_work/timewarp-muundo/timewarp-muundo/timewarp-muundo.slnx]
+ci	Run CI Pipeline	2026-12-03T04:18:46.2934725Z     6 Warning(s)
+ci	Run CI Pipeline	2026-12-03T04:18:46.2935211Z     2 Error(s)
+ci	Run CI Pipeline	2026-12-03T04:18:46.2935410Z 
+ci	Run CI Pipeline	2026-12-03T04:18:46.2935546Z Time Elapsed 00:00:10.85
+ci	Run CI Pipeline	2026-12-03T04:18:46.3176191Z ^[[31mBuild failed!^[[0m
+ci	Run CI Pipeline	2026-12-03T04:18:46.4063282Z ^[[31mBuild failed!^[[0m
+ci	Run CI Pipeline	2026-12-03T04:18:47.0293187Z ##[error]Process completed with exit code 1.
+```
