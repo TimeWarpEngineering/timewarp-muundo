@@ -82,7 +82,8 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 
 - Round 1 (effort 3, roster: general): 1 bug, 4 suggestions, 3 nits, all open. No disposition yet; a fix pass is needed. Ledger: `review/round-1/merged.md`; framework: `review/review-framework.md`.
 - Round 2 (effort 3, roster: general): re-verified M1–M8 on the fix delta (8e9dd8a, 6a6c4d9); all fixed, no new findings. Final counts: bug 0 open / 1 fixed, suggestion 0 open / 4 fixed, nit 0 open / 3 fixed, 0 wontfix.
-- Disposition: **clean**, 2 rounds, 0 open. Ledger: `review/round-2/merged.md`; disposition: `review/disposition.md`.
+- Round 3 (effort 3, roster: general): reviewed the pin-pass delta (9048d57, `TimeWarp.Terminal` 2.0.0-beta.3 → 2.0.0-beta.4, dev-only); no new findings; M1–M8 stay fixed. Final counts unchanged: bug 0 open / 1 fixed, suggestion 0 open / 4 fixed, nit 0 open / 3 fixed, 0 wontfix.
+- Disposition: **clean**, 3 rounds, 0 open. Ledger: `review/round-3/merged.md`; framework: `review/review-framework.md`; disposition: `review/disposition.md`.
 
 ## Session
 
@@ -95,6 +96,8 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 - Review oracle round 2: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Re-verified M1–M8 as fixed; no new findings; disposition clean. Gates were not re-run; the one targeted command was `./bin/dev --help`, to list the commands for the M8 fix.
 - Pin pass: the merge audit refused `TimeWarp.Terminal` 2.0.0-beta.3, which is behind 2.0.0-beta.4. The reference is dev-only (`tools/dev-cli`). The central pin is 2.0.0-beta.4. beta.4 changes a CI pack flag and truncated table columns, and `TimeWarp.Nuru` 4.0.0-beta.19 accepts it (`>= 2.0.0-beta.3`). (2026-12-03)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T03:35:03Z
+- Review oracle round 3: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Reviewed the pin-pass delta; no new findings; disposition clean (3 rounds). Gates were not re-run; the one targeted command read the `TimeWarp.Nuru` 4.0.0-beta.19 nuspec to confirm its `TimeWarp.Terminal` minimum is 2.0.0-beta.3.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9b0ac29e-09ab-4955-977c-1ff6845c54b6, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T03:36:05Z
 
 ## Learnings
 
@@ -104,6 +107,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Groomed 2026-12-03: blocker cleared, moved to to-do.
