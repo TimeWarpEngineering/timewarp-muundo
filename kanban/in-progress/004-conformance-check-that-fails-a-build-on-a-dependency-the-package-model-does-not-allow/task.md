@@ -74,6 +74,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
 - Implementation: `TimeWarp.Muundo.Conformance` and this repo's package-model self-check (2026-12-03). Audit warnings `ci-code-coverage` and `vscode-window-icon` were already the repo's.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T02:46:44Z
 
 ## Notes
 
