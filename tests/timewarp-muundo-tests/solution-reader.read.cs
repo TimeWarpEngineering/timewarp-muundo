@@ -238,6 +238,33 @@ public class Read_Given_
     Should.Throw<ArgumentException>(() => SolutionReader.Read(Path.Combine(root, "readme.md")));
     Should.Throw<ArgumentException>(() => SolutionReader.Read(Path.Combine(root, "tests", "timewarp-muundo-tests", "fixtures")));
     Should.Throw<ArgumentException>(() => SolutionReader.Read(" "));
+    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "readme.md")));
+    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "tests", "timewarp-muundo-tests", "fixtures")));
+    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(" "));
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionReader), nameof(SolutionReader.Resolve))]
+  public static async Task Resolve_Should_PreferTheSolutionNamedAfterTheDirectory()
+  {
+    string root = Path.Combine(Path.GetTempPath(), "muundo-resolve-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+      string preferred = Path.Combine(root, Path.GetFileName(root) + ".slnx");
+      string other = Path.Combine(root, "other.slnx");
+      File.WriteAllText(preferred, "<Solution />");
+      File.WriteAllText(other, "<Solution />");
+      SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));
+
+      File.Delete(other);
+      SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));
+    }
+    finally
+    {
+      Directory.Delete(root, true);
+    }
+
     await Task.CompletedTask;
   }
 

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Muundo.Conformance</AssemblyName>
+    <RootNamespace>TimeWarp.Muundo.Conformance</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Not a nuget.org package: TimeWarp.Ramani.Packages is on GitHub Packages only. -->
+    <IsPackable>true</IsPackable>
+    <Description>Checks a solution against a Ramani package model and reports the file and line of each refused dependency.</Description>
+    <PackageTags>timewarp;muundo;conformance;dependencies</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo-roslyn/timewarp-muundo-roslyn.csproj" />
+    <PackageReference Include="TimeWarp.Ramani.Packages" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

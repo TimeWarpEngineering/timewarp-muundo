@@ -1,0 +1,335 @@
+#!/usr/bin/env -S dotnet --
+#:project $(SourceDirectory)timewarp-muundo-conformance/timewarp-muundo-conformance.csproj
+#:property JsonSerializerIsReflectionEnabledByDefault=true
+#:property DynamicCodeSupport=true
+
+#region Purpose
+// SolutionConformance.Check against a fixture that crosses a forbidden edge and against this repository.
+#endregion
+#region Design
+// A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
+// namespace, and a file-scoped namespace cannot follow other members. The fixture sets AssemblyName
+// to App and Lib so a match on the project file stem would miss the package and report no violation.
+#endregion
+
+using TimeWarp.Muundo.Conformance;
+using TimeWarp.Ramani.Packages;
+
+#if !JARIBU_MULTI
+return await TimeWarp.Jaribu.TestRunner.RunAllTests();
+#endif
+
+namespace SolutionConformance_
+{
+
+[TestTag("Conformance")]
+[Timeout(600000)]
+public class Check_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<Check_Given_>();
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task RefusedEdge_Should_NamePackageRuleFileAndLine()
+  {
+    string fixture = Fixture("refused");
+    ConformanceCheckResult result = SolutionConformance.Check(RefusedModel(), Path.Combine(fixture, "refused.slnx"));
+
+    int projectLine = LineOf(fixture, "app/app.csproj", "ProjectReference Include=\"../lib/lib.csproj\"");
+    int typeLine = LineOf(fixture, "app/app.cs", "Lib.LibType");
+    string expected = string.Join
+    (
+      '\n',
+      [
+        $"App -> Lib refused by PK010 at app/app.csproj:{projectLine}",
+        $"App -> Lib refused by PK010 at app/app.cs:{typeLine}"
+      ]
+    );
+
+    result.Violations.Count.ShouldBe(2);
+    result.Violations[0].FromPackage.ShouldBe("App");
+    result.Violations[0].ToPackage.ShouldBe("Lib");
+    result.Violations[0].RuleId.ShouldBe("PK010");
+    result.Violations[0].Evidence.File.ShouldBe("app/app.csproj");
+    result.Violations[1].Evidence.File.ShouldBe("app/app.cs");
+    result.UnclaimedNames.ShouldBeEmpty();
+    result.MissingProjects.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
+    result.HasErrors.ShouldBeTrue();
+    result.FailureMessage.ShouldBe(expected);
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => result.ThrowIfFailed());
+    exception.Message.ShouldBe(expected);
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task AllowedDependency_Should_Pass()
+  {
+    string fixture = Fixture("refused");
+    ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), Path.Combine(fixture, "refused.slnx"));
+
+    result.Violations.ShouldBeEmpty();
+    result.UnclaimedNames.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
+    result.HasErrors.ShouldBeFalse();
+    result.FailureMessage.ShouldBeEmpty();
+    result.ThrowIfFailed();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task UnclaimedName_Should_WarnUnlessTheOptionSaysError()
+  {
+    string fixture = Fixture("refused");
+    string solution = Path.Combine(fixture, "refused.slnx");
+    ConformanceCheckResult warning = SolutionConformance.Check(AppOnlyModel(), solution);
+
+    warning.Violations.ShouldBeEmpty();
+    warning.HasErrors.ShouldBeFalse();
+    warning.FailureMessage.ShouldBeEmpty();
+    warning.ThrowIfFailed();
+    UnclaimedNameFinding lib = warning.UnclaimedNames.ShouldHaveSingleItem();
+    lib.Name.ShouldBe("Lib");
+    lib.IsError.ShouldBeFalse();
+    lib.Evidence.ShouldNotBeNull();
+    lib.Evidence.Value.File.ShouldBe("app/app.csproj");
+
+    ConformanceCheckResult error = SolutionConformance.Check
+    (
+      AppOnlyModel(),
+      solution,
+      new ConformanceCheckOptions { UnclaimedNamesAreErrors = true }
+    );
+
+    error.HasErrors.ShouldBeTrue();
+    error.FailureMessage.ShouldContain("Unclaimed name 'Lib' at app/app.csproj:");
+    error.UnclaimedNames.ShouldHaveSingleItem().IsError.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task ThisRepository_Should_MatchItsPackageModel()
+  {
+    ConformanceCheckResult result = SolutionConformance.Check(MuundoModel(), RepoRoot());
+
+    result.Violations.ShouldBeEmpty();
+    result.MissingProjects.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
+    result.HasErrors.ShouldBeFalse();
+    result.FailureMessage.ShouldBeEmpty();
+    string[] unclaimed = result.UnclaimedNames.Select(finding => finding.Name).ToArray();
+    unclaimed.ShouldContain("TimeWarp.SourceGenerators");
+    unclaimed.ShouldNotContain("TimeWarp.Muundo");
+    unclaimed.ShouldNotContain("TimeWarp.Muundo.Roslyn");
+    unclaimed.ShouldNotContain("TimeWarp.Muundo.Conformance");
+    unclaimed.ShouldNotContain("TimeWarp.Ramani.Packages");
+    result.UnclaimedNames.ShouldAllBe(finding => finding.IsError == false);
+    result.ThrowIfFailed();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task SourcePackageNamespace_Should_RequireAMerge()
+  {
+    string solution = Path.Combine(Fixture("source-package"), "source-package.slnx");
+    ConformanceCheckResult depends = SolutionConformance.Check(SourcePackageDependsModel(), solution);
+
+    depends.ProjectFailures.ShouldBeEmpty();
+    depends.UnresolvedReferences.ShouldBeEmpty();
+    depends.HasErrors.ShouldBeTrue();
+    depends.Violations.ShouldNotBeEmpty();
+    depends.Violations.ShouldAllBe(violation => violation.RuleId == "PK011");
+    depends.Violations.ShouldAllBe(violation => violation.FromPackage == "Consumer" && violation.ToPackage == "FromPackage");
+    depends.FailureMessage.ShouldContain("Consumer -> FromPackage refused by PK011");
+
+    ConformanceCheckResult merged = SolutionConformance.Check(SourcePackageMergeModel(), solution);
+
+    merged.Violations.ShouldBeEmpty();
+    merged.UnclaimedNames.ShouldBeEmpty();
+    merged.ProjectFailures.ShouldBeEmpty();
+    merged.UnresolvedReferences.ShouldBeEmpty();
+    merged.HasErrors.ShouldBeFalse();
+    merged.FailureMessage.ShouldBeEmpty();
+    merged.ThrowIfFailed();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task MissingProject_Should_FailTheCheck()
+  {
+    string fixture = Fixture("missing");
+    ConformanceCheckResult result = SolutionConformance.Check(AppOnlyModel(), Path.Combine(fixture, "missing.slnx"));
+
+    int line = LineOf(fixture, "missing.slnx", "gone/gone.csproj");
+    result.MissingProjects.ShouldHaveSingleItem().Path.ShouldBe("gone/gone.csproj");
+    result.ProjectFailures.ShouldHaveSingleItem().Project.ShouldBe("gone");
+    result.HasErrors.ShouldBeTrue();
+    result.FailureMessage.ShouldContain($"Missing project 'gone/gone.csproj' at missing.slnx:{line}");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task FailedProject_Should_FailTheCheck()
+  {
+    string fixture = Fixture("failed");
+    ConformanceCheckResult result = SolutionConformance.Check(AppOnlyModel(), Path.Combine(fixture, "failed.slnx"));
+
+    result.MissingProjects.ShouldBeEmpty();
+    result.ProjectFailures.ShouldNotBeEmpty();
+    result.HasErrors.ShouldBeTrue();
+    result.FailureMessage.ShouldContain("Project 'bad' at bad/bad.csproj failed");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task UnresolvedProjectReference_Should_FailAndLeaveThePackageIncludeAsAWarning()
+  {
+    string fixture = Fixture("unresolved");
+    ConformanceCheckResult result = SolutionConformance.Check(AppAndLibModel(), Path.Combine(fixture, "unresolved.slnx"));
+
+    int line = LineOf(fixture, "app/app.csproj", "Include=\"$(DevToolsProject)\"");
+    result.Violations.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnclaimedNames.ShouldBeEmpty();
+    result.HasErrors.ShouldBeTrue();
+    result.FailureMessage.ShouldBe($"Unresolved project reference '$(DevToolsProject)' at app/app.csproj:{line}");
+    UnresolvedReference package = result.UnresolvedReferences.Single
+    (
+      reference => reference.Kind == UnresolvedReferenceKind.Package
+    );
+    package.Include.ShouldBe("$(MuundoUnresolvedFixturePackageId)");
+    result.FailureMessage.ShouldNotContain("MuundoUnresolvedFixturePackageId");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task ConditionalAssemblyName_Should_UseTheProjectFileName()
+  {
+    string fixture = Fixture("conditional");
+    ConformanceCheckResult result = SolutionConformance.Check(StemAndLibModel(), Path.Combine(fixture, "conditional.slnx"));
+
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
+    result.UnclaimedNames.ShouldBeEmpty();
+    ConformanceViolation violation = result.Violations.ShouldHaveSingleItem();
+    violation.FromPackage.ShouldBe("App");
+    violation.ToPackage.ShouldBe("Lib");
+    violation.RuleId.ShouldBe("PK010");
+    result.FailureMessage.ShouldNotContain("FromTarget");
+    result.FailureMessage.ShouldNotContain("FromWhen");
+    result.FailureMessage.ShouldNotContain("FromOtherwise");
+    await Task.CompletedTask;
+  }
+
+  private static PackageModelDefinition RefusedModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Lib").BoundTo("Lib").Done()
+      .Build();
+  }
+
+  private static PackageModelDefinition AllowedModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Lib").BoundTo("Lib").Done()
+      .Depends("App", "Lib")
+      .Build();
+  }
+
+  private static PackageModelDefinition AppOnlyModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Build();
+  }
+
+  private static PackageModelDefinition AppAndLibModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Lib").BoundTo("Lib").Done()
+      .Depends("App", "Lib")
+      .Build();
+  }
+
+  private static PackageModelDefinition StemAndLibModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("app").Done()
+      .Package("Lib").BoundTo("Lib").Done()
+      .Build();
+  }
+
+  private static PackageModelDefinition SourcePackageDependsModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Consumer").BoundTo("Consumer").Done()
+      .Package("FromPackage").BoundTo("FromPackage").Done()
+      .Depends("Consumer", "FromPackage")
+      .Build();
+  }
+
+  private static PackageModelDefinition SourcePackageMergeModel()
+  {
+    return PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Consumer").BoundTo("Consumer").Done()
+      .Package("FromPackage").BoundTo("FromPackage").Done()
+      .Merge("Consumer", "FromPackage")
+      .Build();
+  }
+
+  private static PackageModelDefinition MuundoModel()
+  {
+    return PackageModel.Named("Muundo")
+      .Package("Muundo").BoundTo("TimeWarp.Muundo").Done()
+      .Package("Roslyn").In("Muundo").BoundTo("TimeWarp.Muundo.Roslyn").Done()
+      .Package("Conformance").In("Muundo").BoundTo("TimeWarp.Muundo.Conformance").Done()
+      .Package("RamaniPackages").BoundTo("TimeWarp.Ramani.Packages").Done()
+      .Depends("Roslyn", "Muundo")
+      .Depends("Conformance", "Muundo")
+      .Depends("Conformance", "Roslyn")
+      .Depends("Conformance", "RamaniPackages")
+      .Build();
+  }
+
+  private static string Fixture(string name)
+  {
+    return Path.Combine(RepoRoot(), "tests", "timewarp-muundo-conformance-tests", "fixtures", name);
+  }
+
+  private static int LineOf(string directory, string relative, string marker)
+  {
+    string[] lines = File.ReadAllLines(Path.Combine(directory, relative));
+    for (int index = 0; index < lines.Length; index++)
+    {
+      if (lines[index].Contains(marker, StringComparison.Ordinal)) return index + 1;
+    }
+
+    throw new InvalidOperationException($"'{marker}' was not found in '{relative}'.");
+  }
+
+  private static string RepoRoot()
+  {
+    DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
+    while (directory is not null)
+    {
+      if (File.Exists(Path.Combine(directory.FullName, "timewarp-muundo.slnx")))
+      {
+        return directory.FullName;
+      }
+
+      directory = directory.Parent;
+    }
+
+    throw new InvalidOperationException("Repository root was not found from the working directory.");
+  }
+}
+
+} // namespace SolutionConformance_
