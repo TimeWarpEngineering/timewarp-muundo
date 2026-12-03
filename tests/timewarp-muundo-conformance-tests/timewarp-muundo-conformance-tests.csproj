@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+    <!-- The workspace build host serializes with reflection, and the compilation emits dynamic code. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <DynamicCodeSupport>true</DynamicCodeSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+    <PackageReference Include="TimeWarp.Ramani.Packages" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo-conformance/timewarp-muundo-conformance.csproj" />
+    <Compile Remove="fixtures/**" />
+  </ItemGroup>
+</Project>

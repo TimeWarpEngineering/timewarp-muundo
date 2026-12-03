@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>App</AssemblyName>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <IsPackable>false</IsPackable>
+    <DevToolsProject>../lib/lib.csproj</DevToolsProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(DevToolsProject)" />
+  </ItemGroup>
+  <Target Name="HiddenPackageReference">
+    <ItemGroup>
+      <PackageReference Include="$(MuundoUnresolvedFixturePackageId)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -30,3 +30,22 @@ NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 ```
 
 Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.
+
+## Conformance
+
+`TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line. A name no package claims is a warning unless the option makes it an error.
+
+```csharp
+using TimeWarp.Muundo.Conformance;
+using TimeWarp.Ramani.Packages;
+
+PackageModelDefinition model = PackageModel.Named("App")
+  .Package("Domain").BoundTo("App.Domain").Done()
+  .Package("Infrastructure").BoundTo("App.Infrastructure").Done()
+  .Depends("Infrastructure", "Domain")
+  .Build();
+
+SolutionConformance.Check(model, "app.slnx").ThrowIfFailed();
+```
+
+A project is matched by its assembly name. A namespace is matched by its namespace. A NuGet package is matched by its package id.

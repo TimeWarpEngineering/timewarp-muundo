@@ -10,6 +10,7 @@
 // import order. A node name that contains $( is left off the graph and reported on
 // UnresolvedReferences. A package name is the Include text. A project name is the file name,
 // so $(SourceDirectory)x/x.csproj stays a project named x. PropertyGroups are not read.
+// Resolve is public so a caller that needs the same .slnx does not keep a second copy of this rule.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -30,7 +31,7 @@ public static class SolutionReader
   public static SolutionReadResult Read(string path)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    string solutionPath = ResolveSolution(path);
+    string solutionPath = Resolve(path);
     string solutionDirectory = Path.GetDirectoryName(solutionPath)
       ?? throw new ArgumentException($"'{path}' has no directory.", nameof(path));
     string solutionFile = RelativeTo(solutionDirectory, solutionPath);
@@ -53,6 +54,60 @@ public static class SolutionReader
     }
 
     return new SolutionReadResult(accumulator.ToGraph(), missing, unknown, unresolved);
+  }
+
+  /// <summary>
+  /// Resolves <paramref name="path"/> to the full path of one <c>.slnx</c> file.
+  /// A directory with a single <c>.slnx</c> uses that file. A directory with several uses the file named after the directory.
+  /// </summary>
+  /// <param name="path">A <c>.slnx</c> file, or a directory that contains one.</param>
+  /// <returns>The full path of the solution file.</returns>
+  /// <exception cref="ArgumentException">
+  /// Thrown when <paramref name="path"/> is not a <c>.slnx</c> file, contains no <c>.slnx</c> file, or contains several and none is named after the directory.
+  /// </exception>
+  public static string Resolve(string path)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    string full = Path.GetFullPath(path);
+    if (File.Exists(full))
+    {
+      if (!full.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
+      {
+        throw new ArgumentException($"Expected a .slnx file. '{path}' is not one.", nameof(path));
+      }
+
+      return full;
+    }
+
+    if (!Directory.Exists(full))
+    {
+      throw new ArgumentException($"'{path}' is not a .slnx file or a directory.", nameof(path));
+    }
+
+    string[] matches = Directory.EnumerateFiles(full)
+      .Where(file => file.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
+      .OrderBy(file => file, StringComparer.Ordinal)
+      .ToArray();
+
+    if (matches.Length == 1) return Path.GetFullPath(matches[0]);
+
+    string preferredName = Path.GetFileName(full) + ".slnx";
+    string? preferred = matches.FirstOrDefault
+    (
+      file => string.Equals(Path.GetFileName(file), preferredName, StringComparison.OrdinalIgnoreCase)
+    );
+    if (preferred is not null) return Path.GetFullPath(preferred);
+
+    if (matches.Length == 0)
+    {
+      throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
+    }
+
+    throw new ArgumentException
+    (
+      $"'{path}' contains more than one .slnx file: {string.Join(", ", matches.Select(Path.GetFileName))}.",
+      nameof(path)
+    );
   }
 
   private static void ReadProject
@@ -165,50 +220,6 @@ public static class SolutionReader
   {
     string normalized = include.Replace('\\', '/');
     return Path.GetFileNameWithoutExtension(normalized);
-  }
-
-  private static string ResolveSolution(string path)
-  {
-    string full = Path.GetFullPath(path);
-    if (File.Exists(full))
-    {
-      if (!full.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      {
-        throw new ArgumentException($"Expected a .slnx file. '{path}' is not one.", nameof(path));
-      }
-
-      return full;
-    }
-
-    if (!Directory.Exists(full))
-    {
-      throw new ArgumentException($"'{path}' is not a .slnx file or a directory.", nameof(path));
-    }
-
-    string[] matches = Directory.EnumerateFiles(full)
-      .Where(file => file.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      .OrderBy(file => file, StringComparer.Ordinal)
-      .ToArray();
-
-    if (matches.Length == 1) return Path.GetFullPath(matches[0]);
-
-    string preferredName = Path.GetFileName(full) + ".slnx";
-    string? preferred = matches.FirstOrDefault
-    (
-      file => string.Equals(Path.GetFileName(file), preferredName, StringComparison.OrdinalIgnoreCase)
-    );
-    if (preferred is not null) return Path.GetFullPath(preferred);
-
-    if (matches.Length == 0)
-    {
-      throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
-    }
-
-    throw new ArgumentException
-    (
-      $"'{path}' contains more than one .slnx file: {string.Join(", ", matches.Select(Path.GetFileName))}.",
-      nameof(path)
-    );
   }
 
   private static string RelativeTo(string solutionDirectory, string fullPath)
