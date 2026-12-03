@@ -80,6 +80,8 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 ### Review
 
 - Round 1 (effort 3, roster: general): 1 bug, 4 suggestions, 3 nits, all open. No disposition yet; a fix pass is needed. Ledger: `review/round-1/merged.md`; framework: `review/review-framework.md`.
+- Round 2 (effort 3, roster: general): re-verified M1–M8 on the fix delta (8e9dd8a, 6a6c4d9); all fixed, no new findings. Final counts: bug 0 open / 1 fixed, suggestion 0 open / 4 fixed, nit 0 open / 3 fixed, 0 wontfix.
+- Disposition: **clean**, 2 rounds, 0 open. Ledger: `review/round-2/merged.md`; disposition: `review/disposition.md`.
 
 ## Session
 
@@ -89,6 +91,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 - Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Open findings M1–M8; fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53192413-a02b-4336-815a-ab75fa5195a2, max-turns 200, artifacts general.md, merged.md — 2026-12-03T02:50:23Z
 - Fix pass (review round 1, M1–M8): source-package namespace edges use `ObservedDependencyKind.SourcePackage`; unresolved project includes fail the check; missing and failed projects are tested; conditional `AssemblyName` values are skipped; `SolutionReader.Resolve` is the one solution path; `TimeWarp.Muundo.Conformance` stays off nuget.org; `gh auth token` runs only for `build`, `test`, `pack`, and `workflow`. The conformance runfile's executable bit was restored after the edit (`runfile-executable`). Audit warnings `ci-code-coverage` and `vscode-window-icon` were already the repo's. (2026-12-03)
+- Review oracle round 2: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Re-verified M1–M8 as fixed; no new findings; disposition clean. Gates were not re-run; the one targeted command was `./bin/dev --help`, to list the commands for the M8 fix.
 
 ## Learnings
 
@@ -97,7 +100,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
-
+- Round 2: Done
 ## Notes
 
 - Groomed 2026-12-03: blocker cleared, moved to to-do.
