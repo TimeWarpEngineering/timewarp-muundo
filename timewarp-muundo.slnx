@@ -1,11 +1,13 @@
 <Solution>
   <Folder Name="/source/">
     <Project Path="source/timewarp-muundo-conformance/timewarp-muundo-conformance.csproj" />
+    <Project Path="source/timewarp-muundo-pele/timewarp-muundo-pele.csproj" />
     <Project Path="source/timewarp-muundo-roslyn/timewarp-muundo-roslyn.csproj" />
     <Project Path="source/timewarp-muundo/timewarp-muundo.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/timewarp-muundo-conformance-tests/timewarp-muundo-conformance-tests.csproj" />
+    <Project Path="tests/timewarp-muundo-pele-tests/timewarp-muundo-pele-tests.csproj" />
     <Project Path="tests/timewarp-muundo-roslyn-tests/timewarp-muundo-roslyn-tests.csproj" />
     <Project Path="tests/timewarp-muundo-tests/timewarp-muundo-tests.csproj" />
   </Folder>

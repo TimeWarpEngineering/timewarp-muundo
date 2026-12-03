@@ -2,7 +2,7 @@
 // Fills the GitHub Packages restore credential before a dev command that restores.
 #endregion
 #region Design
-// TimeWarp.Ramani.Packages restores from the github-timewarp source in nuget.config.
+// TimeWarp.Ramani.Packages and TimeWarp.Pele restore from the github-timewarp source in nuget.config.
 // NuGet reads NuGetPackageSourceCredentials_github-timewarp for that source.
 // PrepareAsync copies `gh auth token` into that variable only when it is unset, so CI's value
 // (from GITHUB_TOKEN) wins. Nested dotnet processes inherit it. The token is never printed.

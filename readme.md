@@ -2,7 +2,7 @@
 
 TimeWarp.Muundo reads a .NET solution and reports the projects and packages it references.
 
-A picture of those references is a derived view. The rules about which dependencies are allowed live in a Ramani package model. Muundo is the other half: what the code declares, as plain data. It does not judge a dependency, and it does not draw one. It does not reference Ramani, Pele, or Roslyn.
+A picture of those references is a derived view. The rules about which dependencies are allowed live in a Ramani package model. Muundo is the other half: what the code declares, as plain data. The core package does not judge a dependency and does not draw one. It does not reference Ramani, Pele, or Roslyn.
 
 ```csharp
 using TimeWarp.Muundo;
@@ -30,6 +30,18 @@ NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 ```
 
 Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.
+
+## Package diagram
+
+`TimeWarp.Muundo.Pele` draws an `ObservedGraph` with TimeWarp.Pele. The core package does not reference it. A node becomes a package, nested by its parent: a namespace sits in the parent named by its dotted name, and a project sits in its solution folder. A parent that is not already a node is drawn so the nesting has a package to sit in. An edge is a dependency arrow. A project reference is a dependency, a NuGet package reference is an import, a namespace use is an access, and a source-only package is a merge. The line is solid. Pass `(from, to)` pairs and those edges are drawn as violations. The adapter does not reference Ramani.
+
+```csharp
+using TimeWarp.Muundo.Pele;
+
+RenderResult picture = ObservedPackageDiagram.Render(result.Graph);
+```
+
+`PackageDiagramOptions.OmitPackageNodes` leaves NuGet package nodes out. `NamespaceDepth` draws a namespace deeper than that many segments as its ancestor at that depth.
 
 ## Conformance
 
