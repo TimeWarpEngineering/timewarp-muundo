@@ -94,6 +94,7 @@ Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.cs
 - Fix pass (review round 1, M1–M8): source-package namespace edges use `ObservedDependencyKind.SourcePackage`; unresolved project includes fail the check; missing and failed projects are tested; conditional `AssemblyName` values are skipped; `SolutionReader.Resolve` is the one solution path; `TimeWarp.Muundo.Conformance` stays off nuget.org; `gh auth token` runs only for `build`, `test`, `pack`, and `workflow`. The conformance runfile's executable bit was restored after the edit (`runfile-executable`). Audit warnings `ci-code-coverage` and `vscode-window-icon` were already the repo's. (2026-12-03)
 - Review oracle round 2: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, session id not exposed — 2026-12-03. Re-verified M1–M8 as fixed; no new findings; disposition clean. Gates were not re-run; the one targeted command was `./bin/dev --help`, to list the commands for the M8 fix.
 - Pin pass: the merge audit refused `TimeWarp.Terminal` 2.0.0-beta.3, which is behind 2.0.0-beta.4. The reference is dev-only (`tools/dev-cli`). The central pin is 2.0.0-beta.4. beta.4 changes a CI pack flag and truncated table columns, and `TimeWarp.Nuru` 4.0.0-beta.19 accepts it (`>= 2.0.0-beta.3`). (2026-12-03)
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T03:35:03Z
 
 ## Learnings
 
