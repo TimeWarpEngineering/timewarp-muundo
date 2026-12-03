@@ -64,6 +64,8 @@ Acceptance criteria:
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
 - Implementer: grok (2026-12-03). Merged origin/master so the adapter builds on the conformance reader and the GitHub Packages feed. Bumped the central `TimeWarp.SourceGenerators` pin from 1.0.0-beta.17 to 1.0.0-beta.18 so `package-pin-currency` passes.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T04:13:20Z
+- Review oracle: claude-opus-5-5 (Claude Code), round 1, effort 3, roster general, session id not exposed to the oracle; disposition accepted-exceptions (0 open) — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cdf23373-8b7c-4c32-ab06-e40a761a5f5d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T04:16:10Z
 
 ## Results
 
@@ -94,6 +96,22 @@ Gates:
 `./bin/dev test` takes no file arguments in this repo, so the two runfiles were run with `dotnet run --file`. CI runs the full suite.
 
 Evidence boundaries: Proved none. Empirical checks are the two runfiles and the build. Trusted assumptions are the Pele package renderer and the .NET SDK. Out of scope: drawing Ramani's declared rules, and `PackageConformance` itself.
+
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort 3 (budget by diff, 1162 lines).
+- Final counts: bug 0, suggestion 1 wontfix, nit 0. 0 open.
+- Disposition: **accepted-exceptions**. M1 (suggestion): the gate record has no full `./bin/dev test` run. It is wontfix because CI's `workflow` command runs `./bin/dev test` and the walk merges only on green CI.
+- No bugs found. The reviewer checked that `PinFont` copies all 20 `RenderOptions` properties of Pele 1.0.0-beta.4 with `ilspycmd -t TimeWarp.Pele.RenderOptions`, and checked the violation, omit-packages, and source-package snapshots by their SVG content.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+- Misread (review round 1): the Requirements say `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass. The restatement changed the test gate to "each new test file passes on its own" and did not mark the change. A restatement that narrows a gate should say so and why, for example "`./bin/dev test` not run locally; CI runs it". Recorded as M1, wontfix.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
