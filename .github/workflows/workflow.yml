@@ -64,8 +64,7 @@ jobs:
       contents: read
       id-token: write  # Required for NuGet Trusted Publishing (OIDC)
       actions: read    # Release mode lists CI runs and downloads their package artifacts
-      # No packages scope. checkVersionConfig.feeds defaults to nuget.org.
-      # Add `packages: read` when that value includes github-packages.
+      packages: read   # TimeWarp.Ramani.Packages restores from GitHub Packages.
 
     steps:
       - name: Create job-local directories
@@ -143,6 +142,9 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
+          # nuget.config source key github-timewarp serves TimeWarp.Ramani.Packages.
+          # Every nested dotnet restore inherits this.
+          NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
           NUGET_LOGIN_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           BREAK_GLASS_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}
         run: |

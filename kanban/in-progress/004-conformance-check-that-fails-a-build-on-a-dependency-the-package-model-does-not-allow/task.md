@@ -33,21 +33,73 @@ org GitHub Packages feed.
 - Example: this repo declares its own package model and checks itself in its tests.
 - `./bin/dev build`, `./bin/dev test`, `ganda repo audit` pass.
 
+## Goal (implementer restatement)
+
+Ship a package, `TimeWarp.Muundo.Conformance`, that a test calls with a Ramani package model and a solution path. The call reads the solution, turns each observed project into its assembly name and each namespace into its namespace, and asks `PackageConformance.Check` whether that edge is allowed. A refused edge comes back with the refusing rule and the file and line Muundo already recorded. A name no package claims is a warning unless the caller asks for an error. This repository's tests declare the model for its own packages and run that call on this solution, so a dependency the model does not allow fails the test.
+
+Acceptance:
+
+- The conformance project references `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, and `TimeWarp.Ramani.Packages`. The core project and the Roslyn project do not reference Ramani.
+- `SolutionConformance.Check` takes a `PackageModelDefinition`, a `.slnx` path or a directory that contains one, and an option for unclaimed names.
+- A project edge is matched on the assembly name (`AssemblyName` in the project file, otherwise the nearest `Directory.Build.props`, otherwise the project file name). A namespace edge is matched on the namespace. A package edge is matched on the package id. `SourcePackage` stays a source-package edge.
+- Each violation line is `{from package} -> {to package} refused by {rule} at {file}:{line}`.
+- Unclaimed names are warnings by default and errors when `UnclaimedNamesAreErrors` is set. A missing project or a project the namespace reader could not compile is an error, so a partial read does not look clean.
+- This repo's model allows Roslyn to depend on Muundo, and Conformance to depend on Muundo, Roslyn, and `TimeWarp.Ramani.Packages`. Any other claimed edge fails. A fixture solution proves the file and line, and the warning-or-error switch.
+- `./bin/dev build`, the new test file, and `ganda repo audit` pass.
+
 ## Checklist
 
 - [x] timewarp-ramani 038 released (`TimeWarp.Ramani.Packages` 1.0.0-beta.27)
-- [ ] Home and run-mode decisions recorded
-- [ ] Mapping from observed nodes to packages
-- [ ] Violation report with evidence
-- [ ] Self-check of this repo
+- [x] Home and run-mode decisions recorded
+- [x] Mapping from observed nodes to packages
+- [x] Violation report with evidence
+- [x] Self-check of this repo
 - [ ] PR open, CI green
+
+## Results
+
+`SolutionConformance.Check` reads a `.slnx`, maps a project to its assembly name and a namespace to its name, and returns each refused edge as `{from} -> {to} refused by {rule} at {file}:{line}`. Unclaimed names are warnings unless `UnclaimedNamesAreErrors` is set. This repo's model allows Roslyn to depend on Muundo, and Conformance to depend on Muundo, Roslyn, and `TimeWarp.Ramani.Packages`.
+
+### How to validate
+
+Smoke: `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs`
+
+Expect: the refused fixture reports `App -> Lib refused by PK010` at `app/app.csproj` and `app/app.cs`, an unclaimed `Lib` is a warning unless the option makes it an error, and `ThisRepository_Should_MatchItsPackageModel` passes with no violations.
+
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` — 4 passed
+- `ganda repo audit` — pass, 44 passed, 0 failed, 2 warnings (`ci-code-coverage`, `vscode-window-icon`)
 
 ## Session
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
+- Implementation: `TimeWarp.Muundo.Conformance` and this repo's package-model self-check (2026-12-03). Audit warnings `ci-code-coverage` and `vscode-window-icon` were already the repo's.
 
 ## Notes
 
 - Groomed 2026-12-03: blocker cleared, moved to to-do.
 - Later, not filed: restate timewarp-architecture TWA0009 (slice isolation) as a package
   model checked this way; a `ganda repo audit` check.
+- Home: `source/timewarp-muundo-conformance`, package `TimeWarp.Muundo.Conformance`.
+  It references `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, and
+  `TimeWarp.Ramani.Packages` 1.0.0-beta.27. `TimeWarp.Muundo` and
+  `TimeWarp.Muundo.Roslyn` do not reference Ramani.
+- Run mode: a test helper, `SolutionConformance.Check(definition, solutionPath, options)`.
+  A repo calls it from a test that already builds the `PackageModelDefinition`. A dev CLI
+  command is not this task. A `ganda repo audit` check stays a later timewarp-ganda task.
+- Bound names: a project node is the assembly name. That is the last unconditional
+  `AssemblyName` in the project file, else the same element in the nearest
+  `Directory.Build.props`, else the project file name. A value that contains `$(` is
+  skipped. The project file wins over the props file. A namespace node is the namespace.
+  A package node is the package id. `Package.BoundName` is compared ordinally.
+  `SourcePackage` is passed as `ObservedDependencyKind.SourcePackage`. Other edges are
+  `Reference`. `tools/dev-cli` is not in `timewarp-muundo.slnx`, so this check does not
+  see it.
+- `TimeWarp.Ramani.Packages` is restored from the `github-timewarp` source in
+  `nuget.config`. `./bin/dev` fills `NuGetPackageSourceCredentials_github-timewarp` from
+  `gh auth token` when CI has not set it. CI sets that variable from `GITHUB_TOKEN` and
+  grants `packages: read`.
+- This repo's model binds `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`,
+  `TimeWarp.Muundo.Conformance`, and `TimeWarp.Ramani.Packages`. Roslyn may depend on
+  Muundo. Conformance may depend on Muundo, Roslyn, and Ramani.Packages. Test projects
+  and other package ids are unclaimed warnings.
