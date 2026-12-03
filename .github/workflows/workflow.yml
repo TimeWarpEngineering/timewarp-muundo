@@ -142,7 +142,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
-          # nuget.config source key github-timewarp serves TimeWarp.Ramani.Packages.
+          # nuget.config source key github-timewarp serves TimeWarp.Ramani.Packages and TimeWarp.Pele.
           # Every nested dotnet restore inherits this.
           NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
           NUGET_LOGIN_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}

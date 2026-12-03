@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <Using Include="TimeWarp.Muundo.Pele" />
+    <Using Include="TimeWarp.Pele.Diagrams.Package" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Muundo.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Muundo.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Draws an observed dependency graph as a package diagram (SVG) with TimeWarp.Pele.</Description>
+    <PackageTags>timewarp;muundo;pele;package-diagram;svg;aot</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
