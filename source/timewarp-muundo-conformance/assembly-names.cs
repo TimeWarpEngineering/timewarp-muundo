@@ -4,9 +4,10 @@
 #region Design
 // Package.BoundName is an assembly name or a namespace. SolutionReader names a project by its
 // file, so a check has to read AssemblyName before it can match. The project file wins over
-// Directory.Build.props, which is the import order MSBuild uses. A Condition on the element or
-// its PropertyGroup is skipped, and so is a value that still contains $(. The path resolution
-// matches SolutionReader so a directory argument selects the same .slnx.
+// Directory.Build.props, which is the import order MSBuild uses. An AssemblyName is skipped when
+// it or any ancestor carries a Condition, and when an ancestor is a Target, When, or Otherwise.
+// A value that still contains $( is skipped. The solution path is SolutionReader.Resolve, so a
+// directory argument selects the same .slnx the reader uses.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -15,7 +16,7 @@ internal static class AssemblyNames
 {
   internal static Dictionary<string, string> For(string solutionPath)
   {
-    string solution = Resolve(solutionPath);
+    string solution = SolutionReader.Resolve(solutionPath);
     string? directory = Path.GetDirectoryName(solution);
     if (string.IsNullOrEmpty(directory))
     {
@@ -63,8 +64,7 @@ internal static class AssemblyNames
     foreach (XElement element in document.Descendants())
     {
       if (!string.Equals(element.Name.LocalName, "AssemblyName", StringComparison.Ordinal)) continue;
-      if (element.Attribute("Condition") is not null) continue;
-      if (element.Parent?.Attribute("Condition") is not null) continue;
+      if (IsConditional(element)) continue;
 
       string value = element.Value.Trim();
       if (value.Length == 0 || value.Contains("$(", StringComparison.Ordinal)) continue;
@@ -72,6 +72,20 @@ internal static class AssemblyNames
     }
 
     return found;
+  }
+
+  private static bool IsConditional(XElement element)
+  {
+    for (XElement? ancestor = element; ancestor is not null; ancestor = ancestor.Parent)
+    {
+      if (ancestor.Attribute("Condition") is not null) return true;
+      if (ReferenceEquals(ancestor, element)) continue;
+
+      string localName = ancestor.Name.LocalName;
+      if (localName is "Target" or "When" or "Otherwise") return true;
+    }
+
+    return false;
   }
 
   private static string? Nearest(string projectPath, string fileName)
@@ -85,49 +99,5 @@ internal static class AssemblyNames
     }
 
     return null;
-  }
-
-  private static string Resolve(string path)
-  {
-    string full = Path.GetFullPath(path);
-    if (File.Exists(full))
-    {
-      if (!full.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      {
-        throw new ArgumentException($"Expected a .slnx file. '{path}' is not one.", nameof(path));
-      }
-
-      return full;
-    }
-
-    if (!Directory.Exists(full))
-    {
-      throw new ArgumentException($"'{path}' is not a .slnx file or a directory.", nameof(path));
-    }
-
-    string[] matches = Directory.EnumerateFiles(full)
-      .Where(file => file.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      .OrderBy(file => file, StringComparer.Ordinal)
-      .ToArray();
-
-    if (matches.Length == 1) return Path.GetFullPath(matches[0]);
-
-    string preferredName = Path.GetFileName(full) + ".slnx";
-    string? preferred = matches.FirstOrDefault
-    (
-      file => string.Equals(Path.GetFileName(file), preferredName, StringComparison.OrdinalIgnoreCase)
-    );
-    if (preferred is not null) return Path.GetFullPath(preferred);
-
-    if (matches.Length == 0)
-    {
-      throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
-    }
-
-    throw new ArgumentException
-    (
-      $"'{path}' contains more than one .slnx file: {string.Join(", ", matches.Select(Path.GetFileName))}.",
-      nameof(path)
-    );
   }
 }

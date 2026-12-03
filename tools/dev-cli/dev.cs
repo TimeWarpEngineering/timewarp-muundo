@@ -25,13 +25,17 @@
 // UseTelemetry is required by the dev-cli-telemetry audit check. A run exports
 // spans only when OTEL_EXPORTER_OTLP_ENDPOINT is set; unset exports nothing.
 // TimeWarp.Ramani.Packages restores from github-timewarp. PrepareAsync fills the
-// NuGet credential from gh when CI has not already set it.
+// NuGet credential from gh when the command restores and CI has not already set it.
+// build, test, pack, and workflow restore. Other commands do not call gh.
 #endregion
 
 // TimeWarp.Ramani.Packages restores from the github-timewarp source (nuget.config).
-// When NuGetPackageSourceCredentials_github-timewarp is unset, fill it from `gh auth token`.
-// Nested dotnet processes inherit it. The token is never printed.
-await GitHubPackagesRestore.PrepareAsync();
+// A command that restores fills NuGetPackageSourceCredentials_github-timewarp from `gh auth token`
+// when CI has not set it. Nested dotnet processes inherit it. The token is never printed.
+if (GitHubPackagesRestore.CommandRestores(args))
+{
+  await GitHubPackagesRestore.PrepareAsync();
+}
 
 NuruApp app = NuruApp.CreateBuilder()
   .WithName("dev")

@@ -3,9 +3,11 @@
 #endregion
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
-// Unclaimed names join that message only when the caller asked for errors. A missing project or
-// a project the namespace reader could not compile is always an error, because the edges of a
-// project that did not load are absent and must not look allowed.
+// Unclaimed names join that message only when the caller asked for errors. A missing project,
+// a project the namespace reader could not compile, and an unresolved project include are always
+// errors, because the edges of a project that did not load are absent and must not look allowed.
+// An unresolved package include stays on the result and out of the failure message: the include
+// still contains $( and names no package.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -22,24 +24,35 @@ public sealed class ConformanceCheckResult
   /// <param name="unclaimedNames">Observed names no package claims, in first-seen order.</param>
   /// <param name="missingProjects">Projects the solution names that are not on disk.</param>
   /// <param name="projectFailures">Projects that failed to load or compiled with errors.</param>
+  /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c> and were left off the graph.</param>
   /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
   public ConformanceCheckResult
   (
     IReadOnlyList<ConformanceViolation> violations,
     IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
     IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures
+    IReadOnlyList<ProjectReadFailure> projectFailures,
+    IReadOnlyList<UnresolvedReference> unresolvedReferences
   )
   {
     ArgumentNullException.ThrowIfNull(violations);
     ArgumentNullException.ThrowIfNull(unclaimedNames);
     ArgumentNullException.ThrowIfNull(missingProjects);
     ArgumentNullException.ThrowIfNull(projectFailures);
+    ArgumentNullException.ThrowIfNull(unresolvedReferences);
     Violations = violations;
     UnclaimedNames = unclaimedNames;
     MissingProjects = missingProjects;
     ProjectFailures = projectFailures;
-    FailureMessage = BuildFailureMessage(violations, unclaimedNames, missingProjects, projectFailures);
+    UnresolvedReferences = unresolvedReferences;
+    FailureMessage = BuildFailureMessage
+    (
+      violations,
+      unclaimedNames,
+      missingProjects,
+      projectFailures,
+      unresolvedReferences
+    );
   }
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
@@ -55,6 +68,12 @@ public sealed class ConformanceCheckResult
   public IReadOnlyList<ProjectReadFailure> ProjectFailures { get; }
 
   /// <summary>
+  /// Includes whose node name contains <c>$(</c> and were left off the graph.
+  /// A project include fails the check. A package include is reported here and does not.
+  /// </summary>
+  public IReadOnlyList<UnresolvedReference> UnresolvedReferences { get; }
+
+  /// <summary>
   /// The errors, one per line. A violation is <c>{from} -&gt; {to} refused by {rule} at {file}:{line}</c>.
   /// Empty when <see cref="HasErrors"/> is <see langword="false"/>.
   /// </summary>
@@ -62,7 +81,7 @@ public sealed class ConformanceCheckResult
 
   /// <summary>
   /// Whether the check failed. Unclaimed names count only when they are errors.
-  /// A missing project or a project that failed to compile counts.
+  /// A missing project, a project that failed to compile, or an unresolved project include counts.
   /// </summary>
   public bool HasErrors => FailureMessage.Length > 0;
 
@@ -83,7 +102,8 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<ConformanceViolation> violations,
     IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
     IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures
+    IReadOnlyList<ProjectReadFailure> projectFailures,
+    IReadOnlyList<UnresolvedReference> unresolvedReferences
   )
   {
     List<string> lines = [];
@@ -117,6 +137,12 @@ public sealed class ConformanceCheckResult
       {
         lines.Add($"Project '{failure.Project}' at {failure.Path} failed: {diagnostic}");
       }
+    }
+
+    foreach (UnresolvedReference reference in unresolvedReferences)
+    {
+      if (reference.Kind != UnresolvedReferenceKind.Project) continue;
+      lines.Add($"Unresolved project reference '{reference.Include}' at {reference.File}:{reference.Line}");
     }
 
     return string.Join('\n', lines);

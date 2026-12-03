@@ -5,10 +5,14 @@
 // The core packages stay free of Ramani. This type is the join: it reads projects and namespaces,
 // maps each end to a bound name, and calls PackageConformance.Check one edge at a time so the
 // refusal keeps that edge's file and line. A project end uses the assembly name. A namespace end
-// uses the namespace. A package id is already the bound name. SourcePackage stays a source-package
-// edge; every other kind is a reference. Check blocks on the workspace, the same way NamespaceReader
-// does. An unclaimed name is recorded once, at the first edge that mentions it, then any node that
-// never appeared on an edge is added in ordinal order.
+// uses the namespace. A package id is already the bound name. A project edge of kind SourcePackage,
+// and a namespace edge whose SourcePackageId is set, stay source-package edges: Ramani allows those
+// by a merge, not by a Depends. Every other kind is a reference. Includes left off the graph are
+// returned on the result. A project include fails the check, because that edge is absent. A package
+// include is reported and does not fail the check, because the text still contains $( and names no
+// package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
+// recorded once, at the first edge that mentions it, then any node that never appeared on an edge
+// is added in ordinal order.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -26,7 +30,10 @@ public static class SolutionConformance
   /// <param name="options">
   /// How to treat a name no package claims. <see langword="null"/> reports those names as warnings.
   /// </param>
-  /// <returns>The refused edges, with file and line, and the names no package claims.</returns>
+  /// <returns>
+  /// The refused edges, with file and line, the names no package claims, missing projects,
+  /// projects that failed to compile, and includes left off the graph.
+  /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="solutionPath"/> is empty or is not a solution file or a directory that contains one.
@@ -90,7 +97,14 @@ public static class SolutionConformance
       AddUnclaimed(unclaimed, seenUnclaimed, evidence, name, checkOptions.UnclaimedNamesAreErrors);
     }
 
-    return new ConformanceCheckResult(violations, unclaimed, projects.MissingProjects, namespaces.ProjectFailures);
+    return new ConformanceCheckResult
+    (
+      violations,
+      unclaimed,
+      projects.MissingProjects,
+      namespaces.ProjectFailures,
+      projects.UnresolvedReferences
+    );
   }
 
   private static void AddProjectEdges
@@ -117,7 +131,10 @@ public static class SolutionConformance
   {
     foreach (ObservedEdge edge in graph.Edges)
     {
-      edges.Add(new MappedEdge(new ObservedDependency(edge.From, edge.To), edge.Evidence));
+      ObservedDependencyKind kind = edge.SourcePackageId is null
+        ? ObservedDependencyKind.Reference
+        : ObservedDependencyKind.SourcePackage;
+      edges.Add(new MappedEdge(new ObservedDependency(edge.From, edge.To, kind), edge.Evidence));
     }
   }
 
