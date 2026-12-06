@@ -13,3 +13,28 @@ Version: keep <Version> in source/Directory.Build.props at 1.0.0-beta.1. Do not 
 ## Session
 
 - Minted by ganda task wave run 20261206T211935Z-5dd746
+
+## Goal (implementer restatement)
+
+Ship the already-chosen version 1.0.0-beta.1 of timewarp-muundo. The feed has no published version yet, and `source/Directory.Build.props` already holds `<Version>1.0.0-beta.1</Version>`. This task must not bump or change the version and needs no other product change. The pull request changes only this task kitchen; the wave releases 1.0.0-beta.1 after merge.
+
+Acceptance criteria:
+
+- `<Version>` in `source/Directory.Build.props` stays `1.0.0-beta.1` (prerelease suffix `-beta.N`, not `+beta.N`).
+- No product file changes; the diff is limited to the task kitchen.
+- The solution builds.
+
+## Results
+
+No product change: `source/Directory.Build.props` already holds `<Version>1.0.0-beta.1</Version>`, the version this wave releases after merge, so this pull request changes only the task kitchen. The build passes on the branch head.
+
+### How to validate
+
+Gates:
+
+- `./bin/dev build` — passed (0 warnings, 0 errors).
+- Test files: none added or edited; no production code changed, so no covering test files to run. CI runs the full suite on the pull request.
+- `./bin/dev deps check` — not applicable (no package reference edited).
+
+Smoke: `grep -n '<Version>' source/Directory.Build.props`
+Expect: `<Version>1.0.0-beta.1</Version>`; `git diff origin/master...HEAD --stat` lists only files under `kanban/`.
