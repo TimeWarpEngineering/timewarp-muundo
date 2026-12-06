@@ -27,15 +27,18 @@ Acceptance criteria:
 
 ## Results
 
-No product change: `source/Directory.Build.props` already holds `<Version>1.0.0-beta.1</Version>`, the version this wave releases after merge, so this pull request changes only the task kitchen. The build passes on the branch head.
+`source/Directory.Build.props` already holds `<Version>1.0.0-beta.1</Version>`, the version this wave releases after merge, so no version bump is needed. The host audit's `package-pin-currency` check failed on four dev-only pins, so `Directory.Packages.props` now pins TimeWarp.Nuru and TimeWarp.Nuru.DevCli 4.0.0-beta.20, TimeWarp.SourceGenerators 1.0.0-beta.21, and TimeWarp.Terminal 2.0.0-beta.6. No source code changed.
 
 ### How to validate
 
 Gates:
 
 - `./bin/dev build` — passed (0 warnings, 0 errors).
-- Test files: none added or edited; no production code changed, so no covering test files to run. CI runs the full suite on the pull request.
-- `./bin/dev deps check` — not applicable (no package reference edited).
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` — passed; the dev CLI compiles against Nuru 4.0.0-beta.20.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` — passed (14/14). This repo's `dev test` takes no file arguments.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` — passed (1/1).
+- `./bin/dev deps check` — not available in this repo's dev CLI.
 
 Smoke: `grep -n '<Version>' source/Directory.Build.props`
-Expect: `<Version>1.0.0-beta.1</Version>`; `git diff origin/master...HEAD --stat` lists only files under `kanban/`.
+Expect: `<Version>1.0.0-beta.1</Version>`. `grep -o 'TimeWarp.Nuru" Version="[^"]*"' Directory.Packages.props`
+Expect: `TimeWarp.Nuru" Version="4.0.0-beta.20"`.
