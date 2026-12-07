@@ -2,6 +2,19 @@
   <!-- Import root Directory.Build.props -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
+  <!-- The workflow upload (Packages-N) and dev release read artifacts/packages.
+       A Release build (dev build, and dev workflow on push) writes each nupkg there. -->
+  <PropertyGroup Label="Packaging">
+    <PackageOutputPath>$(PackagesDirectory)</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- Pack only Release builds. The test projects reference these libraries; a Debug
+       build of one would otherwise rewrite the Release nupkg in artifacts/packages
+       (timewarp-heroicons 018, timewarp-nuru 503). -->
+  <PropertyGroup Label="Release-only packing">
+    <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+  </PropertyGroup>
+
   <!-- Package metadata for NuGet publishing -->
   <PropertyGroup Label="Package Metadata">
     <Version>1.0.0-beta.1</Version>

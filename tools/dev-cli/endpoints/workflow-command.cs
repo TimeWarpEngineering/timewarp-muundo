@@ -11,8 +11,11 @@
 // build, and test; push, a local run, and anything the classifier cannot read
 // build. Repo additions go in .timewarp/dev.jsonc under pullRequestBuild, not
 // in this file. The dev-workflow-classifier audit check looks for the call.
-// Repos that publish NuGet replace this file with the Nuru promotion
-// pipeline. This scaffold does not pack, attest, or promote.
+// The build step is a Release build, which packs the four libraries into
+// artifacts/packages (GeneratePackageOnBuild + PackageOutputPath in
+// source/Directory.Build.props). The master push upload in workflow.yml
+// publishes those nupkgs as Packages-N for `dev release`. This command does
+// not attest or promote.
 #endregion
 
 namespace DevCli.Commands;
