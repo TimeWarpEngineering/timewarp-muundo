@@ -62,6 +62,8 @@ Acceptance:
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b561655d-2192-42bb-bc77-66af52c28ae7, max-turns 500, Done — 2026-12-07T14:25:30Z
+- Review oracle: grok session 01a250e5-3f5a-7b91-923c-b5b48aac26b6 (2026-12-07), effort 1, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a250e5-3f5a-7b91-923c-b5b48aac26b6, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-07T14:30:33Z
 
 ## Results
 
@@ -78,11 +80,19 @@ Debug check after the Release build: `dotnet build tests/timewarp-muundo-conform
 
 Two checklist items can only be checked after merge: the master push run uploading `Packages-N`, and `dev release --dry-run` passing the artifact check. The host audit checks `ganda repo audit` on the pushed head.
 
+### Review
+
+Round 1, effort 1, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation. The restatement matches the original task, so there is no misread under Learnings. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke: `./bin/dev build && ls artifacts/packages/*.nupkg`
 
 Expect: the Release build prints `Successfully created package` for four files under `artifacts/packages/`, all at `1.0.0-beta.1`: `TimeWarp.Muundo`, `TimeWarp.Muundo.Conformance`, `TimeWarp.Muundo.Pele` and `TimeWarp.Muundo.Roslyn`. A later `dotnet build tests/timewarp-muundo-tests/timewarp-muundo-tests.csproj -c Debug` leaves their hashes unchanged. After merge, the master push run of `workflow.yml` uploads `Packages-<run number>` with the four nupkgs (`gh api repos/TimeWarpEngineering/timewarp-muundo/actions/runs/<id>/artifacts` lists it), `dev release --dry-run` for `1.0.0-beta.1` finds that artifact, and `ganda task wave --resume 20261206T211935Z-5dd746` can release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
