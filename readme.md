@@ -9,8 +9,20 @@ A picture of those references is a derived view. The rules about which dependenc
 The packages are on the TimeWarp GitHub Packages feed, not on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, and `TimeWarp.Muundo.Conformance`. Add the feed to `nuget.config` and map the ids to it. Restore needs a GitHub token with `read:packages`.
 
 ```xml
-<add key="github-timewarp" value="https://nuget.pkg.github.com/TimeWarpEngineering/index.json" />
+<packageSources>
+  <add key="github-timewarp" value="https://nuget.pkg.github.com/TimeWarpEngineering/index.json" />
+</packageSources>
+<packageSourceMapping>
+  <packageSource key="github-timewarp">
+    <package pattern="TimeWarp.Muundo" />
+    <package pattern="TimeWarp.Muundo.Roslyn" />
+    <package pattern="TimeWarp.Muundo.Pele" />
+    <package pattern="TimeWarp.Muundo.Conformance" />
+  </packageSource>
+</packageSourceMapping>
 ```
+
+When the config already maps `*` to nuget.org, keep that entry. An exact pattern wins over `*`, so these four ids restore from GitHub Packages.
 
 ## Solution reader
 

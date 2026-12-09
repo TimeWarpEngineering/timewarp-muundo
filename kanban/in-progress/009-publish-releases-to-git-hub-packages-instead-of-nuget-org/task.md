@@ -64,7 +64,12 @@ Acceptance:
   (`checkVersionConfig.feeds` in `.timewarp/dev.jsonc`).
 - `<Version>` is `1.0.0-beta.3` in both props files.
 - `readme.md` names GitHub Packages as the feed.
-- No tag and no release are cut. Build and the covering tests pass.
+- No tag and no release are cut.
+- `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass. Inside this walk the
+  implementer runs `./bin/dev build` and the covering test files; the full `./bin/dev test` runs
+  in PR CI and `ganda repo audit` runs at the host audit node on the pushed head (walk gate
+  rules forbid the implementer from running either). The PR does not merge unless both pass.
+- The readme Install snippet shows the `packageSourceMapping` for the four ids (review M2).
 
 ## Checklist
 
@@ -81,6 +86,12 @@ Acceptance:
 
 - Created: b1db3890-f0c7-446c-8e70-d40ea6d46ad0 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3789a506-57b2-4eed-8b4c-1c26e1cfbb4a, max-turns 500, Done — 2026-12-09T09:04:51Z
+- Review oracle: grok session 01a25a0c-65bd-7df0-8b0c-9061ec28a744 (2026-12-09), effort 3, roster general, round 1, open findings M1 M2, disposition not written
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a0c-65bd-7df0-8b0c-9061ec28a744, max-turns 200, artifacts general.md, merged.md — 2026-12-09T09:13:32Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -134,6 +145,14 @@ Gates:
 - Tests: no test file was added or edited, and no test file covers the dev CLI
   (`grep -rl "WorkflowCommand\|CheckVersion" tests` finds none). CI runs the full suite.
 - `./bin/dev deps check`: not run; no package reference changed.
+- Fix pass round 1 (M1, M2): `./bin/dev build`: pass, 0 errors (716 pre-existing warnings).
+  The diff is `readme.md` only; no test file covers it.
+- `./bin/dev test` (full suite): not run by the implementer. The walk gate rules forbid the
+  no-argument run inside a walk; PR CI runs it, and `ganda task work` waits for that CI to be
+  green before merge. Result: recorded by CI on the PR.
+- `ganda repo audit`: not run by the implementer. The walk gate rules forbid it; the host audit
+  node audits and attests the pushed head after this pass and sends any failure back.
+  Result: recorded by the host audit node.
 
 ### How to validate
 
@@ -150,5 +169,18 @@ Smoke:
 5. `grep -n "nuget/login\|id-token\|- probe\|nuget.org" .github/workflows/workflow.yml` finds only
    the header comment that says nothing pushes to nuget.org.
 
+6. The readme Install section shows `packageSources` and a `packageSourceMapping` that maps
+   `TimeWarp.Muundo`, `.Roslyn`, `.Pele`, and `.Conformance` to `github-timewarp`.
+7. Host audit node: `ganda repo audit` passes on the pushed head. PR CI: the full
+   `./bin/dev test` passes.
+
 Expect: CI on this PR is green; after merge the master push uploads `Packages-N` with four
 beta.3 nupkgs. The beta.3 release (a later, separate step) pushes them to GitHub Packages.
+
+### Review
+
+Round 1 (2026-12-09), effort 3, roster general. Counts: 1 bug open (M1), 1 suggestion open (M2), 0 nits. Disposition is not written; it waits until those findings are fixed or marked wontfix. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Learnings
+
+- Misread (review round 1): the restatement's acceptance replaced the requirement "`./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass" with "Build and the covering tests pass." The full `./bin/dev test` gate and `ganda repo audit` were dropped, and `## Results` records the build only (M1).
