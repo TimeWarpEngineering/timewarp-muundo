@@ -39,11 +39,11 @@ public class ToDiagram_Given_
     shouldly.Stereotype.ShouldBe("package");
 
     PackageEdge project = Edge(diagram, "app", "lib");
-    project.Kind.ShouldBe(PackageEdgeKind.Dependency);
-    project.Status.ShouldBe(PackageEdgeStatus.Observed);
+    project.PackageEdgeKind.ShouldBe(PackageEdgeKind.Dependency);
+    project.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     PackageEdge package = Edge(diagram, "app", "Shouldly");
-    package.Kind.ShouldBe(PackageEdgeKind.Import);
-    package.Status.ShouldBe(PackageEdgeStatus.Observed);
+    package.PackageEdgeKind.ShouldBe(PackageEdgeKind.Import);
+    package.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     await Task.CompletedTask;
   }
 
@@ -53,8 +53,8 @@ public class ToDiagram_Given_
     ObservedGraph graph = Projects();
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(graph, [new ObservedNamePair("app", "lib")]);
 
-    Edge(diagram, "app", "lib").Status.ShouldBe(PackageEdgeStatus.Violation);
-    Edge(diagram, "app", "Shouldly").Status.ShouldBe(PackageEdgeStatus.Observed);
+    Edge(diagram, "app", "lib").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
+    Edge(diagram, "app", "Shouldly").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     diagram.Edges.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
@@ -62,7 +62,7 @@ public class ToDiagram_Given_
   public static async Task UnmatchedViolation_Should_AddNoEdge()
   {
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(Projects(), [new ObservedNamePair("lib", "app")]);
-    diagram.Edges.ShouldAllBe(edge => edge.Status == PackageEdgeStatus.Observed);
+    diagram.Edges.ShouldAllBe(edge => edge.PackageEdgeStatus == PackageEdgeStatus.Observed);
     await Task.CompletedTask;
   }
 
@@ -98,8 +98,8 @@ public class ToDiagram_Given_
     );
 
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(graph);
-    Edge(diagram, "app", "Source.Only").Kind.ShouldBe(PackageEdgeKind.Merge);
-    Edge(diagram, "App.Client", "App.Domain").Kind.ShouldBe(PackageEdgeKind.Access);
+    Edge(diagram, "app", "Source.Only").PackageEdgeKind.ShouldBe(PackageEdgeKind.Merge);
+    Edge(diagram, "App.Client", "App.Domain").PackageEdgeKind.ShouldBe(PackageEdgeKind.Access);
     Package(diagram, "App.Client").ParentId.ShouldBe("App");
     Package(diagram, "App").Stereotype.ShouldBe("namespace");
     await Task.CompletedTask;
@@ -118,8 +118,8 @@ public class ToDiagram_Given_
       .ShouldBe(["A", "X"]);
     diagram.Edges.ShouldHaveSingleItem();
     PackageEdge edge = Edge(diagram, "A", "X");
-    edge.Kind.ShouldBe(PackageEdgeKind.Access);
-    edge.Status.ShouldBe(PackageEdgeStatus.Violation);
+    edge.PackageEdgeKind.ShouldBe(PackageEdgeKind.Access);
+    edge.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
     await Task.CompletedTask;
   }
 
@@ -134,8 +134,8 @@ public class ToDiagram_Given_
 
     Package(diagram, "A.B").ParentId.ShouldBe("A");
     diagram.Packages.Select(node => node.Id).ShouldNotContain("A.B.C");
-    Edge(diagram, "A.B", "X").Status.ShouldBe(PackageEdgeStatus.Violation);
-    Edge(diagram, "A.B", "A").Status.ShouldBe(PackageEdgeStatus.Observed);
+    Edge(diagram, "A.B", "X").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
+    Edge(diagram, "A.B", "A").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     await Task.CompletedTask;
   }
 

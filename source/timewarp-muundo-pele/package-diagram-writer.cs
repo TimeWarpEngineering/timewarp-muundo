@@ -10,6 +10,7 @@
 // NamespaceDepth keeps that many leading segments. An edge whose ends collapse to one package
 // is dropped. OmitPackageNodes drops package nodes, and edges that named them go with them.
 // A violation pair matches the edge's own names or, for a namespace use, the collapsed names.
+// Pele names PackageEdge's kind and status properties PackageEdgeKind and PackageEdgeStatus.
 #endregion
 
 namespace TimeWarp.Muundo.Pele;
@@ -71,8 +72,8 @@ internal sealed class PackageDiagramWriter
         {
           FromId = edge.FromId,
           ToId = edge.ToId,
-          Kind = edge.Kind,
-          Status = edge.Violation ? PackageEdgeStatus.Violation : PackageEdgeStatus.Observed,
+          PackageEdgeKind = edge.Kind,
+          PackageEdgeStatus = edge.Violation ? PackageEdgeStatus.Violation : PackageEdgeStatus.Observed,
         }
       );
     }

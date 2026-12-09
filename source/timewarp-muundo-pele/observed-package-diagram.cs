@@ -4,8 +4,9 @@
 #region Design
 // PackageDiagramWriter maps nodes, parents, and edge kinds. Render calls PeleRenderer.RenderPackage.
 // The font is pinned to Arial, the family Pele's measurer describes, unless the caller set one.
-// A new RenderOptions property has to be copied in PinFont, or a caller who set it and left the
-// font unset would lose it.
+// PinFont copies every RenderOptions property, including the type-stem names TextMeasurer,
+// IconResolver, MathResolver, and PeleConfig. A new property has to be copied there, or a
+// caller who set it and left the font unset would lose it.
 #endregion
 
 namespace TimeWarp.Muundo.Pele;
@@ -129,16 +130,16 @@ public static class ObservedPackageDiagram
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
+      TextMeasurer = options.TextMeasurer,
       FontSize = options.FontSize,
       MaxWidth = options.MaxWidth,
       AutoDirection = options.AutoDirection,
       DirectionBreakpoint = options.DirectionBreakpoint,
       Padding = options.Padding,
       OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      IconResolver = options.IconResolver,
+      MathResolver = options.MathResolver,
+      PeleConfig = options.PeleConfig,
       FontFamily = FontFamily,
       FontFamilyMono = options.FontFamilyMono,
       Monospace = options.Monospace,
