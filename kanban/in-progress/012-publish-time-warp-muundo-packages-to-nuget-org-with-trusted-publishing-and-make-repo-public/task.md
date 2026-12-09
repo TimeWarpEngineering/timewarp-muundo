@@ -50,6 +50,7 @@ Switch `timewarp-muundo` from publishing its 4 packages (`TimeWarp.Muundo`, `Tim
 
 - Created: 2555812 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b343b07a-3068-405d-aba0-3984f931ce85, max-turns 500, Blocked — 2026-12-09T11:58:49Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e148e7c0-dd38-4c9f-a273-9aeb68b192db, max-turns 500, Blocked — 2026-12-09T12:38:28Z
 
 ## Notes
 
@@ -64,12 +65,12 @@ Switch `timewarp-muundo` from publishing its 4 packages (`TimeWarp.Muundo`, `Tim
 
 ## Blocked
 
-2026-12-09: TimeWarp.Pele 1.0.0-beta.7+ (timewarp-pele task 057) and TimeWarp.Ramani.Packages 1.0.0-beta.29+ (timewarp-ramani task 046) must be published on nuget.org. Neither is there as of 2026-12-09. https://www.nuget.org/packages/TimeWarp.Pele
+2026-12-09: TimeWarp.Ramani.Packages 1.0.0-beta.29+ must be on nuget.org (timewarp-ramani task 046 is still in to-do; nuget.org has no version of the package). TimeWarp.Pele 1.0.0-beta.7 is already on nuget.org. https://www.nuget.org/packages/TimeWarp.Ramani.Packages
 
-- https://www.nuget.org/packages/TimeWarp.Pele
+- https://www.nuget.org/packages/TimeWarp.Ramani.Packages
 
 ## Parked
 
-2026-12-09 at implement: TimeWarp.Pele 1.0.0-beta.7+ (timewarp-pele task 057) and TimeWarp.Ramani.Packages 1.0.0-beta.29+ (timewarp-ramani task 046) must be published on nuget.org. Neither is there as of 2026-12-09. https://www.nuget.org/packages/TimeWarp.Pele
+2026-12-09 at implement: TimeWarp.Ramani.Packages 1.0.0-beta.29+ must be on nuget.org (timewarp-ramani task 046 is still in to-do; nuget.org has no version of the package). TimeWarp.Pele 1.0.0-beta.7 is already on nuget.org. https://www.nuget.org/packages/TimeWarp.Ramani.Packages
 
 No failing command output.
