@@ -6,7 +6,6 @@
     <RootNamespace>TimeWarp.Muundo.Conformance</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Not a nuget.org package: TimeWarp.Ramani.Packages is on GitHub Packages only. -->
     <IsPackable>true</IsPackable>
     <Description>Checks a solution against a Ramani package model and reports the file and line of each refused dependency.</Description>
     <PackageTags>timewarp;muundo;conformance;dependencies</PackageTags>

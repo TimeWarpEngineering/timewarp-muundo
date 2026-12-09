@@ -26,7 +26,6 @@
   <ItemGroup>
     <!-- Include command files in compilation -->
     <Compile Include="global-usings.cs" />
-    <Compile Include="github-packages-restore.cs" />
     <Compile Include="endpoints/**/*.cs" />
   </ItemGroup>
 

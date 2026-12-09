@@ -4,7 +4,7 @@
 #region Design
 // RunReleaseAsync (workflow-command.release.cs) calls these after the tag gate. Outcome records sit
 // beside the methods that return them. Ported from timewarp-pele (muundo task 009).
-// Push target is the org GitHub Packages feed only; AssertAllowedPublishSource refuses nuget.org.
+// Push target is nuget.org (NuGetOrgSource) with --skip-duplicate and a required API key.
 #endregion
 
 namespace DevCli.Commands;
@@ -222,7 +222,7 @@ public sealed partial class WorkflowCommand
       return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
     }
 
-    private async Task PushPackagesAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string? apiKey)
+    private async Task PushPackagesAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string apiKey)
     {
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
       string? version = ReadPropsVersion(repoRoot);
@@ -253,8 +253,8 @@ public sealed partial class WorkflowCommand
         throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the derived packable set: {string.Join(", ", unexpectedNupkgFileNames)}");
       }
 
-      string source = GitHubPackagesSource;
-      AssertAllowedPublishSource(source);
+      ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+      string source = NuGetOrgSource;
 
       foreach (PackableProject packableProject in projects)
       {
@@ -265,27 +265,15 @@ public sealed partial class WorkflowCommand
           throw new FileNotFoundException($"Package not found: {nupkgPath}");
         }
 
-        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to GitHub Packages...");
+        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to nuget.org...");
 
         DotNetNuGetPushBuilder dotNetNuGetPushBuilder = DotNet.NuGet()
           .WithWorkingDirectory(repoRoot)
           .Push(nupkgPath)
           .WithSource(source)
+          .WithApiKey(apiKey)
           .WithSkipDuplicate()
           .WithNoValidation();
-
-        List<string> args = [nupkgPath, source];
-
-        if (!string.IsNullOrEmpty(apiKey))
-        {
-          dotNetNuGetPushBuilder = dotNetNuGetPushBuilder.WithApiKey(apiKey);
-          args.Add(apiKey);
-        }
-
-        foreach (string arg in args)
-        {
-          AssertAllowedPublishSource(arg);
-        }
 
         int exitCode = await dotNetNuGetPushBuilder.RunAsync(CancellationToken);
 
@@ -296,19 +284,6 @@ public sealed partial class WorkflowCommand
       }
 
       Terminal.WriteLine("\nAll packages pushed successfully!");
-    }
-
-    internal static void AssertAllowedPublishSource(string sourceOrArg)
-    {
-      ArgumentNullException.ThrowIfNull(sourceOrArg);
-
-      if (sourceOrArg.Contains("nuget.org", StringComparison.OrdinalIgnoreCase) ||
-          sourceOrArg.Contains("api.nuget.org", StringComparison.OrdinalIgnoreCase))
-      {
-        throw new InvalidOperationException(
-          "Refusing NuGet.org publish: TimeWarp.Muundo is private and must only push to " +
-          $"GitHub Packages ({GitHubPackagesSource}).");
-      }
     }
 
     private enum AncestorCheckStatus

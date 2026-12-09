@@ -6,12 +6,11 @@
 // The pinned TimeWarp.Nuru.DevCli (4.0.0-beta.21) ships the pieces (TagAssertion, CiRunPromotion,
 // CheckVersionCommand, PackableProjectService) but no workflow command and no push-source setting.
 // Release promotes the Packages-* artifact of the successful workflow.yml run for HEAD and never
-// rebuilds. Check Version reads the feeds in .timewarp/dev.jsonc checkVersionConfig.feeds
-// (github-packages), the same set `dev release` reads. The git, gh, and push steps are in
-// workflow-command.release-steps.cs.
-// Push target is the org GitHub Packages feed only. This private repo must never push to
-// nuget.org: AssertAllowedPublishSource throws on a nuget.org URL or host, and the push re-checks
-// every argument so a later edit that adds nuget.org still fails.
+// rebuilds. Check Version reads the default feed (nuget.org; .timewarp/dev.jsonc sets no
+// checkVersionConfig.feeds), the same set `dev release` reads. The git, gh, and push steps are
+// in workflow-command.release-steps.cs.
+// Push target is nuget.org (muundo task 012). ResolveApiKey takes --api-key, else NUGET_API_KEY,
+// before the tag gate, so a release with no key stops before it downloads anything.
 #endregion
 
 namespace DevCli.Commands;
@@ -24,6 +23,14 @@ public sealed partial class WorkflowCommand
     {
       Terminal.WriteLine("Pipeline: tag-gate → check-version → locate-run → download-artifact → verify → push\n");
       Environment.ExitCode = 0;
+
+      string? pushApiKey = ResolveApiKey(apiKey);
+      if (pushApiKey is null)
+      {
+        Terminal.WriteErrorLine($"Release gate failed: no nuget.org API key. Pass --api-key or set {ApiKeyVariable}. In Actions the nuget/login step supplies it.");
+        AbortPipeline("no nuget.org API key");
+        return;
+      }
 
       string repoRoot = RepoRoot;
 
@@ -242,14 +249,21 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine("");
       Terminal.WriteLine("===============================================================================");
-      Terminal.WriteLine("  Step 6/6: Push to GitHub Packages");
+      Terminal.WriteLine("  Step 6/6: Push to nuget.org");
       Terminal.WriteLine("===============================================================================");
-      await PushPackagesAsync(repoRoot, packableProjects, apiKey);
+      await PushPackagesAsync(repoRoot, packableProjects, pushApiKey);
 
       Terminal.WriteLine("");
       Terminal.WriteLine("===============================================================================");
-      Terminal.WriteLine("  Pipeline SUCCEEDED - Packages published to GitHub Packages");
+      Terminal.WriteLine("  Pipeline SUCCEEDED - Packages published to nuget.org");
       Terminal.WriteLine("===============================================================================");
+    }
+
+    internal static string? ResolveApiKey(string? apiKey)
+    {
+      if (!string.IsNullOrWhiteSpace(apiKey)) return apiKey;
+      string? fromEnvironment = Environment.GetEnvironmentVariable(ApiKeyVariable);
+      return string.IsNullOrWhiteSpace(fromEnvironment) ? null : fromEnvironment;
     }
 
     private void AbortPipeline(string reason)

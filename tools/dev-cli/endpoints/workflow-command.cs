@@ -23,11 +23,12 @@
 // Release: tag gate -> check-version -> locate CI run -> download Packages-* ->
 // verify package set -> push. It runs in-process and does not build: it promotes
 // the nupkgs the master push uploaded (Nuru 458 build-once/promote). The push
-// target is the org GitHub Packages feed only, with --api-key (GITHUB_TOKEN in
-// Actions). This repo is private, so nuget.org is refused by a hard guard. The
-// release steps are in workflow-command.release.cs, ported from timewarp-pele
-// because the pinned TimeWarp.Nuru.DevCli ships no workflow command and no push
-// source setting (muundo task 009).
+// target is nuget.org (NuGetOrgSource) with --skip-duplicate. The key is --api-key,
+// else NUGET_API_KEY; in Actions it is the short-lived key from the nuget/login
+// OIDC step (Trusted Publishing, muundo task 012). Release refuses to start without
+// a key. The release steps are in workflow-command.release.cs, ported from
+// timewarp-pele because the pinned TimeWarp.Nuru.DevCli ships no workflow command
+// and no push source setting (muundo task 009).
 // This command does not attest. `dev release` is the human tag + GitHub Release cut.
 #endregion
 
@@ -36,12 +37,14 @@ namespace DevCli.Commands;
 [NuruRoute("workflow", Description = "Execute full CI/CD pipeline (mode-aware)")]
 public sealed partial class WorkflowCommand : ICommand<Unit>
 {
-  internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
+  internal const string NuGetOrgSource = "https://api.nuget.org/v3/index.json";
+
+  internal const string ApiKeyVariable = "NUGET_API_KEY";
 
   [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
   public string? Mode { get; set; }
 
-  [Option("api-key", Description = "NuGet API key for GitHub Packages (GITHUB_TOKEN in Actions)")]
+  [Option("api-key", Description = "nuget.org API key for the release push (the nuget/login OIDC key in Actions; falls back to NUGET_API_KEY)")]
   public string? ApiKey { get; set; }
 
   internal sealed partial class Handler : IRequestHandler<WorkflowCommand, Unit>
