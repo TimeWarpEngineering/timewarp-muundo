@@ -49,6 +49,7 @@ Switch `timewarp-muundo` from publishing its 4 packages (`TimeWarp.Muundo`, `Tim
 ## Session
 
 - Created: 2555812 (2026-12-09)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b343b07a-3068-405d-aba0-3984f931ce85, max-turns 500, Blocked — 2026-12-09T11:58:49Z
 
 ## Notes
 
@@ -60,3 +61,15 @@ Switch `timewarp-muundo` from publishing its 4 packages (`TimeWarp.Muundo`, `Tim
   2. Add a NuGet.org Trusted Publishing policy under `TimeWarp.Enterprises` for owner `TimeWarpEngineering`, repo `timewarp-muundo`, workflow `workflow.yml` (empty environment).
   3. Verify Trusted Publishing with `gh workflow run workflow.yml --repo TimeWarpEngineering/timewarp-muundo -f mode=probe`.
   4. Cut the `1.0.0-beta.6` release via `dev release` (`tw-release`) so all 4 packages are live on `nuget.org`.
+
+## Blocked
+
+2026-12-09: TimeWarp.Pele 1.0.0-beta.7+ (timewarp-pele task 057) and TimeWarp.Ramani.Packages 1.0.0-beta.29+ (timewarp-ramani task 046) must be published on nuget.org. Neither is there as of 2026-12-09. https://www.nuget.org/packages/TimeWarp.Pele
+
+- https://www.nuget.org/packages/TimeWarp.Pele
+
+## Parked
+
+2026-12-09 at implement: TimeWarp.Pele 1.0.0-beta.7+ (timewarp-pele task 057) and TimeWarp.Ramani.Packages 1.0.0-beta.29+ (timewarp-ramani task 046) must be published on nuget.org. Neither is there as of 2026-12-09. https://www.nuget.org/packages/TimeWarp.Pele
+
+No failing command output.
