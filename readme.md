@@ -6,23 +6,11 @@ A picture of those references is a derived view. The rules about which dependenc
 
 ## Install
 
-The packages are on the TimeWarp GitHub Packages feed, not on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, and `TimeWarp.Muundo.Conformance`. Add the feed to `nuget.config` and map the ids to it. Restore needs a GitHub token with `read:packages`.
+The packages are on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, and `TimeWarp.Muundo.Conformance`. Their dependencies are on nuget.org too, so no extra package source or token is needed.
 
-```xml
-<packageSources>
-  <add key="github-timewarp" value="https://nuget.pkg.github.com/TimeWarpEngineering/index.json" />
-</packageSources>
-<packageSourceMapping>
-  <packageSource key="github-timewarp">
-    <package pattern="TimeWarp.Muundo" />
-    <package pattern="TimeWarp.Muundo.Roslyn" />
-    <package pattern="TimeWarp.Muundo.Pele" />
-    <package pattern="TimeWarp.Muundo.Conformance" />
-  </packageSource>
-</packageSourceMapping>
+```bash
+dotnet add package TimeWarp.Muundo.Conformance --prerelease
 ```
-
-When the config already maps `*` to nuget.org, keep that entry. An exact pattern wins over `*`, so these four ids restore from GitHub Packages.
 
 ## Solution reader
 
@@ -107,4 +95,4 @@ A project is matched by its assembly name. A namespace is matched by its namespa
 
 ## Releasing
 
-A release publishes to GitHub Packages only. Bump `<Version>` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, merge, and wait for the master push to upload `Packages-N`. Then run `dev release` from a clean, synced master. It refuses a version that GitHub Packages already lists (`checkVersionConfig.feeds` in `.timewarp/dev.jsonc`). The published GitHub Release runs `dev workflow` in release mode, which pushes the nupkgs from `Packages-N` to `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` with the job's `GITHUB_TOKEN` and does not rebuild. Nothing pushes to nuget.org.
+A release publishes to nuget.org with NuGet Trusted Publishing. Bump `<Version>` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, merge, and wait for the master push to upload `Packages-N`. Then run `dev release` from a clean, synced master. It refuses a version that nuget.org already lists. The published GitHub Release runs `dev workflow` in release mode: the `nuget/login` step exchanges the job's OIDC token for a short-lived API key (user `TimeWarp.Enterprises`), and the release pushes the nupkgs from `Packages-N` to `https://api.nuget.org/v3/index.json` with that key and `--skip-duplicate`. It does not rebuild. No API key is stored in the repository. To check the nuget.org Trusted Publishing policy without publishing, run `gh workflow run workflow.yml -f mode=probe`.

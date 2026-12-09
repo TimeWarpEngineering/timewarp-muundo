@@ -38,19 +38,69 @@ Switch `timewarp-muundo` from publishing its 4 packages (`TimeWarp.Muundo`, `Tim
    - `./bin/dev pack` (inspect all 4 packed nupkgs)
    - `ganda repo audit` clean
 
+## Goal (implementer restatement)
+
+Move the four TimeWarp.Muundo packages from the private GitHub Packages feed to nuget.org, published by NuGet Trusted Publishing (OIDC), so a public repo can restore `TimeWarp.Muundo.Conformance` with no extra feed.
+
+Acceptance criteria:
+
+- Restore uses nuget.org only: `TimeWarp.Pele` 1.0.0-beta.7 and `TimeWarp.Ramani.Packages` 1.0.0-beta.29 are pinned, `github-timewarp` is gone from `nuget.config`, and the `gh auth token` restore helper (`github-packages-restore.cs`) and its call are deleted.
+- `workflow.yml` has `id-token: write` without `packages: write`, a `probe` dispatch mode, a `nuget/login@v1` step (user `TimeWarp.Enterprises`) for release and probe, a probe step that prints the OIDC success line and skips the pipeline, and passes the login's API key to `dev workflow` on release. No GitHub Packages credential or key remains.
+- `.timewarp/dev.jsonc` no longer sets `feeds: github-packages`, so check-version reads nuget.org.
+- The dev CLI release push targets `https://api.nuget.org/v3/index.json`, drops `AssertAllowedPublishSource`, refuses an empty API key (`--api-key` or `NUGET_API_KEY`), keeps `--skip-duplicate`, and its text says nuget.org.
+- `<Version>` is `1.0.0-beta.6` in both props files; the four nupkgs carry license, readme, repository URL, and icon; `readme.md` Install and Releasing describe nuget.org.
+- `./bin/dev build` is clean and the four nupkgs pack.
+
 ## Checklist
 
-- [ ] Bump `TimeWarp.Pele` and `TimeWarp.Ramani.Packages` in `Directory.Packages.props` to their `nuget.org` versions and remove `github-timewarp` from `nuget.config` + `tools/dev-cli/github-packages-restore.cs`
-- [ ] Update `.github/workflows/workflow.yml` to NuGet Trusted Publishing (`id-token: write`, `nuget/login@v1` with `user: TimeWarp.Enterprises`, `probe` mode, remove `packages: write` and `NuGetPackageSourceCredentials_github-timewarp`)
-- [ ] Update `.timewarp/dev.jsonc` and `tools/dev-cli/endpoints/workflow-command*.cs` to push to `https://api.nuget.org/v3/index.json` and remove `AssertAllowedPublishSource`
-- [ ] Bump `<Version>` to `1.0.0-beta.6` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, and update `readme.md`
-- [ ] Update dev-cli tests, reinstall `./bin/dev`, and run `./bin/dev build`, `./bin/dev test`, `./bin/dev pack`, and `ganda repo audit`
+- [x] Bump `TimeWarp.Pele` and `TimeWarp.Ramani.Packages` in `Directory.Packages.props` to their `nuget.org` versions and remove `github-timewarp` from `nuget.config` + `tools/dev-cli/github-packages-restore.cs`
+- [x] Update `.github/workflows/workflow.yml` to NuGet Trusted Publishing (`id-token: write`, `nuget/login@v1` with `user: TimeWarp.Enterprises`, `probe` mode, remove `packages: write` and `NuGetPackageSourceCredentials_github-timewarp`)
+- [x] Update `.timewarp/dev.jsonc` and `tools/dev-cli/endpoints/workflow-command*.cs` to push to `https://api.nuget.org/v3/index.json` and remove `AssertAllowedPublishSource`
+- [x] Bump `<Version>` to `1.0.0-beta.6` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, and update `readme.md`
+- [x] Update dev-cli tests, reinstall `./bin/dev`, and run `./bin/dev build`, `./bin/dev test`, `./bin/dev pack`, and `ganda repo audit`
 
 ## Session
 
 - Created: 2555812 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b343b07a-3068-405d-aba0-3984f931ce85, max-turns 500, Blocked — 2026-12-09T11:58:49Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e148e7c0-dd38-4c9f-a273-9aeb68b192db, max-turns 500, Blocked — 2026-12-09T12:38:28Z
+
+## Results
+
+TimeWarp.Muundo now publishes to nuget.org with NuGet Trusted Publishing and restores only from nuget.org. `TimeWarp.Pele` is pinned at 1.0.0-beta.7 and `TimeWarp.Ramani.Packages` at 1.0.0-beta.29, both on nuget.org (the prerequisite recorded under `## Blocked` was met on 2026-12-09). `nuget.config` keeps only nuget.org mapped to `*`, and the `gh auth token` restore helper (`tools/dev-cli/github-packages-restore.cs`) and its call in `dev.cs` are deleted. `workflow.yml` swaps `packages: write` for `id-token: write`, adds the `probe` dispatch mode, a `nuget/login@v1` step (user `TimeWarp.Enterprises`) for release, break-glass, and probe, and a probe step that prints the OIDC success line and skips the pipeline; release passes the login's short-lived key to `dev workflow --api-key`. The dev CLI release push targets `https://api.nuget.org/v3/index.json` with `--skip-duplicate`, `AssertAllowedPublishSource` is gone, and release mode refuses to start without a key from `--api-key` or `NUGET_API_KEY`. `.timewarp/dev.jsonc` no longer sets `feeds: github-packages`, so check-version reads nuget.org. `<Version>` is 1.0.0-beta.6 in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, and `readme.md` Install and Releasing describe nuget.org. No dev-cli test file existed for `GitHubPackagesRestore` or the release push, so none was removed or edited. Making the repo public, the nuget.org Trusted Publishing policy, the probe run, and the 1.0.0-beta.6 release are Steven's post-merge steps under `## Notes`.
+
+Gates:
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`: installed `./bin/dev` (dev CLI source changed).
+- `./bin/dev build`: 0 errors. 906 warnings, all TWA0023/TWA0053 from the unchanged `TimeWarp.Build.Tasks` / `TimeWarp.SourceGenerators` analyzers on files this change does not touch; no NU restore warning.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs`: 9/9 passed (the dev CLI `test` command takes no file arguments; files ran one after another).
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs`: 14/14 passed.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs`: 12/12 passed.
+- Pack: the Release build wrote `TimeWarp.Muundo`, `.Roslyn`, `.Pele`, and `.Conformance` 1.0.0-beta.6 to `artifacts/packages`. Each nuspec has `license` Unlicense, `readme` readme.md, `icon` logo.png, and `repository` github.com/TimeWarpEngineering/timewarp-muundo; `.Pele` depends on TimeWarp.Pele 1.0.0-beta.7 and `.Conformance` on TimeWarp.Ramani.Packages 1.0.0-beta.29. There is no `dev pack` command; the build packs.
+- `./bin/dev check-version`: reads nuget.org, "Latest NuGet version: (none)", "Version in source is new — safe to release."
+- `env -u NUGET_API_KEY ./bin/dev workflow --mode release`: exits 1 with "Release gate failed: no nuget.org API key."
+- `./bin/dev deps check`: not available in this dev CLI.
+- `ganda repo audit`: not run here; the host audit step runs it on the pushed head.
+
+### How to validate
+
+Smoke:
+
+1. `grep -c github-timewarp nuget.config` and `test ! -e tools/dev-cli/github-packages-restore.cs`.
+2. `dotnet run --file tools/dev-cli/dev.cs -- self-install && ./bin/dev build`.
+3. `unzip -p artifacts/packages/TimeWarp.Muundo.Conformance.1.0.0-beta.6.nupkg '*.nuspec' | grep -E '<license|<readme|<icon|<repository|Ramani'`.
+4. `./bin/dev check-version`.
+5. `env -u NUGET_API_KEY ./bin/dev workflow --mode release; echo $?`.
+6. Read `.github/workflows/workflow.yml`: permissions, the `NuGet login (OIDC Trusted Publishing)` and `Trusted publishing probe result` steps, and the `Run CI Pipeline` condition.
+
+Expect:
+
+1. `0`, and the helper file is gone.
+2. Build completes with 0 errors; restore uses nuget.org only, with no credential.
+3. Unlicense, readme.md, logo.png, the repository URL, and `TimeWarp.Ramani.Packages` 1.0.0-beta.29.
+4. nuget.org has no 1.0.0-beta.6, "safe to release".
+5. "Release gate failed: no nuget.org API key", exit 1.
+6. `contents: read`, `id-token: write`, `actions: read`, no `packages`; login runs on release, confirmed break-glass, and probe; probe prints "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml." and the pipeline step is skipped on probe; release passes `steps.nuget-login.outputs.NUGET_API_KEY` as `--api-key`.
 
 ## Notes
 
