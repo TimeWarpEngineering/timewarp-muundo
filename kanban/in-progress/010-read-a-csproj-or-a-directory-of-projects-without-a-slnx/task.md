@@ -85,6 +85,10 @@ Acceptance:
 - [ ] build, test, audit pass
 - [ ] PR open, CI green
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Entry point (decided 2026-12-09): the type keeps the name `SolutionReader`. `Read(string)`
@@ -158,7 +162,17 @@ Gates run (this dev CLI's `test` takes no file argument, so each runfile ran alo
 - `./bin/dev deps check`: not run; no package reference changed.
 - Full `./bin/dev test` and `ganda repo audit`: left to CI and the host audit step.
 
+### Review
+
+Round 1 (2026-12-09), effort 3, roster general. No findings. Final counts: bug 0, suggestion 0, nit 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+- Misread (review round 1): the Goal acceptance says "Build and the touched test files pass." The task requirement is that `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass. `## Results` records the build and the touched runfiles, and records that the full `./bin/dev test` is PR CI and `ganda repo audit` is the host audit node. No finding: that record names the walk's gate owners.
+
 ## Session
 
 - Created: b1db3890-f0c7-446c-8e70-d40ea6d46ad0 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 486769c9-7c0a-43bb-a466-458dffc27fac, max-turns 500, Done — 2026-12-09T09:46:49Z
+- Review oracle: grok session 01a25a32-d0eb-7793-8623-9f82c85c8c9c (2026-12-09), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a32-d0eb-7793-8623-9f82c85c8c9c, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T09:58:26Z
