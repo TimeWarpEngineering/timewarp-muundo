@@ -6,8 +6,9 @@ name: CI/CD
 # push/PR: clean -> build -> test. The Release build packs the four libraries into
 # artifacts/packages (source/Directory.Build.props). A green master push uploads those
 # nupkgs as Packages-N and fails if none is there, so `dev release` can find them.
-# release: promote the CI-built Packages-* artifact (no rebuild).
-# Publishing uses OIDC Trusted Publishing (no stored API key).
+# release: promote the CI-built Packages-* artifact (no rebuild) and push it to the
+# TimeWarp GitHub Packages feed with GITHUB_TOKEN. This repo is private: nothing here
+# or in tools/dev-cli pushes to nuget.org.
 on:
   push:
     branches: [ master, main ]
@@ -41,12 +42,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish; also requires confirm. probe = trusted-publishing check only (OIDC login, no build, no publish).'
+        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish to GitHub Packages; also requires confirm.'
         type: choice
         options:
           - merge
           - release
-          - probe
         default: merge
       confirm:
         description: 'Break-glass guard: type the word release to confirm publishing when mode is release. Ignored otherwise.'
@@ -64,9 +64,11 @@ jobs:
     runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
-      id-token: write  # Required for NuGet Trusted Publishing (OIDC)
       actions: read    # Release mode lists CI runs and downloads their package artifacts
-      packages: read   # TimeWarp.Ramani.Packages restores from GitHub Packages.
+      # Release mode pushes the nupkgs to GitHub Packages with GITHUB_TOKEN. Write also
+      # covers the restore of TimeWarp.Ramani.Packages and TimeWarp.Pele and the
+      # version-published check, which read the same feed.
+      packages: write
 
     steps:
       - name: Create job-local directories
@@ -129,34 +131,24 @@ jobs:
           echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
           exit 1
 
-      - name: NuGet login (OIDC Trusted Publishing)
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'probe')
-        id: nuget-login
-        uses: nuget/login@v1
-        with:
-          user: TimeWarp.Enterprises
-
-      - name: Trusted publishing probe result
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
-        run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
-
       - name: Run CI Pipeline
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
           # nuget.config source key github-timewarp serves TimeWarp.Ramani.Packages and TimeWarp.Pele.
           # Every nested dotnet restore inherits this.
           NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
-          NUGET_LOGIN_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          # Release mode pushes to GitHub Packages with this key (workflow-command.release.cs).
+          GITHUB_PACKAGES_API_KEY: ${{ github.token }}
           BREAK_GLASS_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}
         run: |
           if ($env:GITHUB_EVENT_NAME -eq 'release') {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key $env:NUGET_LOGIN_API_KEY
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key $env:GITHUB_PACKAGES_API_KEY
           } elseif ($env:BREAK_GLASS_RELEASE -eq 'true') {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key $env:NUGET_LOGIN_API_KEY
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key $env:GITHUB_PACKAGES_API_KEY
           } else {
             dotnet run --file tools/dev-cli/dev.cs -- workflow
           }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Artifacts
         # Green master push only. `dev release` looks for Packages-* on the
