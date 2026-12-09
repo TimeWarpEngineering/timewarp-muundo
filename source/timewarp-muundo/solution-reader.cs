@@ -1,59 +1,93 @@
 #region Purpose
-// Reads a .slnx, or a directory that contains one, into an observed graph.
+// Reads a .slnx, .sln, .csproj, or a directory of projects into an observed graph.
 #endregion
 #region Design
-// Projects named by the solution become Project nodes. A file that is not on disk is reported on
-// the result and skipped, so one missing project does not fail the read. A path listed twice is
-// read once. Two different paths with the same project file name fail the read, and the message
-// names both paths. Package kind comes from PackageAssetIndex. The same reference declared twice
-// keeps the evidence that sorts first by file path, then line, so the graph does not depend on
-// import order. A node name that contains $( is left off the graph and reported on
-// UnresolvedReferences. A package name is the Include text. A project name is the file name,
-// so $(SourceDirectory)x/x.csproj stays a project named x. PropertyGroups are not read.
+// The type keeps the name SolutionReader so existing .slnx calls do not change; a solution is still
+// the usual input. ListProjects (ProjectSetReader) turns the input into a ProjectSet, and Read
+// walks that set. Projects in the set become Project nodes with the set's parent. A file that is
+// not on disk is reported on the result and skipped, so one missing project does not fail the read.
+// Package kind comes from PackageAssetIndex. The same reference declared twice keeps the evidence
+// that sorts first by file path, then line, so the graph does not depend on import order. A node
+// name that contains $( is left off the graph and reported on UnresolvedReferences. A package name
+// is the Include text. A project name is the file name, so $(SourceDirectory)x/x.csproj stays a
+// project named x. PropertyGroups are not read. Evidence files are relative to the set's root.
 // Resolve is public so a caller that needs the same .slnx does not keep a second copy of this rule.
 #endregion
 
 namespace TimeWarp.Muundo;
 
 /// <summary>
-/// Reads project and package references from a <c>.slnx</c> solution.
+/// Reads project and package references from a <c>.slnx</c> or <c>.sln</c> solution, a <c>.csproj</c>
+/// and the projects it references, or a directory of projects.
 /// </summary>
 public static class SolutionReader
 {
   /// <summary>
-  /// Reads <paramref name="path"/>, a <c>.slnx</c> file or a directory that contains one.
-  /// A project path listed twice is read once. Two projects with the same file name and different paths fail the read.
+  /// Reads <paramref name="path"/>: a <c>.slnx</c> or <c>.sln</c> file, a <c>.csproj</c> file, or a directory.
+  /// A directory that holds a <c>.slnx</c> (or else a <c>.sln</c>) reads that solution; any other directory reads
+  /// every <c>*.csproj</c> under it. A project file reads that project and every project it reaches through
+  /// <c>ProjectReference</c>. A project path listed twice is read once. Two projects with the same file name and
+  /// different paths fail the read.
   /// </summary>
-  /// <param name="path">The solution file, or a directory whose <c>.slnx</c> to read.</param>
-  /// <returns>The graph, any missing projects, any package whose kind is unknown, and any include whose node name contains <c>$(</c>.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty or is not a solution file or a directory that contains one.</exception>
+  /// <param name="path">The solution file, the project file, or a directory.</param>
+  /// <returns>
+  /// The graph, any missing projects, any package whose kind is unknown, any include whose node name contains
+  /// <c>$(</c>, and, for a solution, the project files on disk it does not list.
+  /// </returns>
+  /// <exception cref="ArgumentException">
+  /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
+  /// </exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static SolutionReadResult Read(string path)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    string solutionPath = Resolve(path);
-    string solutionDirectory = Path.GetDirectoryName(solutionPath)
-      ?? throw new ArgumentException($"'{path}' has no directory.", nameof(path));
-    string solutionFile = RelativeTo(solutionDirectory, solutionPath);
+    return Read(ListProjects(path));
+  }
+
+  /// <summary>
+  /// Reads the projects in <paramref name="projects"/>, as returned by <see cref="ListProjects"/>.
+  /// </summary>
+  /// <param name="projects">The project set to read.</param>
+  /// <returns>The same result <see cref="Read(string)"/> returns for the input the set came from.</returns>
+  /// <exception cref="ArgumentNullException">Thrown when <paramref name="projects"/> is null.</exception>
+  public static SolutionReadResult Read(ProjectSet projects)
+  {
+    ArgumentNullException.ThrowIfNull(projects);
+    string root = projects.RootDirectory;
 
     GraphAccumulator accumulator = new();
-    List<MissingProject> missing = [];
     List<UnknownPackageKind> unknown = [];
     List<UnresolvedReference> unresolved = [];
 
-    foreach (SlnxDocument.ProjectEntry project in DistinctProjects(SlnxDocument.Load(solutionPath)))
+    foreach (ProjectSetEntry project in projects.Projects)
     {
       accumulator.AddProject(project.Name, project.Parent);
-      if (!File.Exists(project.FullPath))
-      {
-        missing.Add(new MissingProject(project.RelativePath, solutionFile, project.Line));
-        continue;
-      }
-
-      ReadProject(project, solutionDirectory, accumulator, unknown, unresolved);
+      if (!File.Exists(project.FullPath)) continue;
+      ReadProject(project, root, accumulator, unknown, unresolved);
     }
 
-    return new SolutionReadResult(accumulator.ToGraph(), missing, unknown, unresolved);
+    return new SolutionReadResult
+    (
+      accumulator.ToGraph(),
+      projects.MissingProjects,
+      unknown,
+      unresolved,
+      projects.UnlistedProjects
+    );
+  }
+
+  /// <summary>
+  /// Resolves <paramref name="path"/> to the projects <see cref="Read(string)"/> reads, without reading their references.
+  /// </summary>
+  /// <param name="path">A <c>.slnx</c> or <c>.sln</c> file, a <c>.csproj</c> file, or a directory.</param>
+  /// <returns>The projects, the root their paths are relative to, missing projects, and unlisted projects.</returns>
+  /// <exception cref="ArgumentException">
+  /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
+  /// </exception>
+  /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
+  public static ProjectSet ListProjects(string path)
+  {
+    return ProjectSetReader.Read(path);
   }
 
   /// <summary>
@@ -84,35 +118,13 @@ public static class SolutionReader
       throw new ArgumentException($"'{path}' is not a .slnx file or a directory.", nameof(path));
     }
 
-    string[] matches = Directory.EnumerateFiles(full)
-      .Where(file => file.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      .OrderBy(file => file, StringComparer.Ordinal)
-      .ToArray();
-
-    if (matches.Length == 1) return Path.GetFullPath(matches[0]);
-
-    string preferredName = Path.GetFileName(full) + ".slnx";
-    string? preferred = matches.FirstOrDefault
-    (
-      file => string.Equals(Path.GetFileName(file), preferredName, StringComparison.OrdinalIgnoreCase)
-    );
-    if (preferred is not null) return Path.GetFullPath(preferred);
-
-    if (matches.Length == 0)
-    {
-      throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
-    }
-
-    throw new ArgumentException
-    (
-      $"'{path}' contains more than one .slnx file: {string.Join(", ", matches.Select(Path.GetFileName))}.",
-      nameof(path)
-    );
+    return ProjectSetReader.FindSolution(full, ".slnx", path)
+      ?? throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
   }
 
   private static void ReadProject
   (
-    SlnxDocument.ProjectEntry project,
+    ProjectSetEntry project,
     string solutionDirectory,
     GraphAccumulator accumulator,
     List<UnknownPackageKind> unknown,
@@ -226,31 +238,6 @@ public static class SolutionReader
   {
     string relative = Path.GetRelativePath(solutionDirectory, fullPath);
     return relative.Replace('\\', '/');
-  }
-
-  private static List<SlnxDocument.ProjectEntry> DistinctProjects(IReadOnlyList<SlnxDocument.ProjectEntry> projects)
-  {
-    List<SlnxDocument.ProjectEntry> distinct = [];
-    Dictionary<string, SlnxDocument.ProjectEntry> byName = new(StringComparer.Ordinal);
-    HashSet<string> seenPaths = new(StringComparer.Ordinal);
-
-    foreach (SlnxDocument.ProjectEntry project in projects)
-    {
-      if (!seenPaths.Add(project.FullPath)) continue;
-
-      if (byName.TryGetValue(project.Name, out SlnxDocument.ProjectEntry earlier))
-      {
-        throw new InvalidOperationException
-        (
-          $"The solution names '{project.Name}' twice: '{earlier.RelativePath}' and '{project.RelativePath}'."
-        );
-      }
-
-      byName.Add(project.Name, project);
-      distinct.Add(project);
-    }
-
-    return distinct;
   }
 
   private sealed class GraphAccumulator

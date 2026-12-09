@@ -4,7 +4,8 @@
 #:property DynamicCodeSupport=true
 
 #region Purpose
-// NamespaceReader.Read against fixture projects that use types across namespaces.
+// NamespaceReader.Read against fixture projects that use types across namespaces, and against a project
+// and a directory with no solution.
 #endregion
 #region Design
 // A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
@@ -187,6 +188,39 @@ public class Read_Given_
   private static ObservedEdge Edge(NamespaceReadResult result, string from, string to)
   {
     return result.Graph.Edges.Single(edge => edge.From == from && edge.To == to);
+  }
+
+  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
+  public static async Task ProjectOrDirectory_Should_ReadTheProjectsSolutionReaderReads()
+  {
+    string fixture = Fixture("no-solution");
+    string project = Path.Combine(fixture, "app", "app.csproj");
+
+    NamespaceReadResult fromProject = NamespaceReader.Read(project);
+    fromProject.ProjectFailures.ShouldBeEmpty();
+    Names(fromProject).ShouldBe(["App", "Lib"]);
+    DeclaringProjects(fromProject).ShouldBe(ProjectNames(SolutionReader.ListProjects(project)));
+    fromProject.Graph.Edges.ShouldHaveSingleItem().Evidence.File.ShouldBe("app/app.cs");
+
+    NamespaceReadResult fromDirectory = NamespaceReader.Read(fixture);
+    fromDirectory.ProjectFailures.ShouldBeEmpty();
+    Names(fromDirectory).ShouldBe(["App", "Lib", "Other"]);
+    DeclaringProjects(fromDirectory).ShouldBe(ProjectNames(SolutionReader.ListProjects(fixture)));
+    await Task.CompletedTask;
+  }
+
+  private static string[] DeclaringProjects(NamespaceReadResult result)
+  {
+    return result.Graph.Nodes
+      .SelectMany(node => node.Projects)
+      .Distinct(StringComparer.Ordinal)
+      .Order(StringComparer.Ordinal)
+      .ToArray();
+  }
+
+  private static string[] ProjectNames(ProjectSet projects)
+  {
+    return projects.Projects.Select(project => project.Name).Order(StringComparer.Ordinal).ToArray();
   }
 
   private static string[] Names(NamespaceReadResult result)

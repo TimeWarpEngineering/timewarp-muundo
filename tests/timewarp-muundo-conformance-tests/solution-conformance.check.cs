@@ -4,7 +4,8 @@
 #:property DynamicCodeSupport=true
 
 #region Purpose
-// SolutionConformance.Check against a fixture that crosses a forbidden edge and against this repository.
+// SolutionConformance.Check against a fixture that crosses a forbidden edge, the same fixture read from a
+// project and from a directory with no solution, a solution that leaves a project out, and this repository.
 #endregion
 #region Design
 // A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
@@ -127,6 +128,8 @@ public class Check_Given_
     unclaimed.ShouldNotContain("TimeWarp.Muundo.Conformance");
     unclaimed.ShouldNotContain("TimeWarp.Ramani.Packages");
     result.UnclaimedNames.ShouldAllBe(finding => finding.IsError == false);
+    result.UnlistedProjects.ShouldAllBe(finding => finding.IsError == false);
+    result.UnlistedProjects.Select(finding => finding.Path).ShouldContain("tests/timewarp-muundo-conformance-tests/fixtures/refused/app/app.csproj");
     result.ThrowIfFailed();
     await Task.CompletedTask;
   }
@@ -221,6 +224,75 @@ public class Check_Given_
     result.FailureMessage.ShouldNotContain("FromTarget");
     result.FailureMessage.ShouldNotContain("FromWhen");
     result.FailureMessage.ShouldNotContain("FromOtherwise");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task Project_Should_CheckItAndTheProjectsItReaches()
+  {
+    string fixture = Fixture("no-solution");
+    ConformanceCheckResult result = SolutionConformance.Check(RefusedModel(), Path.Combine(fixture, "app", "app.csproj"));
+
+    int projectLine = LineOf(fixture, "app/app.csproj", "ProjectReference Include=\"../lib/lib.csproj\"");
+    int typeLine = LineOf(fixture, "app/app.cs", "Lib.LibType");
+    result.Violations.Count.ShouldBe(2);
+    result.Violations[0].Message.ShouldBe($"App -> Lib refused by PK010 at app/app.csproj:{projectLine}");
+    result.Violations[1].Message.ShouldBe($"App -> Lib refused by PK010 at app/app.cs:{typeLine}");
+    result.UnclaimedNames.ShouldBeEmpty();
+    result.MissingProjects.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnlistedProjects.ShouldBeEmpty();
+    result.HasErrors.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task DirectoryWithNoSolution_Should_CheckEveryProjectUnderIt()
+  {
+    string fixture = Fixture("no-solution");
+    ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), fixture);
+
+    result.Violations.ShouldBeEmpty();
+    result.MissingProjects.ShouldBeEmpty();
+    result.ProjectFailures.ShouldBeEmpty();
+    result.UnresolvedReferences.ShouldBeEmpty();
+    result.UnlistedProjects.ShouldBeEmpty();
+    result.UnclaimedNames.Select(finding => finding.Name).ShouldContain("Other");
+    result.UnclaimedNames.ShouldAllBe(finding => finding.IsError == false);
+    result.HasErrors.ShouldBeFalse();
+
+    ConformanceCheckResult refused = SolutionConformance.Check(RefusedModel(), fixture);
+    refused.Violations.Count.ShouldBe(2);
+    refused.Violations.ShouldAllBe(violation => violation.FromPackage == "App" && violation.ToPackage == "Lib");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task UnlistedProject_Should_WarnUnlessTheOptionSaysError()
+  {
+    string solution = Path.Combine(Fixture("unlisted"), "unlisted.slnx");
+    ConformanceCheckResult warning = SolutionConformance.Check(AllowedModel(), solution);
+
+    warning.Violations.ShouldBeEmpty();
+    warning.UnclaimedNames.ShouldBeEmpty();
+    warning.ProjectFailures.ShouldBeEmpty();
+    UnlistedProjectFinding extra = warning.UnlistedProjects.ShouldHaveSingleItem();
+    extra.Path.ShouldBe("extra/extra.csproj");
+    extra.SolutionFile.ShouldBe("unlisted.slnx");
+    extra.IsError.ShouldBeFalse();
+    warning.HasErrors.ShouldBeFalse();
+    warning.FailureMessage.ShouldBeEmpty();
+
+    ConformanceCheckResult error = SolutionConformance.Check
+    (
+      AllowedModel(),
+      solution,
+      new ConformanceCheckOptions { UnlistedProjectsAreErrors = true }
+    );
+
+    error.UnlistedProjects.ShouldHaveSingleItem().IsError.ShouldBeTrue();
+    error.HasErrors.ShouldBeTrue();
+    error.FailureMessage.ShouldBe("Unlisted project 'extra/extra.csproj' is not in unlisted.slnx");
     await Task.CompletedTask;
   }
 
