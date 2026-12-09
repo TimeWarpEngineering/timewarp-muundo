@@ -89,11 +89,12 @@ Acceptance:
 - Review oracle: grok session 01a25a0c-65bd-7df0-8b0c-9061ec28a744 (2026-12-09), effort 3, roster general, round 1, open findings M1 M2, disposition not written
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a0c-65bd-7df0-8b0c-9061ec28a744, max-turns 200, artifacts general.md, merged.md — 2026-12-09T09:13:32Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 22bbe3d6-383d-4310-b754-db71ba7d5de2, max-turns 500, Done — 2026-12-09T09:14:26Z
+- Review oracle: grok session 01a25a15-2da2-79f1-b406-17be0b2e12c0 (2026-12-09), effort 1, roster general, round 2, disposition clean
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Push source: the pinned `TimeWarp.Nuru.DevCli` 4.0.0-beta.21 ships no `workflow` command and
@@ -180,7 +181,9 @@ beta.3 nupkgs. The beta.3 release (a later, separate step) pushes them to GitHub
 
 ### Review
 
-Round 1 (2026-12-09), effort 3, roster general. Counts: 1 bug open (M1), 1 suggestion open (M2), 0 nits. Disposition is not written; it waits until those findings are fixed or marked wontfix. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Round 1 (2026-12-09), effort 3, roster general. Raised M1 (bug: the gate record omitted the full test and the audit) and M2 (suggestion: the install snippet omitted `packageSourceMapping`).
+
+Round 2 (2026-12-09), effort 1, roster general. Re-reviewed the fix delta (`27e6583`, `39e1882`). M1 is fixed: `## Results` records `./bin/dev build` pass and records that the full `./bin/dev test` is the PR CI gate and `ganda repo audit` is the host audit node. M2 is fixed: `readme.md` Install shows the four package source patterns. Final counts: bug 0 open / 1 fixed, suggestion 0 open / 1 fixed, nit 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 

@@ -2,19 +2,19 @@
 
 **Date:** 2026-12-09
 **Host task:** kanban/in-progress/009-publish-releases-to-git-hub-packages-instead-of-nuget-org/
-**Diff scope:** branch `task/009-publish-releases-to-git-hub-packages-instead-of` vs merge-base `a17bf6f` (`master`). Commits `d83c200`, `ba7162e`, `688670b`. Product paths: `.github/workflows/workflow.yml`, `.timewarp/dev.jsonc`, `readme.md`, `source/Directory.Build.props`, `tools/dev-cli/source/Directory.Build.props`, `tools/dev-cli/endpoints/workflow-command.cs`, `tools/dev-cli/endpoints/workflow-command.release.cs`, `tools/dev-cli/endpoints/workflow-command.release-steps.cs`.
-**Plan / brief:** Publish Muundo releases to the org GitHub Packages feed and stop the workflow and the dev CLI from pushing to nuget.org. Pele is the model. Version `1.0.0-beta.3`. No tag and no `dev release`.
-**Effort:** 3
+**Diff scope:** Round 1 reviewed branch `task/009-publish-releases-to-git-hub-packages-instead-of` vs merge-base `a17bf6f` (`master`), commits `d83c200`, `ba7162e`, `688670b`. Round 2 reviews the delta since `688670b`: `27e6583` and `39e1882`. Product path in that delta: `readme.md`.
+**Plan / brief:** Publish Muundo releases to the org GitHub Packages feed and stop the workflow and the dev CLI from pushing to nuget.org. Pele is the model. Version `1.0.0-beta.3`. No tag and no `dev release`. Round 2 checks the M1 gate record and the M2 install mapping.
+**Effort:** round 1 was 3 (general); round 2 is 1 (general)
 **Reviewer roster:** general
-**Session IDs:** grok `01a25a0c-65bd-7df0-8b0c-9061ec28a744`
+**Session IDs:** round 1 grok `01a25a0c-65bd-7df0-8b0c-9061ec28a744`; round 2 grok `01a25a15-2da2-79f1-b406-17be0b2e12c0`
 
 ## Budget (by-diff)
 
-- Lines changed: 980
-- Effort: 3
+- Lines changed: 133
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
