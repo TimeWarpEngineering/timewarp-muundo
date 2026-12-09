@@ -45,6 +45,10 @@ run `dev release`.
 - [ ] build, test, audit pass; `ganda nuget outdated` clean
 - [ ] PR open, CI green
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Pele `v1.0.0-beta.6` versus `v1.0.0-beta.5` moves file-level usings into
@@ -57,6 +61,8 @@ snapshots matched, so none were replaced.
 - Created: b1db3890-f0c7-446c-8e70-d40ea6d46ad0 (2026-12-09)
 - Implementer: grok (2026-12-09). Pele pin is `1.0.0-beta.6`. Version is `1.0.0-beta.5`. Snapshots unchanged.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a62-bdd0-7cf2-a65a-6d2cf87262e0, max-turns 500, Done — 2026-12-09T10:44:22Z
+- Review oracle: claude (model claude-opus-5-5), round 1, effort 1, roster general, turn cap 80 — disposition clean, 0 findings (2026-12-09)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 26ee9606-08a4-4921-963d-7db7c7d1e67c, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-09T10:45:10Z
 
 ## Results
 
@@ -73,3 +79,10 @@ Expect: the build finishes with 0 errors and writes four `1.0.0-beta.5` nupkgs u
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` — pass, 9 passed. Standalone runfile (`#if !JARIBU_MULTI`). Covers `ObservedPackageDiagram.Render` against Pele 1.0.0-beta.6. No snapshot changed.
 - `./bin/dev deps check` — not run. `./bin/dev --capabilities` has no `deps` command.
 - `ganda nuget outdated` — pass. All packages are up to date. The six fixture ids remain not found on nuget.org.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: bug 0, suggestion 0, nit 0. Open 0, fixed 0, wontfix 0.
+- Disposition: **clean**. No findings. The goal restatement matches the task, so no misread was recorded.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
