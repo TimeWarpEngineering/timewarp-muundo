@@ -1,7 +1,9 @@
 #region Purpose
-// Reads namespace-to-namespace uses from a solution or a project.
+// Reads namespace-to-namespace uses from a solution, a project, or a directory of projects.
 #endregion
 #region Design
+// The input resolves through SolutionReader.ListProjects, so this reader opens exactly the projects
+// SolutionReader reads for the same input, and failure paths are relative to the same root.
 // MSBuild is registered in a separate type before this type's load method is compiled, so the
 // locator runs before Microsoft.Build loads. Each project is opened on its own: a load failure is
 // recorded and the remaining projects are still read. Compile errors are recorded and the symbols
@@ -21,29 +23,41 @@ namespace TimeWarp.Muundo.Roslyn;
 public static class NamespaceReader
 {
   /// <summary>
-  /// Reads <paramref name="path"/>, a <c>.slnx</c>, <c>.sln</c>, <c>.csproj</c>, or a directory that contains one solution.
+  /// Reads <paramref name="path"/>: a <c>.slnx</c> or <c>.sln</c> file, a <c>.csproj</c> file, or a directory.
+  /// The input names the same projects <see cref="SolutionReader.Read(string)"/> reads.
   /// </summary>
-  /// <param name="path">The solution, the project, or a directory whose solution to read.</param>
+  /// <param name="path">The solution, the project, or a directory.</param>
   /// <param name="options">Which uses to keep. <see langword="null"/> keeps solution namespaces and includes generated and source-package types.</param>
   /// <returns>The namespace graph and any project that failed to load or compiled with errors.</returns>
   /// <exception cref="ArgumentException">
-  /// Thrown when <paramref name="path"/> is empty or is not a solution, a project, or a directory that contains one solution.
+  /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
   /// </exception>
+  /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static NamespaceReadResult Read(string path, NamespaceReadOptions? options = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    NamespaceReadOptions readOptions = options ?? new NamespaceReadOptions();
-    string input = Resolve(path);
-    MsBuildRegistration.Ensure();
-    return Task.Run(() => ReadAsync(input, readOptions)).GetAwaiter().GetResult();
+    return Read(SolutionReader.ListProjects(path), options);
   }
 
-  private static async Task<NamespaceReadResult> ReadAsync(string input, NamespaceReadOptions options)
+  /// <summary>
+  /// Reads the projects in <paramref name="projects"/>, as returned by <see cref="SolutionReader.ListProjects"/>.
+  /// </summary>
+  /// <param name="projects">The project set to read.</param>
+  /// <param name="options">Which uses to keep. <see langword="null"/> keeps solution namespaces and includes generated and source-package types.</param>
+  /// <returns>The namespace graph and any project that failed to load or compiled with errors.</returns>
+  /// <exception cref="ArgumentNullException">Thrown when <paramref name="projects"/> is null.</exception>
+  public static NamespaceReadResult Read(ProjectSet projects, NamespaceReadOptions? options = null)
   {
-    string solutionDirectory = SolutionDirectory(input);
-    string[] projects = input.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
-      ? [input]
-      : SolutionProjectList.FromSolution(input).ToArray();
+    ArgumentNullException.ThrowIfNull(projects);
+    NamespaceReadOptions readOptions = options ?? new NamespaceReadOptions();
+    MsBuildRegistration.Ensure();
+    return Task.Run(() => ReadAsync(projects, readOptions)).GetAwaiter().GetResult();
+  }
+
+  private static async Task<NamespaceReadResult> ReadAsync(ProjectSet projectSet, NamespaceReadOptions options)
+  {
+    string solutionDirectory = projectSet.RootDirectory;
+    string[] projects = projectSet.Projects.Select(project => project.FullPath).ToArray();
 
     using MSBuildWorkspace workspace = MSBuildWorkspace.Create();
     ProjectFailureLog failures = new();
@@ -225,43 +239,6 @@ public static class NamespaceReader
     // InvalidProjectFileException lives in the MSBuild assemblies the locator loads from the SDK.
     string? name = exception.GetType().FullName;
     return name is not null && name.EndsWith("InvalidProjectFileException", StringComparison.Ordinal);
-  }
-
-  private static string Resolve(string path)
-  {
-    string full = Path.GetFullPath(path.Trim());
-    if (Directory.Exists(full))
-    {
-      string[] solutions = Directory.GetFiles(full, "*.slnx");
-      if (solutions.Length == 0) solutions = Directory.GetFiles(full, "*.sln");
-      if (solutions.Length == 1) return solutions[0];
-      if (solutions.Length == 0)
-      {
-        throw new ArgumentException($"'{path}' contains no solution.", nameof(path));
-      }
-
-      throw new ArgumentException($"'{path}' contains more than one solution.", nameof(path));
-    }
-
-    if (!File.Exists(full))
-    {
-      throw new ArgumentException($"'{path}' does not exist.", nameof(path));
-    }
-
-    string extension = Path.GetExtension(full);
-    if (extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase)
-      || extension.Equals(".sln", StringComparison.OrdinalIgnoreCase)
-      || extension.Equals(".csproj", StringComparison.OrdinalIgnoreCase))
-    {
-      return full;
-    }
-
-    throw new ArgumentException($"'{path}' is not a solution or a project.", nameof(path));
-  }
-
-  private static string SolutionDirectory(string input)
-  {
-    return Path.GetDirectoryName(input) ?? throw new ArgumentException($"'{input}' has no directory.", nameof(input));
   }
 
   private static string Relative(string solutionDirectory, string fullPath)

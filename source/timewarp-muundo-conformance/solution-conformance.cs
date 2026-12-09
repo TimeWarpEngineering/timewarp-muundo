@@ -12,7 +12,9 @@
 // include is reported and does not fail the check, because the text still contains $( and names no
 // package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
 // recorded once, at the first edge that mentions it, then any node that never appeared on an edge
-// is added in ordinal order.
+// is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
+// assembly-name map read that set, so the joined graphs agree on which projects exist. A project
+// file the solution does not list is a warning unless the options make it an error.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -26,18 +28,24 @@ public static class SolutionConformance
   /// Reads <paramref name="solutionPath"/> and judges its edges against <paramref name="definition"/>.
   /// </summary>
   /// <param name="definition">The built package model.</param>
-  /// <param name="solutionPath">A <c>.slnx</c> file, or a directory that contains one.</param>
+  /// <param name="solutionPath">
+  /// A <c>.slnx</c> or <c>.sln</c> file, a <c>.csproj</c> file (read with every project it references), or a
+  /// directory (its solution, or every <c>*.csproj</c> under it when it has none).
+  /// </param>
   /// <param name="options">
-  /// How to treat a name no package claims. <see langword="null"/> reports those names as warnings.
+  /// How to treat a name no package claims and a project the solution does not list.
+  /// <see langword="null"/> reports both as warnings.
   /// </param>
   /// <returns>
   /// The refused edges, with file and line, the names no package claims, missing projects,
-  /// projects that failed to compile, and includes left off the graph.
+  /// projects that failed to compile, includes left off the graph, and unlisted projects.
   /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
-  /// Thrown when <paramref name="solutionPath"/> is empty or is not a solution file or a directory that contains one.
+  /// Thrown when <paramref name="solutionPath"/> is empty, is not a solution, a project, or a directory, or is a
+  /// directory with no solution and no project.
   /// </exception>
+  /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static ConformanceCheckResult Check
   (
     PackageModelDefinition definition,
@@ -49,9 +57,10 @@ public static class SolutionConformance
     ArgumentException.ThrowIfNullOrWhiteSpace(solutionPath);
     ConformanceCheckOptions checkOptions = options ?? new ConformanceCheckOptions();
 
-    SolutionReadResult projects = SolutionReader.Read(solutionPath);
-    Dictionary<string, string> assemblies = AssemblyNames.For(solutionPath);
-    NamespaceReadResult namespaces = NamespaceReader.Read(solutionPath);
+    ProjectSet projectSet = SolutionReader.ListProjects(solutionPath);
+    SolutionReadResult projects = SolutionReader.Read(projectSet);
+    Dictionary<string, string> assemblies = AssemblyNames.For(projectSet);
+    NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
     AddProjectEdges(projects.Graph, assemblies, edges);
@@ -97,13 +106,19 @@ public static class SolutionConformance
       AddUnclaimed(unclaimed, seenUnclaimed, evidence, name, checkOptions.UnclaimedNamesAreErrors);
     }
 
+    string solutionFile = Path.GetFileName(projectSet.InputPath);
+    UnlistedProjectFinding[] unlisted = projects.UnlistedProjects
+      .Select(path => new UnlistedProjectFinding(path, solutionFile, checkOptions.UnlistedProjectsAreErrors))
+      .ToArray();
+
     return new ConformanceCheckResult
     (
       violations,
       unclaimed,
       projects.MissingProjects,
       namespaces.ProjectFailures,
-      projects.UnresolvedReferences
+      projects.UnresolvedReferences,
+      unlisted
     );
   }
 

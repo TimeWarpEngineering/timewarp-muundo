@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj
 
 #region Purpose
-// SolutionReader.Read against fixture solutions and this repository.
+// SolutionReader.Read against fixture solutions, a project, a directory with no solution, and this repository.
 #endregion
 #region Design
 // A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
@@ -130,6 +130,9 @@ public class Read_Given_
     generators.Evidence.File.ShouldBe("Directory.Build.props");
     result.MissingProjects.ShouldBeEmpty();
     result.UnresolvedReferences.ShouldBeEmpty();
+    result.UnlistedProjects.ShouldContain("tests/timewarp-muundo-tests/fixtures/clean/app/app.csproj");
+    result.UnlistedProjects.ShouldNotContain("source/timewarp-muundo/timewarp-muundo.csproj");
+    result.UnlistedProjects.ShouldAllBe(path => !path.Contains("/bin/") && !path.Contains("/obj/") && !path.Contains("/."));
     string[] once = Names(result);
     string[] twice = Names(SolutionReader.Read(RepoRoot()));
     twice.ShouldBe(once);
@@ -236,11 +239,103 @@ public class Read_Given_
   {
     string root = RepoRoot();
     Should.Throw<ArgumentException>(() => SolutionReader.Read(Path.Combine(root, "readme.md")));
-    Should.Throw<ArgumentException>(() => SolutionReader.Read(Path.Combine(root, "tests", "timewarp-muundo-tests", "fixtures")));
+    Should.Throw<ArgumentException>(() => SolutionReader.Read(Path.Combine(root, "no-such-directory")));
     Should.Throw<ArgumentException>(() => SolutionReader.Read(" "));
+    string empty = Path.Combine(Path.GetTempPath(), "muundo-empty-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(empty);
+    try
+    {
+      ArgumentException exception = Should.Throw<ArgumentException>(() => SolutionReader.Read(empty));
+      exception.Message.ShouldContain("contains no .slnx, .sln, or .csproj file");
+    }
+    finally
+    {
+      Directory.Delete(empty, true);
+    }
+
     Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "readme.md")));
     Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "tests", "timewarp-muundo-tests", "fixtures")));
     Should.Throw<ArgumentException>(() => SolutionReader.Resolve(" "));
+    await Task.CompletedTask;
+  }
+
+  public static async Task Project_Should_ReadItAndEveryProjectItReachesTransitively()
+  {
+    string fixture = Fixture("transitive");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "app", "app.csproj"));
+
+    Names(result).ShouldBe(["app", "core", "gone", "lib"]);
+    Node(result, "app").Parent.ShouldBe("app");
+    Node(result, "lib").Parent.ShouldBe("lib");
+    Node(result, "core").Parent.ShouldBe("core");
+    Edge(result, "app", "lib").Kind.ShouldBe(ObservedEdgeKind.ProjectReference);
+    Edge(result, "app", "lib").Evidence.File.ShouldBe("app/app.csproj");
+    Edge(result, "lib", "core").Kind.ShouldBe(ObservedEdgeKind.ProjectReference);
+    Edge(result, "lib", "gone").Kind.ShouldBe(ObservedEdgeKind.ProjectReference);
+    result.Graph.Edges.Count.ShouldBe(3);
+
+    MissingProject missing = result.MissingProjects.ShouldHaveSingleItem();
+    missing.Path.ShouldBe("gone/gone.csproj");
+    missing.SolutionFile.ShouldBe("lib/lib.csproj");
+    missing.Line.ShouldBe(LineOf(fixture, "lib/lib.csproj", "Include=\"../gone/gone.csproj\""));
+    result.UnlistedProjects.ShouldBeEmpty();
+
+    ProjectSet projects = SolutionReader.ListProjects(Path.Combine(fixture, "app", "app.csproj"));
+    projects.Kind.ShouldBe(ProjectSetKind.Project);
+    projects.RootDirectory.ShouldBe(Path.GetFullPath(fixture));
+    projects.Projects.Select(project => project.Name).ToArray().ShouldBe(["app", "lib", "core", "gone"]);
+    await Task.CompletedTask;
+  }
+
+  public static async Task DirectoryWithNoSolution_Should_ReadEveryProjectAndNestByDirectory()
+  {
+    string fixture = Fixture("no-solution");
+    SolutionReadResult result = SolutionReader.Read(fixture);
+
+    Names(result).ShouldBe(["app", "app-tests", "lib"]);
+    Node(result, "app").Parent.ShouldBe("source/app");
+    Node(result, "lib").Parent.ShouldBe("source/lib");
+    Node(result, "app-tests").Parent.ShouldBe("tests/app-tests");
+    Edge(result, "app", "lib").Evidence.File.ShouldBe("source/app/app.csproj");
+    Edge(result, "app-tests", "app").Evidence.File.ShouldBe("tests/app-tests/app-tests.csproj");
+    result.MissingProjects.ShouldBeEmpty();
+    result.UnlistedProjects.ShouldBeEmpty();
+
+    ProjectSet projects = SolutionReader.ListProjects(fixture);
+    projects.Kind.ShouldBe(ProjectSetKind.Directory);
+    projects.Projects.Select(project => project.Path).ToArray()
+      .ShouldBe(["source/app/app.csproj", "source/lib/lib.csproj", "tests/app-tests/app-tests.csproj"]);
+
+    SolutionReadResult transitive = SolutionReader.Read(Fixture("transitive"));
+    Names(transitive).ShouldBe(["app", "core", "gone", "lib", "other"]);
+    transitive.MissingProjects.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task SolutionThatLeavesAProjectOut_Should_ListItAsUnlisted()
+  {
+    string fixture = Fixture("unlisted");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "unlisted.slnx"));
+
+    Names(result).ShouldBe(["app"]);
+    result.UnlistedProjects.ShouldBe(["extra/extra.csproj"]);
+    SolutionReader.Read(fixture).UnlistedProjects.ShouldBe(["extra/extra.csproj"]);
+    SolutionReader.Read(Path.Combine(Fixture("clean"), "clean.slnx")).UnlistedProjects.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ClassicSolution_Should_ReadProjectsAndFolders()
+  {
+    string fixture = Fixture("sln");
+    SolutionReadResult result = SolutionReader.Read(Path.Combine(fixture, "sln.sln"));
+
+    Names(result).ShouldBe(["app", "lib"]);
+    Node(result, "app").Parent.ShouldBe("source");
+    Node(result, "lib").Parent.ShouldBeNull();
+    Edge(result, "app", "lib").Kind.ShouldBe(ObservedEdgeKind.ProjectReference);
+    result.UnlistedProjects.ShouldBeEmpty();
+    SolutionReader.ListProjects(fixture).Kind.ShouldBe(ProjectSetKind.Solution);
+    Names(SolutionReader.Read(fixture)).ShouldBe(["app", "lib"]);
     await Task.CompletedTask;
   }
 

@@ -6,40 +6,21 @@
 // file, so a check has to read AssemblyName before it can match. The project file wins over
 // Directory.Build.props, which is the import order MSBuild uses. An AssemblyName is skipped when
 // it or any ancestor carries a Condition, and when an ancestor is a Target, When, or Otherwise.
-// A value that still contains $( is skipped. The solution path is SolutionReader.Resolve, so a
-// directory argument selects the same .slnx the reader uses.
+// A value that still contains $( is skipped. The projects come from the same ProjectSet the readers
+// use, so a solution, a project, or a directory names the same projects here.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
 
 internal static class AssemblyNames
 {
-  internal static Dictionary<string, string> For(string solutionPath)
+  internal static Dictionary<string, string> For(ProjectSet projects)
   {
-    string solution = SolutionReader.Resolve(solutionPath);
-    string? directory = Path.GetDirectoryName(solution);
-    if (string.IsNullOrEmpty(directory))
-    {
-      throw new ArgumentException($"'{solutionPath}' has no directory.", nameof(solutionPath));
-    }
-
     Dictionary<string, string> names = new(StringComparer.Ordinal);
-    XDocument document = XDocument.Load(solution);
-    if (document.Root is null)
+    foreach (ProjectSetEntry project in projects.Projects)
     {
-      return names;
-    }
-
-    foreach (XElement element in document.Descendants())
-    {
-      if (!string.Equals(element.Name.LocalName, "Project", StringComparison.Ordinal)) continue;
-      string? relative = element.Attribute("Path")?.Value;
-      if (string.IsNullOrWhiteSpace(relative)) continue;
-
-      string full = Path.GetFullPath(Path.Combine(directory, relative));
-      string stem = Path.GetFileNameWithoutExtension(full);
-      if (stem.Length == 0 || names.ContainsKey(stem)) continue;
-      names.Add(stem, Read(full, stem));
+      if (names.ContainsKey(project.Name)) continue;
+      names.Add(project.Name, Read(project.FullPath, project.Name));
     }
 
     return names;
