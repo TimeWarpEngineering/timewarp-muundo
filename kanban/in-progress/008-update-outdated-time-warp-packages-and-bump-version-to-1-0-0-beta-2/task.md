@@ -57,6 +57,8 @@ those names, then build and pass. This task does not tag or run `dev release`.
 - Created: b1db3890-f0c7-446c-8e70-d40ea6d46ad0 (2026-12-09)
 - Implementer: grok (2026-12-09). Pins and version moved. Pele beta.5 renamed type-stem properties, so the adapter copies those names.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2593b-677a-7530-8d7b-75f5a8477aec, max-turns 500, Done — 2026-12-09T05:25:27Z
+- Review oracle: Claude Opus 5.5 (claude-opus-5-5), effort 1, roster general, turn cap 80, round 1, disposition accepted-exceptions — 2026-12-09
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4858fa4f-32c8-4974-8a64-fc5b57539a38, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-09T05:27:01Z
 
 ## Results
 
@@ -73,3 +75,15 @@ Expect: the build finishes with 0 errors and writes four `1.0.0-beta.2` nupkgs u
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` — pass, 9 passed. Standalone runfile (`#if !JARIBU_MULTI`). Covers `ObservedPackageDiagram.Render` after the `RenderOptions` rename. No snapshot changed.
 - `./bin/dev deps check` — not run. `./bin/dev --capabilities` has no `deps` command.
 - `ganda nuget outdated` — pass. All packages are up to date. The six fixture ids remain not found on nuget.org.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster `general`.
+- Final counts: bug 0, suggestion 1 (wontfix), nit 0. Open: 0.
+- Disposition: `accepted-exceptions`. M1 (no full `./bin/dev test` run in the record) is wontfix because PR CI runs clean, build, and test, and the walk merges only on green CI.
+- Targeted check: `ilspycmd` on the restored Pele beta.5 dll showed that `PinFont` copies all 20 `RenderOptions` properties and that the writer sets every `PackageEdge` member it set before.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
