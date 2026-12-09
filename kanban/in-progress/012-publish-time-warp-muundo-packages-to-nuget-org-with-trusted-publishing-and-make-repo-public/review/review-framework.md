@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 448
-- Effort: 2
+- Lines changed: 133
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-09
+**Diff scope:** delta since review land `e8992a2`. Product change is `license` only (`faefbd5`). `e8992a2..HEAD` is 133 lines, including the round-1 kitchen that landed with the fix.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** grok session 01a25b63-8e21-7100-88a7-57daafdef36b (2026-12-09)

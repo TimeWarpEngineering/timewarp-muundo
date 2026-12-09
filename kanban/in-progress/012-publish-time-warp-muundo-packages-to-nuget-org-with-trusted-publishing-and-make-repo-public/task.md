@@ -69,6 +69,7 @@ Acceptance criteria:
 - Review oracle: grok session 01a25b5b-b356-7c91-b1d9-8d162227a915 (2026-12-09), effort 2, roster general, round 1, open finding M1, disposition not written
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b5b-b356-7c91-b1d9-8d162227a915, max-turns 120, artifacts general.md, merged.md — 2026-12-09T15:18:50Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f7fc26a4-0428-4234-a7fd-97a2cc8e7f48, max-turns 500, Done — 2026-12-09T15:19:40Z
+- Review oracle: grok session 01a25b63-8e21-7100-88a7-57daafdef36b (2026-12-09), effort 1, roster general, round 2, disposition clean
 
 ## Results
 
@@ -112,11 +113,14 @@ Expect:
 
 Review round 1 (2026-12-09), effort 2, roster general. One bug (M1): the root `license` file was the MIT License and `PackageLicenseExpression` is Unlicense. Fixed in the fix pass: `license` is now the Unlicense text. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
+Review round 2 (2026-12-09), effort 1, roster general. Re-checked the delta since `e8992a2`: the product change is `license` only. `sha256sum` of `license` matches timewarp-nuru and timewarp-pele (`6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e`). `PackageLicenseExpression` remains Unlicense in both props files. M1 is fixed. No new findings. Disposition: clean. Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates were not re-run; the fix-pass `## Results` record covers the rebuild, and the hash check above is the one targeted check of the license bytes.
+
 ## Review
 
 - Round 1: Blocked — open M1
 - Fix pass 1 (2026-12-09): M1 fixed; root `license` replaced with the Unlicense text.
-
+- Round 2 (2026-12-09): clean. M1 verified fixed. No new findings. Disposition: `review/disposition.md`.
+- Round 2: Done
 ## Notes
 
 - Depends on `TimeWarp.Pele` (`timewarp-pele` `057`) and `TimeWarp.Ramani.Packages` (`timewarp-ramani` `046`) being live on `nuget.org`.
@@ -142,5 +146,6 @@ No failing command output.
 
 ## Learnings
 
-- Misread (review round 1): the restatement's last acceptance bullet says "`./bin/dev build` is clean and the four nupkgs pack." The task's validation section requires `./bin/dev build` at 0 warnings / 0 errors, `./bin/dev test`, `./bin/dev pack` (inspect all four nupkgs), and a clean `ganda repo audit`. The restatement also skips the root `license` file. `## Results` still records the build (0 errors, 906 pre-existing analyzer warnings), the Pele and conformance runfiles, the nuspec inspection, and that the host audit node owns `ganda repo audit`. The license contradiction is M1.
+- Misread (review round 1): the restatement's validation bullet says "`./bin/dev build` is clean and the four nupkgs pack." The task's validation section requires `./bin/dev build` at 0 warnings / 0 errors, `./bin/dev test`, `./bin/dev pack` (inspect all four nupkgs), and a clean `ganda repo audit`. At round 1 the restatement also skipped the root `license` file. `## Results` records the build (0 errors, 906 pre-existing analyzer warnings), the Pele and conformance runfiles, the nuspec inspection, and that the host audit node owns `ganda repo audit`. The license contradiction was M1.
+- Misread (review round 2): the fix pass added the Unlicense acceptance bullet, so the license skip is closed. The validation bullet is unchanged and still omits 0 warnings, `./bin/dev test`, `./bin/dev pack`, and `ganda repo audit`.
 
