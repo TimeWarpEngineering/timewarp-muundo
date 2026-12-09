@@ -1,8 +1,12 @@
 #region Purpose
-// Executes the verify-only CI workflow, and skips it for a non-build pull request.
+// Executes the CI workflow: verify on push and pull request, promote and push on release.
 #endregion
 #region Design
-// Verify-only scaffold: self-install -> clean -> build -> test.
+// Mode comes from CiModeDetector (TimeWarp.Nuru.DevCli): --mode wins, else
+// GITHUB_EVENT_NAME (release -> Release, workflow_dispatch -> Merge, so a plain
+// dispatch never publishes). --mode and --api-key match .github/workflows/workflow.yml.
+//
+// PR/merge: self-install -> clean -> build -> test.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
 // fresh CI checkout. Later steps use ./bin/dev (bin/dev.exe on Windows).
 // The build decision is PullRequestBuildClassifier.DecideAsync from
@@ -14,36 +18,86 @@
 // The build step is a Release build, which packs the four libraries into
 // artifacts/packages (GeneratePackageOnBuild + PackageOutputPath in
 // source/Directory.Build.props). The master push upload in workflow.yml
-// publishes those nupkgs as Packages-N for `dev release`. This command does
-// not attest or promote.
+// uploads those nupkgs as Packages-N for `dev release`.
+//
+// Release: tag gate -> check-version -> locate CI run -> download Packages-* ->
+// verify package set -> push. It runs in-process and does not build: it promotes
+// the nupkgs the master push uploaded (Nuru 458 build-once/promote). The push
+// target is the org GitHub Packages feed only, with --api-key (GITHUB_TOKEN in
+// Actions). This repo is private, so nuget.org is refused by a hard guard. The
+// release steps are in workflow-command.release.cs, ported from timewarp-pele
+// because the pinned TimeWarp.Nuru.DevCli ships no workflow command and no push
+// source setting (muundo task 009).
+// This command does not attest. `dev release` is the human tag + GitHub Release cut.
 #endregion
 
 namespace DevCli.Commands;
 
-[NuruRoute("workflow", Description = "Execute full CI workflow")]
-public sealed class WorkflowCommand : ICommand<Unit>
+[NuruRoute("workflow", Description = "Execute full CI/CD pipeline (mode-aware)")]
+public sealed partial class WorkflowCommand : ICommand<Unit>
 {
-  internal sealed class Handler : IRequestHandler<WorkflowCommand, Unit>
+  internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
+
+  [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
+  public string? Mode { get; set; }
+
+  [Option("api-key", Description = "NuGet API key for GitHub Packages (GITHUB_TOKEN in Actions)")]
+  public string? ApiKey { get; set; }
+
+  internal sealed partial class Handler : IRequestHandler<WorkflowCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private readonly NuGetVersionService NuGetVersionService;
+    private readonly IRepoConfigService RepoConfigService;
+    private readonly IPackableProjectService PackableProjectService;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private string DevBin = null!;
 
-    public Handler(ITerminal terminal)
+    public Handler
+    (
+      ITerminal terminal,
+      NuGetVersionService nuGetVersionService,
+      IRepoConfigService repoConfigService,
+      IPackableProjectService packableProjectService
+    )
     {
       Terminal = terminal;
+      NuGetVersionService = nuGetVersionService;
+      RepoConfigService = repoConfigService;
+      PackableProjectService = packableProjectService;
     }
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      ArgumentNullException.ThrowIfNull(command);
+      CancellationToken = ct;
+
+      string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
+      CiMode ciMode;
+      try
+      {
+        ciMode = CiModeDetector.DetermineMode(command.Mode, eventName);
+      }
+      catch (ArgumentException argumentException)
+      {
+        Terminal.WriteErrorLine(argumentException.Message);
+        Environment.ExitCode = 1;
+        return Unit.Value;
+      }
 
       if (!FindRepoRoot()) return Unit.Value;
+      Terminal.WriteLine($"CI mode: {ciMode} (GITHUB_EVENT_NAME: {eventName ?? "(not set)"})");
 
-      PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, ct);
-      Terminal.WriteLine(decision.Message);
-      if (!decision.RequiresBuild)
+      if (ciMode == CiMode.Release)
+      {
+        await RunReleaseAsync(command.ApiKey);
+        return Unit.Value;
+      }
+
+      PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, ct);
+      Terminal.WriteLine(pullRequestBuildDecision.Message);
+      if (!pullRequestBuildDecision.RequiresBuild)
       {
         Terminal.WriteLine("\nWorkflow completed successfully!".Green());
         return Unit.Value;
@@ -83,7 +137,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
         .WithArguments("self-install")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
       if (exitCode != 0)
       {
@@ -100,7 +154,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
       int exitCode = await Shell.Builder(DevBin)
         .WithArguments(subcommand)
         .WithNoValidation()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
       if (exitCode != 0)
       {

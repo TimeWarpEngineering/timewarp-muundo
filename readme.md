@@ -4,6 +4,16 @@ TimeWarp.Muundo reads a .NET solution and reports the projects and packages it r
 
 A picture of those references is a derived view. The rules about which dependencies are allowed live in a Ramani package model. Muundo is the other half: what the code declares, as plain data. The core package does not judge a dependency and does not draw one. It does not reference Ramani, Pele, or Roslyn.
 
+## Install
+
+The packages are on the TimeWarp GitHub Packages feed, not on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, and `TimeWarp.Muundo.Conformance`. Add the feed to `nuget.config` and map the ids to it. Restore needs a GitHub token with `read:packages`.
+
+```xml
+<add key="github-timewarp" value="https://nuget.pkg.github.com/TimeWarpEngineering/index.json" />
+```
+
+## Solution reader
+
 ```csharp
 using TimeWarp.Muundo;
 
@@ -61,3 +71,7 @@ SolutionConformance.Check(model, "app.slnx").ThrowIfFailed();
 ```
 
 A project is matched by its assembly name. A namespace is matched by its namespace. A NuGet package is matched by its package id.
+
+## Releasing
+
+A release publishes to GitHub Packages only. Bump `<Version>` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, merge, and wait for the master push to upload `Packages-N`. Then run `dev release` from a clean, synced master. It refuses a version that GitHub Packages already lists (`checkVersionConfig.feeds` in `.timewarp/dev.jsonc`). The published GitHub Release runs `dev workflow` in release mode, which pushes the nupkgs from `Packages-N` to `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` with the job's `GITHUB_TOKEN` and does not rebuild. Nothing pushes to nuget.org.

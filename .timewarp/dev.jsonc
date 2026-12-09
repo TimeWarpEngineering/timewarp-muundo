@@ -1,0 +1,11 @@
+{
+  // Per-repo configuration for the TimeWarp.Nuru dev CLI (tools/dev-cli).
+
+  // timewarp-muundo is private. Its packages publish to the org GitHub Packages feed
+  // (https://nuget.pkg.github.com/TimeWarpEngineering/index.json) and never to nuget.org.
+  // check-version, `dev release`, and the release mode of `dev workflow` read this feed
+  // to decide whether a version is already published.
+  "checkVersionConfig": {
+    "feeds": "github-packages"
+  }
+}
