@@ -50,6 +50,7 @@ Acceptance criteria:
 - The dev CLI release push targets `https://api.nuget.org/v3/index.json`, drops `AssertAllowedPublishSource`, refuses an empty API key (`--api-key` or `NUGET_API_KEY`), keeps `--skip-duplicate`, and its text says nuget.org.
 - `<Version>` is `1.0.0-beta.6` in both props files; the four nupkgs carry license, readme, repository URL, and icon; `readme.md` Install and Releasing describe nuget.org.
 - `./bin/dev build` is clean and the four nupkgs pack.
+- The root `license` file and `PackageLicenseExpression` name the same license: both are Unlicense, the same text as timewarp-nuru and timewarp-pele (review round 1 M1).
 
 ## Checklist
 
@@ -65,10 +66,12 @@ Acceptance criteria:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b343b07a-3068-405d-aba0-3984f931ce85, max-turns 500, Blocked — 2026-12-09T11:58:49Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e148e7c0-dd38-4c9f-a273-9aeb68b192db, max-turns 500, Blocked — 2026-12-09T12:38:28Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e648c603-5488-4a95-bec6-6602e17693aa, max-turns 500, Done — 2026-12-09T15:11:05Z
+- Review oracle: grok session 01a25b5b-b356-7c91-b1d9-8d162227a915 (2026-12-09), effort 2, roster general, round 1, open finding M1, disposition not written
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b5b-b356-7c91-b1d9-8d162227a915, max-turns 120, artifacts general.md, merged.md — 2026-12-09T15:18:50Z
 
 ## Results
 
-TimeWarp.Muundo now publishes to nuget.org with NuGet Trusted Publishing and restores only from nuget.org. `TimeWarp.Pele` is pinned at 1.0.0-beta.7 and `TimeWarp.Ramani.Packages` at 1.0.0-beta.29, both on nuget.org (the prerequisite recorded under `## Blocked` was met on 2026-12-09). `nuget.config` keeps only nuget.org mapped to `*`, and the `gh auth token` restore helper (`tools/dev-cli/github-packages-restore.cs`) and its call in `dev.cs` are deleted. `workflow.yml` swaps `packages: write` for `id-token: write`, adds the `probe` dispatch mode, a `nuget/login@v1` step (user `TimeWarp.Enterprises`) for release, break-glass, and probe, and a probe step that prints the OIDC success line and skips the pipeline; release passes the login's short-lived key to `dev workflow --api-key`. The dev CLI release push targets `https://api.nuget.org/v3/index.json` with `--skip-duplicate`, `AssertAllowedPublishSource` is gone, and release mode refuses to start without a key from `--api-key` or `NUGET_API_KEY`. `.timewarp/dev.jsonc` no longer sets `feeds: github-packages`, so check-version reads nuget.org. `<Version>` is 1.0.0-beta.6 in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, and `readme.md` Install and Releasing describe nuget.org. No dev-cli test file existed for `GitHubPackagesRestore` or the release push, so none was removed or edited. Making the repo public, the nuget.org Trusted Publishing policy, the probe run, and the 1.0.0-beta.6 release are Steven's post-merge steps under `## Notes`.
+TimeWarp.Muundo now publishes to nuget.org with NuGet Trusted Publishing and restores only from nuget.org. `TimeWarp.Pele` is pinned at 1.0.0-beta.7 and `TimeWarp.Ramani.Packages` at 1.0.0-beta.29, both on nuget.org (the prerequisite recorded under `## Blocked` was met on 2026-12-09). `nuget.config` keeps only nuget.org mapped to `*`, and the `gh auth token` restore helper (`tools/dev-cli/github-packages-restore.cs`) and its call in `dev.cs` are deleted. `workflow.yml` swaps `packages: write` for `id-token: write`, adds the `probe` dispatch mode, a `nuget/login@v1` step (user `TimeWarp.Enterprises`) for release, break-glass, and probe, and a probe step that prints the OIDC success line and skips the pipeline; release passes the login's short-lived key to `dev workflow --api-key`. The dev CLI release push targets `https://api.nuget.org/v3/index.json` with `--skip-duplicate`, `AssertAllowedPublishSource` is gone, and release mode refuses to start without a key from `--api-key` or `NUGET_API_KEY`. `.timewarp/dev.jsonc` no longer sets `feeds: github-packages`, so check-version reads nuget.org. `<Version>` is 1.0.0-beta.6 in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, and `readme.md` Install and Releasing describe nuget.org. The root `license` file is now the Unlicense text (the same file as timewarp-nuru and timewarp-pele), so it matches `PackageLicenseExpression` Unlicense in both props files. No dev-cli test file existed for `GitHubPackagesRestore` or the release push, so none was removed or edited. Making the repo public, the nuget.org Trusted Publishing policy, the probe run, and the 1.0.0-beta.6 release are Steven's post-merge steps under `## Notes`.
 
 Gates:
 
@@ -82,6 +85,7 @@ Gates:
 - `env -u NUGET_API_KEY ./bin/dev workflow --mode release`: exits 1 with "Release gate failed: no nuget.org API key."
 - `./bin/dev deps check`: not available in this dev CLI.
 - `ganda repo audit`: not run here; the host audit step runs it on the pushed head.
+- Fix pass (review round 1 M1, 2026-12-09): `./bin/dev build`: 0 errors, same 906 pre-existing analyzer warnings. No test file covers the root `license` file, and no props, project, or source file references it, so no test file ran.
 
 ### How to validate
 
@@ -92,7 +96,8 @@ Smoke:
 3. `unzip -p artifacts/packages/TimeWarp.Muundo.Conformance.1.0.0-beta.6.nupkg '*.nuspec' | grep -E '<license|<readme|<icon|<repository|Ramani'`.
 4. `./bin/dev check-version`.
 5. `env -u NUGET_API_KEY ./bin/dev workflow --mode release; echo $?`.
-6. Read `.github/workflows/workflow.yml`: permissions, the `NuGet login (OIDC Trusted Publishing)` and `Trusted publishing probe result` steps, and the `Run CI Pipeline` condition.
+6. `head -1 license` and `grep -rn PackageLicenseExpression source tools`.
+7. Read `.github/workflows/workflow.yml`: permissions, the `NuGet login (OIDC Trusted Publishing)` and `Trusted publishing probe result` steps, and the `Run CI Pipeline` condition.
 
 Expect:
 
@@ -101,7 +106,15 @@ Expect:
 3. Unlicense, readme.md, logo.png, the repository URL, and `TimeWarp.Ramani.Packages` 1.0.0-beta.29.
 4. nuget.org has no 1.0.0-beta.6, "safe to release".
 5. "Release gate failed: no nuget.org API key", exit 1.
-6. `contents: read`, `id-token: write`, `actions: read`, no `packages`; login runs on release, confirmed break-glass, and probe; probe prints "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml." and the pipeline step is skipped on probe; release passes `steps.nuget-login.outputs.NUGET_API_KEY` as `--api-key`.
+6. "This is free and unencumbered software released into the public domain." and `Unlicense` in both props files.
+7. `contents: read`, `id-token: write`, `actions: read`, no `packages`; login runs on release, confirmed break-glass, and probe; probe prints "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml." and the pipeline step is skipped on probe; release passes `steps.nuget-login.outputs.NUGET_API_KEY` as `--api-key`.
+
+Review round 1 (2026-12-09), effort 2, roster general. One bug (M1): the root `license` file was the MIT License and `PackageLicenseExpression` is Unlicense. Fixed in the fix pass: `license` is now the Unlicense text. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass 1 (2026-12-09): M1 fixed; root `license` replaced with the Unlicense text.
 
 ## Notes
 
@@ -125,3 +138,8 @@ Expect:
 2026-12-09 at implement: TimeWarp.Ramani.Packages 1.0.0-beta.29+ must be on nuget.org (timewarp-ramani task 046 is still in to-do; nuget.org has no version of the package). TimeWarp.Pele 1.0.0-beta.7 is already on nuget.org. https://www.nuget.org/packages/TimeWarp.Ramani.Packages
 
 No failing command output.
+
+## Learnings
+
+- Misread (review round 1): the restatement's last acceptance bullet says "`./bin/dev build` is clean and the four nupkgs pack." The task's validation section requires `./bin/dev build` at 0 warnings / 0 errors, `./bin/dev test`, `./bin/dev pack` (inspect all four nupkgs), and a clean `ganda repo audit`. The restatement also skips the root `license` file. `## Results` still records the build (0 errors, 906 pre-existing analyzer warnings), the Pele and conformance runfiles, the nuspec inspection, and that the host audit node owns `ganda repo audit`. The license contradiction is M1.
+
