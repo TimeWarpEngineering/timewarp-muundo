@@ -138,12 +138,6 @@ Review round 2 (2026-12-09), effort 1, roster general. Re-checked the delta sinc
 
 - https://www.nuget.org/packages/TimeWarp.Ramani.Packages
 
-## Parked
-
-2026-12-09 at implement: TimeWarp.Ramani.Packages 1.0.0-beta.29+ must be on nuget.org (timewarp-ramani task 046 is still in to-do; nuget.org has no version of the package). TimeWarp.Pele 1.0.0-beta.7 is already on nuget.org. https://www.nuget.org/packages/TimeWarp.Ramani.Packages
-
-No failing command output.
-
 ## Learnings
 
 - Misread (review round 1): the restatement's validation bullet says "`./bin/dev build` is clean and the four nupkgs pack." The task's validation section requires `./bin/dev build` at 0 warnings / 0 errors, `./bin/dev test`, `./bin/dev pack` (inspect all four nupkgs), and a clean `ganda repo audit`. At round 1 the restatement also skipped the root `license` file. `## Results` records the build (0 errors, 906 pre-existing analyzer warnings), the Pele and conformance runfiles, the nuspec inspection, and that the host audit node owns `ganda repo audit`. The license contradiction was M1.
