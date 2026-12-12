@@ -46,6 +46,7 @@ Ramani.Packages is a library dependency of the published `TimeWarp.Muundo.Confor
 
 - Created: c590f022-6f3b-4572-ae4b-77d78cde086a (2026-12-12)
 - Implementer: grok (2026-12-12). Nine pins moved in `Directory.Packages.props`. nuget.org already lists `1.0.0-beta.6`, so `<Version>` is `1.0.0-beta.7`. Adapter source unchanged.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session d1ad3ae6-64d5-45b1-9e0d-0d7265d01685, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:45:39Z
 
 ## Results
 
