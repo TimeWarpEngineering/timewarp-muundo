@@ -47,6 +47,8 @@ Ramani.Packages is a library dependency of the published `TimeWarp.Muundo.Confor
 - Created: c590f022-6f3b-4572-ae4b-77d78cde086a (2026-12-12)
 - Implementer: grok (2026-12-12). Nine pins moved in `Directory.Packages.props`. nuget.org already lists `1.0.0-beta.6`, so `<Version>` is `1.0.0-beta.7`. Adapter source unchanged.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session d1ad3ae6-64d5-45b1-9e0d-0d7265d01685, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:45:39Z
+- Review oracle: general reviewer, effort 1, claude-opus-5-5 (Claude Code, headless). Round 1 raised 0 findings. Disposition: clean (2026-12-12).
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 38b3dfd9-76c7-4d94-876b-06839f1371d6, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-12T00:46:45Z
 
 ## Results
 
@@ -63,3 +65,14 @@ Expect: the build finishes with 0 errors and writes four `1.0.0-beta.7` nupkgs u
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` — pass, 4 passed. Standalone runfile (`#if !JARIBU_MULTI`). Covers `NamespaceReader.Read` against Microsoft.Build.Framework 18.13.1.
 - `./bin/dev deps check` — not run. `./bin/dev --capabilities` has no `deps` command.
 - `ganda nuget outdated` — pass. All packages are up to date. The six fixture ids remain not found on nuget.org.
+
+### Review
+
+- Rounds: 1. Roster: general (effort 1).
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
