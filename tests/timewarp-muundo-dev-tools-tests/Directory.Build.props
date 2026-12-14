@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="TimeWarp.DevTools.Diagrams.Catalog" />
+    <Using Include="TimeWarp.DevTools.Diagrams.Reading" />
+    <Using Include="TimeWarp.Muundo.DevTools" />
+  </ItemGroup>
+</Project>
