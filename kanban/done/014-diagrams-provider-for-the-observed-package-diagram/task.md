@@ -141,9 +141,3 @@ Note: `TimeWarp.Muundo.DevTools` is a new package id; its first nuget.org push c
 2026-12-14: A timewarp-dev-tools release that includes PR #17 (the provider contract), published to nuget.org as TimeWarp.DevTools.Diagrams. Then run `ganda task work 014` again. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/17
 
 - https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/17
-
-## Parked
-
-2026-12-14 at implement: A timewarp-dev-tools release that includes PR #17 (the provider contract), published to nuget.org as TimeWarp.DevTools.Diagrams. Then run `ganda task work 014` again. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/17
-
-No failing command output.
