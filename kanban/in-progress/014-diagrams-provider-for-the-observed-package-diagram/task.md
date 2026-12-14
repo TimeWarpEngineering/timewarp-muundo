@@ -70,7 +70,7 @@ Acceptance:
 ## Review
 
 - Round 1: M1 fixed in implement-fix-2 (2026-12-14)
-
+- Round 2: Done
 ## Notes
 
 - Decision record: timewarp-dev-tools `kanban/*/017-rfc-where-dev-tools-viewers-and-cross-repo-adapters-live/rfc/rfc.md`.
@@ -102,6 +102,8 @@ the declaring file is the `.slnx`; otherwise the diagnostic is on the `.slnx` at
 ends `(declared at <repo-relative file>:<line>)`. The unresolved-reference test and the readme follow
 that rule. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
+Review round 2 (2026-12-14), effort 1, roster general. Re-checked M1 on the fix delta (`eaee51e`). `ObservedPackageReader.Diagnostic` keeps the path and line when the declaring file is the `.slnx`, and otherwise emits the diagnostic on the `.slnx` at line 0 with the declaring file and line in the message. The unresolved test, the missing-project assertions, and the readme follow that rule. No new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke: `./bin/dev build`, then `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`.
@@ -127,10 +129,12 @@ Note: `TimeWarp.Muundo.DevTools` is a new package id; its first nuget.org push c
 - Review oracle: general (grok), effort 2, roster general, round 1, 2026-12-14. The harness did not expose a vendor session id.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2743c-30fe-74c0-b609-27773c1fd032, max-turns 120, artifacts general.md, merged.md — 2026-12-14T11:16:08Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3c2ddfdc-2d06-49dc-b05c-82603d7507ce, max-turns 500, Done — 2026-12-14T11:17:56Z
+- Review oracle: general (grok), effort 1, roster general, round 2, 2026-12-14. The harness did not expose a vendor session id.
 
 ## Learnings
 
 - Misread (review round 1): the restatement's acceptance says a missing project and an unresolved reference both point at the file and line that declared them. The task says the reader is a port of the deleted timewarp-dev-tools reader, which reported those diagnostics on the solution path at line 0. The reader implements the restatement's sentence. That is M1.
+- Round 2 check: the updated restatement matches the original task and the M1 rule (an `.slnx` declaration keeps its line; a declaration in another file is on the `.slnx` at line 0 and names the declaring file and line). No new misread.
 
 ## Blocked
 

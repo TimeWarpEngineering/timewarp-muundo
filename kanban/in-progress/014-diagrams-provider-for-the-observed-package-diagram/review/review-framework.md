@@ -2,19 +2,25 @@
 
 **Date:** 2026-12-14
 **Host task:** kanban/in-progress/014-diagrams-provider-for-the-observed-package-diagram/
-**Diff scope:** branch `task/014-diagrams-provider-for-the-observed-package-diagram` against `master` (merge-base). Product commit `249b2ff`. 555 lines changed (503 insertions, 52 deletions) across the new `TimeWarp.Muundo.DevTools` project, its test runfile, the solution, the root readme, and `Directory.Packages.props`.
-**Plan / brief:** `task.md` — ship the observed package diagram reader that timewarp-dev-tools deleted at RFC 017, as a Muundo provider for `TimeWarp.DevTools.Diagrams` 1.0.0-beta.6.
-**Effort:** 2 (by-diff). Roster axes: general. Turn cap: 120.
+**Diff scope:** Round 2 reviews the fix delta since round 1: `eaee51e` against its parent `e769796` (kitchen land `4c70c94` has no product change). Product files: `source/timewarp-muundo-dev-tools/observed-package-reader.cs`, `tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`, `readme.md`. Round 1 reviewed the branch against `master` at product commit `249b2ff` (555 lines: the new `TimeWarp.Muundo.DevTools` project, its test runfile, the solution, the root readme, and `Directory.Packages.props`).
+**Plan / brief:** `task.md` — ship the observed package diagram reader that timewarp-dev-tools deleted at RFC 017, as a Muundo provider for `TimeWarp.DevTools.Diagrams` 1.0.0-beta.6. Round 2 re-checks review round 1 M1.
+**Effort:** 1 (by-diff, this round). Roster axes: general. Turn cap: 80. Round 1 was effort 2, turn cap 120.
 **Reviewer roster:** general
-**Session IDs:** review oracle grok, 2026-12-14 (the harness did not expose a vendor session id). Implementer sessions are on `task.md`.
+**Session IDs:** review oracle grok, round 2, 2026-12-14 (the harness did not expose a vendor session id). Round 1 and implementer sessions are on `task.md`.
 
 ## Budget (by-diff)
 
-- Lines changed: 555
-- Effort: 2
+- Lines changed: 162
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
+
+Round 1 budget, kept for the record: 555 lines, effort 2, turn cap 120. The list above is the round 2 by-diff budget.
+
+## Round 2 scope
+
+Re-review of the fix since round 1. Prior round files stay under `review/round-1/`.
 
 ## Ground rules
 
