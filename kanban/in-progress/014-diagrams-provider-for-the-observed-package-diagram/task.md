@@ -30,14 +30,36 @@ The provider contract (timewarp-dev-tools `source/timewarp-dev-tools-diagrams`, 
 
 ## Checklist
 
-- [ ] New packable project here (for example `TimeWarp.Muundo.DevTools`) referencing
+- [x] New packable project here (for example `TimeWarp.Muundo.DevTools`) referencing
       `TimeWarp.DevTools.Diagrams` (package), `TimeWarp.Muundo`, and `TimeWarp.Muundo.Pele`; core
       Muundo stays free of DevTools and of Ramani
-- [ ] The solution reader, ported from the deleted timewarp-dev-tools reader (git history of
+- [x] The solution reader, ported from the deleted timewarp-dev-tools reader (git history of
       timewarp-dev-tools `source/timewarp-dev-tools-diagrams/reading/observed-package-reader.cs`)
-- [ ] A test over a small `.slnx` fixture: entry kind, project elements, missing-project warning,
+- [x] A test over a small `.slnx` fixture: entry kind, project elements, missing-project warning,
       and an unreadable solution as an error with no Svg
-- [ ] Readme names the host call: `devtools.AddDiagrams()` plus this provider's extension
+- [x] Readme names the host call: `devtools.AddDiagrams()` plus this provider's extension
+
+## Goal (implementer restatement)
+
+Bring the observed package diagram back to DevTools Diagrams, now as a provider that Muundo ships.
+A new packable project, `TimeWarp.Muundo.DevTools`, implements `ISolutionDiagramReader` from
+`TimeWarp.DevTools.Diagrams` 1.0.0-beta.6 on top of `TimeWarp.Muundo` and `TimeWarp.Muundo.Pele`.
+`TimeWarp.Muundo` and `TimeWarp.Muundo.Pele` gain no DevTools reference.
+It exposes one host extension, `services.AddMuundoDiagrams()`, which registers the reader with
+`AddSolutionDiagramReader<T>()`.
+
+Acceptance:
+
+- The reader's kind is `observed-package`, "Observed Package Diagram", order 0. It returns one
+  reading named "Observed packages" at line 1, drawn with `OmitPackageNodes = true`.
+- Elements map each project name to `DiagramReferences.Format(<repo-relative csproj>, 1, name)`.
+- A missing project is a warning and an unresolved reference is info. Both point at the file and
+  line that declared them.
+- A read or draw failure (bad XML, a duplicate project name, IO) is an error diagnostic, and the
+  reading has no Svg. The reader never throws for such a failure.
+- A test runfile covers the reading's kind, its project elements, the missing-project warning, and
+  an unreadable solution as an error with no Svg.
+- The readme names the host call: `devtools.AddDiagrams()` plus `services.AddMuundoDiagrams()`.
 
 ## Depends on
 
@@ -48,6 +70,39 @@ The provider contract (timewarp-dev-tools `source/timewarp-dev-tools-diagrams`, 
 
 - Decision record: timewarp-dev-tools `kanban/*/017-rfc-where-dev-tools-viewers-and-cross-repo-adapters-live/rfc/rfc.md`.
 - The ganda DevTools host composes this provider with Diagrams (timewarp-ganda task 837).
+
+## Results
+
+The new packable project `TimeWarp.Muundo.DevTools` (`source/timewarp-muundo-dev-tools`) is Muundo's
+provider for TimeWarp DevTools Diagrams. It references `TimeWarp.DevTools.Diagrams` 1.0.0-beta.6 (the
+release that carries the provider contract from timewarp-dev-tools PR #17), `TimeWarp.Muundo`, and
+`TimeWarp.Muundo.Pele`. `TimeWarp.Muundo` and `TimeWarp.Muundo.Pele` gain no new reference.
+`ObservedPackageReader` implements `ISolutionDiagramReader` and is a port of the reader
+timewarp-dev-tools deleted at RFC 017. It keeps the kind `observed-package` / "Observed Package
+Diagram" / order 0, so entry ids stay stable. It returns one reading, "Observed packages" at line 1,
+drawn with `OmitPackageNodes = true`, with each project name mapped to `<repo-relative csproj>:1 — name`.
+One change from the old reader: a missing project's warning and an unresolved reference's info now
+point at the file and line that declared them, not the whole `.slnx` with a record dump. A read or
+draw failure is an error diagnostic with no Svg and no elements, so the catalog keeps the last good
+drawing and its elements. A host adds it with `devtools.AddDiagrams()` plus
+`services.AddMuundoDiagrams()`, which the root readme documents.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`.
+Expect: build succeeds with no warning from `source/timewarp-muundo-dev-tools` or the new test, and
+the runfile reports 7/7 passed: kind, clean solution elements and Svg, missing-project warning at its
+`.slnx` line, unresolved references as info at their declaring lines, duplicate project name and
+malformed `.slnx` as errors with no Svg, and `AddMuundoDiagrams` registering the reader once.
+
+Gates:
+
+- `./bin/dev build`: passed (Build succeeded; `artifacts/packages/TimeWarp.Muundo.DevTools.1.0.0-beta.7.nupkg` packed).
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`: passed, 7/7.
+- `./bin/dev deps check`: not run; the dev CLI has no `deps` command.
+
+Note: `TimeWarp.Muundo.DevTools` is a new package id; its first nuget.org push comes with the next
+`dev release`.
 
 ## Session
 

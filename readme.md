@@ -6,7 +6,7 @@ A picture of those references is a derived view. The rules about which dependenc
 
 ## Install
 
-The packages are on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, and `TimeWarp.Muundo.Conformance`. Their dependencies are on nuget.org too, so no extra package source or token is needed.
+The packages are on nuget.org: `TimeWarp.Muundo`, `TimeWarp.Muundo.Roslyn`, `TimeWarp.Muundo.Pele`, `TimeWarp.Muundo.Conformance`, and `TimeWarp.Muundo.DevTools`. Their dependencies are on nuget.org too, so no extra package source or token is needed.
 
 ```bash
 dotnet add package TimeWarp.Muundo.Conformance --prerelease
@@ -70,6 +70,20 @@ RenderResult picture = ObservedPackageDiagram.Render(result.Graph);
 ```
 
 `PackageDiagramOptions.OmitPackageNodes` leaves NuGet package nodes out. `NamespaceDepth` draws a namespace deeper than that many segments as its ancestor at that depth.
+
+## DevTools Diagrams provider
+
+`TimeWarp.Muundo.DevTools` draws a repository's observed package diagram in TimeWarp DevTools Diagrams. The Diagrams plugin (`TimeWarp.DevTools.Diagrams`) is a generic viewer and references no domain package. This provider is the only Muundo package that references DevTools. A host adds the plugin and then this provider:
+
+```csharp
+using TimeWarp.DevTools.Diagrams;
+using TimeWarp.Muundo.DevTools;
+
+webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams());
+webApplicationBuilder.Services.AddMuundoDiagrams();
+```
+
+`AddMuundoDiagrams()` registers `ObservedPackageReader`, an `ISolutionDiagramReader`. Its kind is `observed-package` ("Observed Package Diagram"), and it leads the sidebar. The reader runs `SolutionReader.Read` on the root `.slnx` and draws the result with `OmitPackageNodes = true`. A click on a project copies `path/to/project.csproj:1 — name`. A missing project is a warning and an unresolved `$(...)` include is info, each at the line that declared it. If the solution cannot be read or drawn, the reading is an error with no SVG, and the page keeps the last good drawing.
 
 ## Conformance
 

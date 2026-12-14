@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Muundo.DevTools</AssemblyName>
+    <RootNamespace>TimeWarp.Muundo.DevTools</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Muundo's provider for TimeWarp DevTools Diagrams: draws a repository's observed package diagram from its .slnx. Dev-only.</Description>
+    <PackageTags>timewarp;muundo;devtools;diagrams;package-diagram</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo-pele/timewarp-muundo-pele.csproj" />
+    <PackageReference Include="TimeWarp.DevTools.Diagrams" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
