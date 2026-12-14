@@ -53,8 +53,9 @@ Acceptance:
 - The reader's kind is `observed-package`, "Observed Package Diagram", order 0. It returns one
   reading named "Observed packages" at line 1, drawn with `OmitPackageNodes = true`.
 - Elements map each project name to `DiagramReferences.Format(<repo-relative csproj>, 1, name)`.
-- A missing project is a warning and an unresolved reference is info. Both point at the file and
-  line that declared them.
+- A missing project is a warning and an unresolved reference is info. One declared in the `.slnx`
+  is at its `.slnx` line. One declared in another file is on the `.slnx` at line 0, and its message
+  names the declaring file and line (the Diagrams source pane shows only the `.slnx`; review round 1 M1).
 - A read or draw failure (bad XML, a duplicate project name, IO) is an error diagnostic, and the
   reading has no Svg. The reader never throws for such a failure.
 - A test runfile covers the reading's kind, its project elements, the missing-project warning, and
@@ -65,6 +66,10 @@ Acceptance:
 
 - timewarp-dev-tools 017 merged and `TimeWarp.DevTools.Diagrams` released to the TimeWarp feed
   with the provider contract (the package was not yet on nuget.org at task 017).
+
+## Review
+
+- Round 1: M1 fixed in implement-fix-2 (2026-12-14)
 
 ## Notes
 
@@ -81,24 +86,35 @@ release that carries the provider contract from timewarp-dev-tools PR #17), `Tim
 timewarp-dev-tools deleted at RFC 017. It keeps the kind `observed-package` / "Observed Package
 Diagram" / order 0, so entry ids stay stable. It returns one reading, "Observed packages" at line 1,
 drawn with `OmitPackageNodes = true`, with each project name mapped to `<repo-relative csproj>:1 — name`.
-One change from the old reader: a missing project's warning and an unresolved reference's info now
-point at the file and line that declared them, not the whole `.slnx` with a record dump. A read or
+A missing project is a warning and an unresolved `$(...)` include is info. The Diagrams source pane
+shows the `.slnx` and highlights a diagnostic's line in it, so a diagnostic declared in the `.slnx`
+keeps its line there, and one declared in another file (a project's `ProjectReference`, an include in
+`Directory.Build.props`) sits on the `.slnx` at line 0 with the declaring file and line in its
+message, as the deleted reader did. A read or
 draw failure is an error diagnostic with no Svg and no elements, so the catalog keeps the last good
 drawing and its elements. A host adds it with `devtools.AddDiagrams()` plus
 `services.AddMuundoDiagrams()`, which the root readme documents.
+
+Review round 1 (2026-12-14), effort 2, roster general. One bug, M1: diagnostics whose declaring file
+is not the `.slnx` carried that file's line, and the Diagrams source pane highlighted that line in the
+`.slnx`. Fixed in the implement-fix-2 pass: `ObservedPackageReader` keeps the path and line only when
+the declaring file is the `.slnx`; otherwise the diagnostic is on the `.slnx` at line 0 and its message
+ends `(declared at <repo-relative file>:<line>)`. The unresolved-reference test and the readme follow
+that rule. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
 Smoke: `./bin/dev build`, then `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`.
 Expect: build succeeds with no warning from `source/timewarp-muundo-dev-tools` or the new test, and
 the runfile reports 7/7 passed: kind, clean solution elements and Svg, missing-project warning at its
-`.slnx` line, unresolved references as info at their declaring lines, duplicate project name and
+`.slnx` line, unresolved references from `Directory.Build.props` and `app.csproj` as info on the
+`.slnx` at line 0 naming their declaring file and line, duplicate project name and
 malformed `.slnx` as errors with no Svg, and `AddMuundoDiagrams` registering the reader once.
 
 Gates:
 
-- `./bin/dev build`: passed (Build succeeded; `artifacts/packages/TimeWarp.Muundo.DevTools.1.0.0-beta.7.nupkg` packed).
-- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`: passed, 7/7.
+- `./bin/dev build` (fix pass, M1): passed, Build succeeded, 0 errors, no warning from `source/timewarp-muundo-dev-tools`.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` (fix pass, M1): passed, 7/7.
 - `./bin/dev deps check`: not run; the dev CLI has no `deps` command.
 
 Note: `TimeWarp.Muundo.DevTools` is a new package id; its first nuget.org push comes with the next
@@ -108,6 +124,12 @@ Note: `TimeWarp.Muundo.DevTools` is a new package id; its first nuget.org push c
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3757eb44-dc89-4b96-a612-2fbb5b80eff3, max-turns 500, Blocked — 2026-12-14T10:38:45Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5fb89e3a-7bcc-40e5-82b5-3fd411c090c6, max-turns 500, Done — 2026-12-14T11:07:11Z
+- Review oracle: general (grok), effort 2, roster general, round 1, 2026-12-14. The harness did not expose a vendor session id.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2743c-30fe-74c0-b609-27773c1fd032, max-turns 120, artifacts general.md, merged.md — 2026-12-14T11:16:08Z
+
+## Learnings
+
+- Misread (review round 1): the restatement's acceptance says a missing project and an unresolved reference both point at the file and line that declared them. The task says the reader is a port of the deleted timewarp-dev-tools reader, which reported those diagnostics on the solution path at line 0. The reader implements the restatement's sentence. That is M1.
 
 ## Blocked
 

@@ -78,7 +78,7 @@ public class Read_Given_
   }
 
   [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
-  public static async Task UnresolvedReference_Should_BeInfoAtItsDeclaringLine()
+  public static async Task UnresolvedReference_InAnotherFile_Should_BeInfoOnTheSolutionNamingItsDeclaringLine()
   {
     SolutionFile solutionFile = Solution("unresolved", "app/app.csproj", "lib/lib.csproj");
     string fixture = Path.GetDirectoryName(solutionFile.FilePath)!;
@@ -87,10 +87,11 @@ public class Read_Given_
 
     modelReading.Svg.ShouldNotBeNull();
     modelReading.Diagnostics.ShouldAllBe(diagnostic => diagnostic.DiagramDiagnosticSeverity == DiagramDiagnosticSeverity.Info);
+    modelReading.Diagnostics.ShouldAllBe(diagnostic => diagnostic.Line == 0);
     modelReading.Diagnostics.Select(diagnostic => diagnostic.Reference).ToArray().ShouldBe
     ([
-      $"{FixtureDirectory}/unresolved/Directory.Build.props:{LineOf(Path.Combine(fixture, "Directory.Build.props"), "$(MuundoUnresolvedFixturePackageId)")} — Unresolved reference: $(MuundoUnresolvedFixturePackageId)",
-      $"{FixtureDirectory}/unresolved/app/app.csproj:{LineOf(Path.Combine(fixture, "app", "app.csproj"), "$(DevToolsProject)")} — Unresolved reference: $(DevToolsProject)",
+      $"{FixtureDirectory}/unresolved/unresolved.slnx — Unresolved reference: $(MuundoUnresolvedFixturePackageId) (declared at {FixtureDirectory}/unresolved/Directory.Build.props:{LineOf(Path.Combine(fixture, "Directory.Build.props"), "$(MuundoUnresolvedFixturePackageId)")})",
+      $"{FixtureDirectory}/unresolved/unresolved.slnx — Unresolved reference: $(DevToolsProject) (declared at {FixtureDirectory}/unresolved/app/app.csproj:{LineOf(Path.Combine(fixture, "app", "app.csproj"), "$(DevToolsProject)")})",
     ]);
     await Task.CompletedTask;
   }

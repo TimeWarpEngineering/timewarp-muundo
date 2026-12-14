@@ -9,10 +9,13 @@
 // SolutionReader.Read parses the solution and project files (and obj/project.assets.json when it is
 // there); it does not restore or build. Package nodes are left out so the drawing shows the projects.
 // Elements maps each project name (the Muundo node id) to its project file, so a click copies
-// `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved reference is info,
-// each at the file and line that declared it (Muundo reports those paths relative to the solution's
-// directory). A read or draw failure is an error with no Svg, so the catalog keeps the last good
-// drawing and its elements; the reader never throws for a solution it cannot read.
+// `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved reference is info.
+// The Diagrams source pane shows the .slnx and highlights a diagnostic's line in it, so a diagnostic
+// declared in the .slnx keeps that line, and one declared in another file (a ProjectReference in a
+// project, an include in Directory.Build.props) sits on the .slnx at line 0 with the declaring file
+// and line in its message, as the deleted reader did (Muundo reports those paths relative to the
+// solution's directory). A read or draw failure is an error with no Svg, so the catalog keeps the
+// last good drawing and its elements; the reader never throws for a solution it cannot read.
 #endregion
 
 namespace TimeWarp.Muundo.DevTools;
@@ -46,19 +49,23 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
       [
         .. solutionReadResult.MissingProjects.Select
         (
-          missingProject => DiagramDiagnostic.Warning
+          missingProject => Diagnostic
           (
+            DiagramDiagnostic.Warning,
             $"Missing project: {missingProject.Path}",
-            solutionFile.RelativePathOf(Path.Combine(solutionDirectory, missingProject.SolutionFile)),
+            solutionFile,
+            Path.Combine(solutionDirectory, missingProject.SolutionFile),
             missingProject.Line
           )
         ),
         .. solutionReadResult.UnresolvedReferences.Select
         (
-          unresolvedReference => DiagramDiagnostic.Info
+          unresolvedReference => Diagnostic
           (
+            DiagramDiagnostic.Info,
             $"Unresolved reference: {unresolvedReference.Include}",
-            solutionFile.RelativePathOf(Path.Combine(solutionDirectory, unresolvedReference.File)),
+            solutionFile,
+            Path.Combine(solutionDirectory, unresolvedReference.File),
             unresolvedReference.Line
           )
         ),
@@ -78,6 +85,24 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
         ImmutableDictionary<string, string>.Empty
       );
     }
+  }
+
+  private static DiagramDiagnostic Diagnostic
+  (
+    Func<string, string, int, DiagramDiagnostic> create,
+    string message,
+    SolutionFile solutionFile,
+    string declaringPath,
+    int line
+  )
+  {
+    string fullDeclaringPath = Path.GetFullPath(declaringPath);
+    if (string.Equals(fullDeclaringPath, Path.GetFullPath(solutionFile.FilePath), StringComparison.Ordinal))
+    {
+      return create(message, solutionFile.RelativePath, line);
+    }
+
+    return create($"{message} (declared at {solutionFile.RelativePathOf(fullDeclaringPath)}:{line})", solutionFile.RelativePath, 0);
   }
 
   private static ImmutableDictionary<string, string> Elements(SolutionFile solutionFile)
