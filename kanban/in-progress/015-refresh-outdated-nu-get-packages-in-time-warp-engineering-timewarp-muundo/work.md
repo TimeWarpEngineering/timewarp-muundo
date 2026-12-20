@@ -14,6 +14,8 @@
 
 ## Results
 
+Round 1 review disposition is **clean** at `689232f31f446b290f10006bc3a26d756ba1a027`. The general review confirmed both Nuru pins, checked the audit changes against policy and verified that the recorded build, CLI self-install and conformance results cover the affected consumers. No findings remain.
+
 Bumped the dev-only pins TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.23 to 4.0.0-beta.26 in `Directory.Packages.props`; only `tools/dev-cli` references them. The bump adds no new diagnostic ids: the solution build and the dev-cli compile report only TWA0023 and TWA0053, which come from the unchanged TimeWarp.SourceGenerators analyzer and were already present, so no `ganda repo fix` run or hand fix was needed. `ganda repo audit --fix` also made two policy changes, committed as-is: `package-pin-currency` bumped TimeWarp.Ramani.Packages 1.0.0-beta.31 to 1.0.0-beta.32 (used by the conformance project and its tests), and `released-version` bumped `<Version>` in `source/Directory.Build.props` from 1.0.0-beta.8 to 1.0.0-beta.9 because beta.8 is already released. That version bump does not release this repo; see Spec corrections.
 
 ### How to validate
@@ -41,3 +43,8 @@ Bumped the dev-only pins TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5c59dd71-edf7-4cee-af75-8f9fcf5598b8, max-turns 500, Done — 2026-12-20T16:59:44Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T17:00:49Z
+
+## Review
+
+- Round 1: Done
