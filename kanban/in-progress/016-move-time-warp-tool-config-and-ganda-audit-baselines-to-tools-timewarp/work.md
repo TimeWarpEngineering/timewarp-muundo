@@ -85,7 +85,13 @@ Fix pass 1 (implement-fix-2): M1 fixed. Q5 now has a `ran` line for the executed
 
 Review records are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
+Round 2 (general, effort 1) closes M1. Q5 now separates the Ganda discovery runs from the DevCli source review as revision 2 requires. The DevCli config at `91b8c22` and the reviewed tip has the same blob and declares neither path list. No product files changed in the fix pass.
+
+Final disposition after two rounds is clean. One nit fixed, zero bugs, zero suggestions, zero open and zero waived. See `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 ## Session
+
+- Round 2 general review by Codex, session 01a297f9-10e0-7b62-9778-470885a4f754, effort 1, uncapped harness. The counts helper checked Q5 evidence.
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 485cb840-7aba-4445-99aa-86d3f53d37d8, max-turns 500, Done — 2026-12-21T09:37:32Z
 - Round 1 general review by Codex, session 01a297f7-0126-7b22-b7e1-e53543f6404e, effort 1, uncapped harness. The references helper checked tracked paths.
@@ -95,3 +101,4 @@ Review records are in `review/review-framework.md`, `review/round-1/merged.md` a
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
