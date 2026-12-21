@@ -6,7 +6,7 @@
 // The pinned TimeWarp.Nuru.DevCli (4.0.0-beta.22) ships the pieces (TagAssertion, CiRunPromotion,
 // CheckVersionCommand, PackableProjectService) but no workflow command and no push-source setting.
 // Release promotes the Packages-* artifact of the successful workflow.yml run for HEAD and never
-// rebuilds. Check Version reads the default feed (nuget.org; .timewarp/dev.jsonc sets no
+// rebuilds. Check Version reads the default feed (nuget.org; .tools/timewarp/dev-cli/dev.jsonc sets no
 // checkVersionConfig.feeds), the same set `dev release` reads. The git, gh, and push steps are
 // in workflow-command.release-steps.cs.
 // Push target is nuget.org (muundo task 012). ResolveApiKey takes --api-key, else NUGET_API_KEY,
