@@ -76,6 +76,18 @@ Smoke:
 
 Expect: no file under `.timewarp/` is tracked, the three canonical files have the same blobs as the legacy files on master, and the PR's CI builds (not skipped as docs-only).
 
+### Review disposition
+
+Round 1 (effort 1, general) found one open nit (M1), zero bugs and zero suggestions. No findings were fixed or waived. A fix pass is needed to separate the two Q5 evidence kinds. The three renames preserve bytes and modes, and both comment edits match revision 2.
+
+Review records are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 485cb840-7aba-4445-99aa-86d3f53d37d8, max-turns 500, Done — 2026-12-21T09:37:32Z
+- Round 1 general review by Codex, session 01a297f7-0126-7b22-b7e1-e53543f6404e, effort 1, uncapped harness. The references helper checked tracked paths.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:38:55Z
+
+## Review
+
+- Round 1: Blocked — open M1
