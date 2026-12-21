@@ -52,7 +52,8 @@ Checks:
 - Q2 ran: `git diff -M --summary HEAD~1 HEAD` shows the three files as renames at 100%; the only other changes are the two comment lines. (`origin/HEAD...HEAD` also shows this task's kanban files.)
 - Q3 ran: `Config file: .tools/timewarp/ganda/ganda.jsonc` from the root and from `source/timewarp-muundo`; same strategy and packages as P4; no conflict warning.
 - Q4 source review: as P5, `dev.jsonc` declares neither list.
-- Q5 ran: Q3 in the claimed linked worktree (above) and in a `git clone --no-local` scratch clone of the branch at `91b8c22`, from the root and `source/`: `Config file: .tools/timewarp/ganda/ganda.jsonc` each time; clone removed. Q4 part is source review (as P5).
+- Q5 ran: Q3 in the claimed linked worktree (above) and in a `git clone --no-local` scratch clone of the branch at `91b8c22`, from the root and `source/`: `Config file: .tools/timewarp/ganda/ganda.jsonc` each time; clone removed.
+- Q5 source review: the Q4 part, as P5: `dev.jsonc` declares neither `buildPaths` nor `nonBuildPaths`, in the linked worktree and the clone alike (same blob).
 - Q6 ran: `ganda repo audit --verbose` passes (45 passed, 0 failed, same 2 warnings); analyzer-suppressions 38, source-file-line-cap PASS, source-comments SKIP, region-annotations PASS, all equal to P6. The one other difference is dev-audit, now PASS because the diff touches build paths. Ratchet probe: `#pragma warning disable CA1822` appended to `source/timewarp-muundo-conformance/assembly-names.cs` made analyzer-suppressions FAIL (Error) naming `.tools/timewarp/ganda/audit/suppression-baseline.json`; reverted with `git checkout --`, `git status` clean. No line-cap, source-comments or region-annotations baseline was moved (n/a).
 - Q7 ran (scratch detached worktrees, `DEV=<claimed worktree>/bin/dev`, removed afterwards): base `22ed148` to an apply-only commit as pull_request: `Build path changed: .timewarp/dev.jsonc. Full build.` `decision: build`; as push: `decision: build`; migration commit to a probe changing only `.tools/timewarp/dev-cli/dev.jsonc` as pull_request, from the root and from `source/`: `Build path changed: .tools/timewarp/dev-cli/dev.jsonc. Full build.` `decision: build`. No `exist and differ` warning.
 - Q8 ran: `ttp triggers` exit 0; pull_request runs for every canonical path, as for the legacy paths; push decisions equal P8 (legacy and canonical both skip).
@@ -76,6 +77,21 @@ Smoke:
 
 Expect: no file under `.timewarp/` is tracked, the three canonical files have the same blobs as the legacy files on master, and the PR's CI builds (not skipped as docs-only).
 
+### Review disposition
+
+Round 1 (effort 1, general) found one open nit (M1), zero bugs and zero suggestions. No findings were fixed or waived. A fix pass is needed to separate the two Q5 evidence kinds. The three renames preserve bytes and modes, and both comment edits match revision 2.
+
+Fix pass 1 (implement-fix-2): M1 fixed. Q5 now has a `ran` line for the executed discovery checks and a separate `source review` line for the Q4 part. Evidence only; no product file changed and no probe was rerun. Gates on this tree: build not rerun (no build input changed since the recorded build); no test file touched; `ganda repo audit --fix` passed (46 passed, 0 failed, 1 warning), no tracked file changed.
+
+Review records are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 485cb840-7aba-4445-99aa-86d3f53d37d8, max-turns 500, Done — 2026-12-21T09:37:32Z
+- Round 1 general review by Codex, session 01a297f7-0126-7b22-b7e1-e53543f6404e, effort 1, uncapped harness. The references helper checked tracked paths.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:38:55Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 44402bf1-7e9c-4035-9c27-8bf46aa48988, max-turns 500, Done — 2026-12-21T09:39:46Z
+
+## Review
+
+- Round 1: Blocked — open M1
