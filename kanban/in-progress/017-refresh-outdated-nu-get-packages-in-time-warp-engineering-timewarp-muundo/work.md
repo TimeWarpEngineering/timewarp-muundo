@@ -33,7 +33,7 @@ Gate record (tree = bump commit plus the audit `--fix` commit):
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs`: 9/9 pass
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs`: 14/14 pass
 - `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs`: 7/7 pass
-- `ganda repo audit --fix`: 46 passed, 0 failed, 1 warning (ci-code-coverage, which predates this change). The fix bumped the Nuru, Nuru.DevCli and Terminal pins; that is committed. Rerun on the committed tree: see below.
+- `ganda repo audit --fix`: 46 passed, 0 failed, 1 warning (ci-code-coverage, which predates this change). The fix bumped the Nuru, Nuru.DevCli and Terminal pins; that is committed. Rerun on the committed tree: 46 passed, 0 failed, 1 warning, and nothing changed.
 
 The change edits no test file. The test runfiles above cover the projects whose library pins moved (conformance → Ramani.Packages, pele → Pele, dev-tools → DevTools.Diagrams).
 
@@ -46,3 +46,7 @@ The change edits no test file. The test runfiles above cover the projects whose 
 
 - Add `<Compile Remove="fixtures/**" />` to `tests/timewarp-muundo-tests/timewarp-muundo-tests.csproj`, as its sibling test projects do, so leftover fixture `obj/` output cannot break the self-conformance test.
 - File a follow-up to clear TWA0023 (448 sites, no code fix shipped). That means either a code fix in TimeWarp.SourceGenerators or a rename pass in this repo.
+
+## Spec corrections
+
+- Original: `TimeWarp.Terminal 2.0.0-beta.8 -> 2.0.0-beta.9 (dev-only: tools/dev-cli/Directory.Build.props)`. Change: TimeWarp.Terminal ends at 2.0.0-beta.10, because `ganda repo audit --fix` moved it past beta.9. TimeWarp.Nuru and TimeWarp.Nuru.DevCli move 4.0.0-beta.26 -> 4.0.0-beta.27 in the same fix. These are dev-cli-only pins, and the goal (refresh the outdated TimeWarp pins in one release) is unchanged.
