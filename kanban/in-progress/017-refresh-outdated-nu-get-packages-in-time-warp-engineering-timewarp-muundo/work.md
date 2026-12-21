@@ -50,3 +50,7 @@ The change edits no test file. The test runfiles above cover the projects whose 
 ## Spec corrections
 
 - Original: `TimeWarp.Terminal 2.0.0-beta.8 -> 2.0.0-beta.9 (dev-only: tools/dev-cli/Directory.Build.props)`. Change: TimeWarp.Terminal ends at 2.0.0-beta.10, because `ganda repo audit --fix` moved it past beta.9. TimeWarp.Nuru and TimeWarp.Nuru.DevCli move 4.0.0-beta.26 -> 4.0.0-beta.27 in the same fix. These are dev-cli-only pins, and the goal (refresh the outdated TimeWarp pins in one release) is unchanged.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session eac40388-e0e2-47cd-92e0-8312c6f458cd, max-turns 500, Done — 2026-12-21T22:52:41Z
