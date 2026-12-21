@@ -13,7 +13,7 @@
 // TimeWarp.Nuru.DevCli, the fleet rule (timewarp-nuru 595). A pull_request
 // whose every path is a declared non-build path skips self-install, clean,
 // build, and test; push, a local run, and anything the classifier cannot read
-// build. Repo additions go in .timewarp/dev.jsonc under pullRequestBuild, not
+// build. Repo additions go in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild, not
 // in this file. The dev-workflow-classifier audit check looks for the call.
 // The build step is a Release build, which packs the four libraries into
 // artifacts/packages (GeneratePackageOnBuild + PackageOutputPath in
