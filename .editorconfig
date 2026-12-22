@@ -425,3 +425,7 @@ dotnet_diagnostic.TWA002.severity = silent
 
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none
+
+[ganda.audit]
+# The SDK compiler loads the generated fixture analyzer (task 018).
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn
