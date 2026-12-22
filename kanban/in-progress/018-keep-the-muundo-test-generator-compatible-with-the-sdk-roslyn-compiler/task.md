@@ -8,10 +8,10 @@ Use the `package-pin-currency.ceiling` policy established by SourceGenerators ta
 
 ## Checklist
 
-- [ ] Add the SDK Roslyn ceiling for the compiler-hosted fixture's direct Microsoft.CodeAnalysis.CSharp pin.
-- [ ] Verify a fresh Roslyn package scan excludes the incompatible core upgrade and still lists eligible runtime workspace updates.
-- [ ] Verify the isolated fixture restore/build and Muundo Roslyn tests. Check the runtime workspace pair at the proposed versions together in a temporary validation diff for NU1605 and exact-version dependency conflicts, then discard that validation diff. Document any evidence that justifies expanding the ceiling.
-- [ ] Run the repo audit and record the results.
+- [x] Add the SDK Roslyn ceiling for the compiler-hosted fixture's direct Microsoft.CodeAnalysis.CSharp pin.
+- [x] Verify a fresh Roslyn package scan excludes the incompatible core upgrade and still lists eligible runtime workspace updates.
+- [x] Verify the isolated fixture restore/build and Muundo Roslyn tests. Check the runtime workspace pair at the proposed versions together in a temporary validation diff for NU1605 and exact-version dependency conflicts, then discard that validation diff. Document any evidence that justifies expanding the ceiling.
+- [x] Run the repo audit and record the results.
 
 ## Session
 
