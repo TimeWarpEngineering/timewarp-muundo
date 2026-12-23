@@ -12,3 +12,4 @@
 - 2026-12-23 boundary `conformance` unit: claude-opus-5-6 / a26e02bd-9f9d-45a2-bb17-7e9aa87b239d
 - 2026-12-23 boundary `roslyn` unit: claude-opus-5-6 / 6c7511f4-f001-444e-acc1-6c9dab4a5a80
 - 2026-12-23 boundary `build-release` unit: claude-opus-5-6 / 440b0c5d-10fd-4939-bfd4-87949f252c3e
+- 2026-12-23 boundary `diagrams` unit: claude-opus-5-6 / 9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600

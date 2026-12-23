@@ -24,3 +24,9 @@ been reviewed yet.
 | Root, `source/`, and `tests/` `Directory.*.props`, `msbuild/` | build-release | examined | Read all 5 files |
 | `nuget.config`, `global.json`, `.editorconfig`, `BannedSymbols.txt`, `.gitignore`, `.envrc`, `.vscode/`, `timewarp-muundo.slnx` | build-release | examined | Read all 8 files |
 | `readme.md` Install and Releasing sections | build-release | examined | Compared with the code and the workflow |
+| `source/timewarp-muundo-pele/` | diagrams | examined | Read all 5 files |
+| `source/timewarp-muundo-dev-tools/` | diagrams | examined | Read all 4 files |
+| `tests/timewarp-muundo-pele-tests/` outside `snapshots/` | diagrams | examined | Read all 4 files; tests were not run |
+| `tests/timewarp-muundo-pele-tests/snapshots/` | diagrams | sampled | Extracted ids, edge classes, and font from all 9 SVG files; positions not checked |
+| `tests/timewarp-muundo-dev-tools-tests/` | diagrams | examined | Read all 3 files; tests were not run |
+| `readme.md` Package diagram and DevTools Diagrams provider sections | diagrams | examined | Compared with the code |
