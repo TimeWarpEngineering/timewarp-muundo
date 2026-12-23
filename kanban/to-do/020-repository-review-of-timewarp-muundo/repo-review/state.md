@@ -2,16 +2,16 @@
 
 - Phase: challenge
 - Status: active
-- Next action: challenge round 1 (not started): give one verdict to each of the 49 open findings. Every one was raised by claude-opus-5-6, so use a different model where one is available. Read synthesis.md "Restated findings" first; challenge the restated claim for the five IDs listed there. The skipped-import part of RR-core-01 is only in its boundary file and still applies
+- Next action: challenge round 2 (not started): one verdict each on the revised claims for RR-core-01, RR-roslyn-01, and RR-roslyn-02. Round 1 revised them. The raiser is claude-opus-5-6 and the reviser is grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, so the challenger must be neither
 - Snapshot: 720d86197 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 0c3062e0-dbf8-4e8b-b59d-6f42177352c8
+- Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 6 | 5 |
 | Files per boundary reviewer | 40 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 1 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -24,6 +24,7 @@
 - 2026-12-23 boundary build-release done, claude-opus-5-6 / 440b0c5d-10fd-4939-bfd4-87949f252c3e -> boundaries/build-release/opus-440b0c5d-10fd-4939-bfd4-87949f252c3e.md, findings.md, coverage.md
 - 2026-12-23 boundary diagrams done, claude-opus-5-6 / 9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600 -> boundaries/diagrams/opus-9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600.md, findings.md, coverage.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 0c3062e0-dbf8-4e8b-b59d-6f42177352c8 -> synthesis.md, findings.md
+- 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md, findings.md
 
 ## Failures
 - 2026-12-23 boundary core: reached its file budget at 40 of 87 files; 47 fixture files skipped (coverage.md)

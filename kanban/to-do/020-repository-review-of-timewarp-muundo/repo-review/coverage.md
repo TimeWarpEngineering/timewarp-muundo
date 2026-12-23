@@ -30,3 +30,5 @@ been reviewed yet.
 | `tests/timewarp-muundo-pele-tests/snapshots/` | diagrams | sampled | Extracted ids, edge classes, and font from all 9 SVG files; positions not checked |
 | `tests/timewarp-muundo-dev-tools-tests/` | diagrams | examined | Read all 3 files; tests were not run |
 | `readme.md` Package diagram and DevTools Diagrams provider sections | diagrams | examined | Compared with the code |
+
+Challenge round 1 re-read the cited lines. Area statuses are unchanged.
