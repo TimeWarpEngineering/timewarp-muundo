@@ -9,3 +9,4 @@
 
 - 2026-12-23 inventory unit: claude-opus-5-6 / 54dbff6c-14f3-4254-8ccc-7679c36107e6
 - 2026-12-23 boundary `core` unit: claude-opus-5-6 / b19cac7c-1463-4456-baf6-a365a44d78dc
+- 2026-12-23 boundary `conformance` unit: claude-opus-5-6 / a26e02bd-9f9d-45a2-bb17-7e9aa87b239d

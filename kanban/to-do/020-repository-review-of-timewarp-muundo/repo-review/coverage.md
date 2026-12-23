@@ -10,3 +10,7 @@ been reviewed yet.
 | `tests/timewarp-muundo-tests/fixtures/` | core | sampled | Read 12 of 59 files; the other 47 skipped, reason `budget` |
 | `readme.md` Solution reader section | core | examined | Compared with the code and tests |
 | `glossary.md` | core | examined | Compared with the code |
+| `source/timewarp-muundo-conformance/` | conformance | examined | Read all 9 files |
+| `tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs`, `timewarp-muundo-conformance-tests.csproj` | conformance | examined | Read both files; tests were not run |
+| `tests/timewarp-muundo-conformance-tests/fixtures/` | conformance | sampled | Read 29 of 54 files; the other 25 skipped, reason `budget` |
+| `readme.md` Conformance section | conformance | examined | Compared with the code and with Ramani's check |
