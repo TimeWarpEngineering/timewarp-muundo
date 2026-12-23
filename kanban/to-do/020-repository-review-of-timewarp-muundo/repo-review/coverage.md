@@ -18,3 +18,9 @@ been reviewed yet.
 | `tests/timewarp-muundo-roslyn-tests/` outside `fixtures/` | roslyn | examined | Read all 7 files; tests were not run |
 | `tests/timewarp-muundo-roslyn-tests/fixtures/` | roslyn | examined | Read all 35 files, 14 over the file budget |
 | `readme.md` Namespaces section | roslyn | examined | Compared with the code |
+| `tools/dev-cli/` | build-release | examined | Read all 10 files; nothing was run |
+| `.github/workflows/workflow.yml` | build-release | examined | Read in full, with the logs of one push run and one release run |
+| `.tools/` | build-release | examined | Read all 3 files |
+| Root, `source/`, and `tests/` `Directory.*.props`, `msbuild/` | build-release | examined | Read all 5 files |
+| `nuget.config`, `global.json`, `.editorconfig`, `BannedSymbols.txt`, `.gitignore`, `.envrc`, `.vscode/`, `timewarp-muundo.slnx` | build-release | examined | Read all 8 files |
+| `readme.md` Install and Releasing sections | build-release | examined | Compared with the code and the workflow |
