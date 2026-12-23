@@ -1,8 +1,8 @@
 # Repository review state
 
 - Phase: challenge
-- Status: active
-- Next action: challenge round 2 (not started): one verdict each on the revised claims for RR-core-01, RR-roslyn-01, and RR-roslyn-02. Round 1 revised them. The raiser is claude-opus-5-6 and the reviser is grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, so the challenger must be neither
+- Status: parked
+- Next action: challenge round 2 of the revised claims for RR-core-01, RR-roslyn-01, and RR-roslyn-02. This session is grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, the reviser, so independence is unavailable here and no verdict was written. Unblocks when a person sets Status back to active and runs `ganda repo review --resume 020 --challenger-profile <profile>` whose model is neither claude-opus-5-6 nor grok-4.7 (not reviewer-claude, not reviewer-grok; reviewer-cursor is grok-4.6 and is not that challenger).
 - Snapshot: 720d86197 (see scope.md, Local change identity)
 - Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
 
