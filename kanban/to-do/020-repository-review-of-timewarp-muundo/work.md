@@ -4,6 +4,7 @@
 
 - Repository review state: `repo-review/state.md`. Inventory and observed architecture: `repo-review/inventory.md`, `repo-review/architecture.md`.
 - Repository review findings: `repo-review/findings.md`. Coverage: `repo-review/coverage.md`.
+- Repository review synthesis: `repo-review/synthesis.md`.
 
 ## Session
 
@@ -13,3 +14,4 @@
 - 2026-12-23 boundary `roslyn` unit: claude-opus-5-6 / 6c7511f4-f001-444e-acc1-6c9dab4a5a80
 - 2026-12-23 boundary `build-release` unit: claude-opus-5-6 / 440b0c5d-10fd-4939-bfd4-87949f252c3e
 - 2026-12-23 boundary `diagrams` unit: claude-opus-5-6 / 9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600
+- 2026-12-23 synthesis unit: claude-opus-5-6 / 0c3062e0-dbf8-4e8b-b59d-6f42177352c8
