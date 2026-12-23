@@ -14,3 +14,7 @@ been reviewed yet.
 | `tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs`, `timewarp-muundo-conformance-tests.csproj` | conformance | examined | Read both files; tests were not run |
 | `tests/timewarp-muundo-conformance-tests/fixtures/` | conformance | sampled | Read 29 of 54 files; the other 25 skipped, reason `budget` |
 | `readme.md` Conformance section | conformance | examined | Compared with the code and with Ramani's check |
+| `source/timewarp-muundo-roslyn/` | roslyn | examined | Read all 12 files |
+| `tests/timewarp-muundo-roslyn-tests/` outside `fixtures/` | roslyn | examined | Read all 7 files; tests were not run |
+| `tests/timewarp-muundo-roslyn-tests/fixtures/` | roslyn | examined | Read all 35 files, 14 over the file budget |
+| `readme.md` Namespaces section | roslyn | examined | Compared with the code |
