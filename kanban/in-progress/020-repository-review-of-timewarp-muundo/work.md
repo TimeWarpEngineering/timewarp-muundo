@@ -28,32 +28,32 @@
 
 | Q1 | Should the core reader resolve literal MSBuild properties, so that reading a single `.csproj` also follows references that start with `$(SourceDirectory)`? | No. Report the reference and fail the check | T5, T14 |
 
-Answer:
+Answer: No. The core reader does not resolve MSBuild properties. It reports the reference and fails the check. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q2 | Do you still want an option to choose the build configuration for the check, once the project-level check exists? | No. Wait until a model with a namespace rule needs it | T25 |
 
-Answer:
+Answer: No option for the build configuration. It comes when a model with a namespace rule needs it. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q3 | Should the 993 TWA0053 and TWA0023 warnings be fixed in the code, or should the two rules be turned off with a reason? | Leave them as warnings | T20 |
 
-Answer:
+Answer: The TWA0053 and TWA0023 warnings stay warnings for now. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q4 | Should this repository reference Roslynator as ten sibling checkouts do, or should its unused settings be deleted? | Leave the settings as they are | T21 |
 
-Answer:
+Answer: The unused Roslynator settings are deleted, as in timewarp-contracts. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q5 | Should calls to extension methods and members reached through `using static` count as namespace uses? | Not yet. Write the limit down | T15 |
 
-Answer:
+Answer: Not yet. The limit is written down. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ## Blocked
 
-waiting on Steven: 25 recommendations to decide
+waiting on Steven: decisions recorded, ready to close
