@@ -7,8 +7,8 @@
 - Challenge replies this run: 2
 - Challenge calls this run: 2 of 192
 - Verified RR-core-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-core-01.md
-- Decisions: unknown
-- Verification: awaiting RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-conformance-02, RR-conformance-03, RR-conformance-04, RR-conformance-05, RR-conformance-06, RR-conformance-07, RR-conformance-08, RR-conformance-09, RR-conformance-10, RR-roslyn-01, RR-roslyn-02, RR-roslyn-03, RR-roslyn-04, RR-roslyn-05, RR-roslyn-06, RR-roslyn-07, RR-roslyn-08, RR-roslyn-09, RR-roslyn-10, RR-roslyn-11, RR-build-release-01, RR-build-release-02, RR-build-release-03, RR-build-release-04, RR-build-release-05, RR-build-release-06, RR-build-release-07, RR-build-release-08, RR-build-release-09, RR-build-release-10, RR-build-release-11, RR-build-release-12, RR-build-release-13, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05
+- Decisions: 4 open questions for the owner in disposition.md, none blocks a verdict: resolve MSBuild properties in core (RR-core-01, RR-roslyn-03; default no), build configuration option (RR-conformance-05; default defer), TWA warnings and Roslynator (RR-build-release-08, RR-build-release-09; default leave both, make RS0030 and compiler warnings errors), extension methods and using static as uses (RR-roslyn-05; default document the limit)
+- Verification: complete
 - Coverage: complete
 - Delivery: incomplete
 - Correction not confirmed: 0
@@ -65,18 +65,18 @@
 - Verified RR-core-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-02
 - Revised RR-core-01: grok-4.7
 - Verified RR-core-01 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-01
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
+- Next action: write recommendations.md and proposed-architecture.md from disposition.md (Accept and Revise rows, its order list, its owner questions) and fill the Task column in findings.md
 - Snapshot: 720d86197 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
+- Updated: 2026-12-26 by claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 6 | 5 |
 | Files per boundary reviewer | 40 | - |
-| Challenge rounds | 2 | 1 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -90,6 +90,8 @@
 - 2026-12-23 boundary diagrams done, claude-opus-5-6 / 9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600 -> boundaries/diagrams/opus-9ebe1e94-4dc5-4e33-ac1f-ec71d45d3600.md, findings.md, coverage.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 0c3062e0-dbf8-4e8b-b59d-6f42177352c8 -> synthesis.md, findings.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md, findings.md
+- 2026-12-26 challenge round 2 done, gpt-6.3-astra / session id not recorded -> challenge/round-2/rr-core-01.md, challenge/round-2/rr-roslyn-01.md, challenge/round-2/rr-roslyn-02.md
+- 2026-12-26 disposition done, claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f -> disposition.md, findings.md
 
 ## Failures
 - 2026-12-23 boundary core: reached its file budget at 40 of 87 files; 47 fixture files skipped (coverage.md)
