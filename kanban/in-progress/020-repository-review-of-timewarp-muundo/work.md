@@ -56,4 +56,4 @@ Answer: Not yet. The limit is written down. (suggested answer, taken on Steven's
 
 ## Blocked
 
-waiting on Steven: 25 recommendations to decide
+waiting on Steven: decisions recorded, ready to close
