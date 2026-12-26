@@ -7,10 +7,10 @@
 - Challenge replies this run: 2
 - Challenge calls this run: 2 of 192
 - Verified RR-core-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-core-01.md
-- Decisions: 4 open questions for the owner in disposition.md, none blocks a verdict: resolve MSBuild properties in core (RR-core-01, RR-roslyn-03; default no), build configuration option (RR-conformance-05; default defer), TWA warnings and Roslynator (RR-build-release-08, RR-build-release-09; default leave both, make RS0030 and compiler warnings errors), extension methods and using static as uses (RR-roslyn-05; default document the limit)
+- Decisions: 5 open questions for the owner in recommendations.md, none blocks the review: Q1 resolve MSBuild properties in core (T5, T14 go ahead on the default no), Q2 build configuration option (T25 waits), Q3 TWA0053 and TWA0023 warnings (T20 goes ahead, the two rules stay), Q4 Roslynator (T21 waits), Q5 extension methods and using static as uses (T15 goes ahead on documenting the limit)
 - Verification: complete
 - Coverage: complete
-- Delivery: incomplete
+- Delivery: full
 - Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-diagrams-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-05
@@ -65,11 +65,11 @@
 - Verified RR-core-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-02
 - Revised RR-core-01: grok-4.7
 - Verified RR-core-01 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-01
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: write recommendations.md and proposed-architecture.md from disposition.md (Accept and Revise rows, its order list, its owner questions) and fill the Task column in findings.md
+- Next action: none; the review is complete. The owner can answer Q1 to Q5 in recommendations.md and pick tasks to file
 - Snapshot: 720d86197 (see scope.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f
+- Updated: 2026-12-26 by claude-opus-5-6 / 0bf2e399-42bc-477e-a0bb-a6c92d2aa7fe
 
 ## Budgets
 | Budget | Limit | Used |
@@ -92,6 +92,7 @@
 - 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md, findings.md
 - 2026-12-26 challenge round 2 done, gpt-6.3-astra / session id not recorded -> challenge/round-2/rr-core-01.md, challenge/round-2/rr-roslyn-01.md, challenge/round-2/rr-roslyn-02.md
 - 2026-12-26 disposition done, claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f -> disposition.md, findings.md
+- 2026-12-26 recommendations done, claude-opus-5-6 / 0bf2e399-42bc-477e-a0bb-a6c92d2aa7fe -> recommendations.md, proposed-architecture.md, findings.md
 
 ## Failures
 - 2026-12-23 boundary core: reached its file budget at 40 of 87 files; 47 fixture files skipped (coverage.md)

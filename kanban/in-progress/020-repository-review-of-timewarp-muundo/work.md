@@ -6,6 +6,7 @@
 - Repository review findings: `repo-review/findings.md`. Coverage: `repo-review/coverage.md`.
 - Repository review synthesis: `repo-review/synthesis.md`.
 - Repository review disposition: `repo-review/disposition.md`.
+- Repository review recommendations: `repo-review/recommendations.md`. Proposed architecture: `repo-review/proposed-architecture.md`.
 
 ## Session
 
@@ -19,6 +20,7 @@
 - 2026-12-23 challenge round 1: grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df — `repo-review/challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md`
 - 2026-12-23 challenge round 2 parked: grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df — same agent revised RR-core-01, RR-roslyn-01, and RR-roslyn-02; needs another model (`repo-review/state.md`)
 - 2026-12-26 disposition unit: claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f
+- 2026-12-26 recommendations unit: claude-opus-5-6 / 0bf2e399-42bc-477e-a0bb-a6c92d2aa7fe
 
 ## Review running
 
