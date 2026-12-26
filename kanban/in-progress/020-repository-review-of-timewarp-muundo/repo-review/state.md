@@ -1,10 +1,13 @@
 # Repository review state
 
+- Challenge replies this run: 1
+- Challenge calls this run: 2 of 192
+- Verified RR-core-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-core-01.md
 - Decisions: unknown
-- Verification: awaiting RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-conformance-02, RR-conformance-03, RR-conformance-04, RR-conformance-05, RR-conformance-06, RR-conformance-07, RR-conformance-08, RR-conformance-09, RR-conformance-10, RR-roslyn-01, RR-roslyn-02, RR-roslyn-03, RR-roslyn-04, RR-roslyn-05, RR-roslyn-06, RR-roslyn-07, RR-roslyn-08, RR-roslyn-09, RR-roslyn-10, RR-roslyn-11, RR-build-release-01, RR-build-release-02, RR-build-release-03, RR-build-release-04, RR-build-release-05, RR-build-release-06, RR-build-release-07, RR-build-release-08, RR-build-release-09, RR-build-release-10, RR-build-release-11, RR-build-release-12, RR-build-release-13, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05 (not double-checked: 0, correction not confirmed: 3)
+- Verification: awaiting RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-conformance-02, RR-conformance-03, RR-conformance-04, RR-conformance-05, RR-conformance-06, RR-conformance-07, RR-conformance-08, RR-conformance-09, RR-conformance-10, RR-roslyn-01, RR-roslyn-02, RR-roslyn-03, RR-roslyn-04, RR-roslyn-05, RR-roslyn-06, RR-roslyn-07, RR-roslyn-08, RR-roslyn-09, RR-roslyn-10, RR-roslyn-11, RR-build-release-01, RR-build-release-02, RR-build-release-03, RR-build-release-04, RR-build-release-05, RR-build-release-06, RR-build-release-07, RR-build-release-08, RR-build-release-09, RR-build-release-10, RR-build-release-11, RR-build-release-12, RR-build-release-13, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05 (not double-checked: 0, correction not confirmed: 2)
 - Coverage: complete
 - Delivery: incomplete
-- Correction not confirmed: 3 RR-core-01, RR-roslyn-01, RR-roslyn-02
+- Correction not confirmed: 2 RR-roslyn-01, RR-roslyn-02
 - Not double-checked: 0
 - Verified RR-diagrams-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-05
 - Verified RR-diagrams-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-04
