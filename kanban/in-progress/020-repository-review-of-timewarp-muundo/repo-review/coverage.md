@@ -32,3 +32,5 @@ been reviewed yet.
 | `readme.md` Package diagram and DevTools Diagrams provider sections | diagrams | examined | Compared with the code |
 
 Challenge round 1 re-read the cited lines. Area statuses are unchanged.
+
+- Coverage: complete
