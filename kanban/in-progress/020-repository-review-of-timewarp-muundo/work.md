@@ -22,6 +22,38 @@
 - 2026-12-26 disposition unit: claude-opus-5-6 / 6b65dd40-1be2-49ff-a354-4d3a571f889f
 - 2026-12-26 recommendations unit: claude-opus-5-6 / 0bf2e399-42bc-477e-a0bb-a6c92d2aa7fe
 
-## Review running
+## Owner questions
 
-twe-002
+### Owner question
+
+| Q1 | Should the core reader resolve literal MSBuild properties, so that reading a single `.csproj` also follows references that start with `$(SourceDirectory)`? | No. Report the reference and fail the check | T5, T14 |
+
+Answer:
+
+### Owner question
+
+| Q2 | Do you still want an option to choose the build configuration for the check, once the project-level check exists? | No. Wait until a model with a namespace rule needs it | T25 |
+
+Answer:
+
+### Owner question
+
+| Q3 | Should the 993 TWA0053 and TWA0023 warnings be fixed in the code, or should the two rules be turned off with a reason? | Leave them as warnings | T20 |
+
+Answer:
+
+### Owner question
+
+| Q4 | Should this repository reference Roslynator as ten sibling checkouts do, or should its unused settings be deleted? | Leave the settings as they are | T21 |
+
+Answer:
+
+### Owner question
+
+| Q5 | Should calls to extension methods and members reached through `using static` count as namespace uses? | Not yet. Write the limit down | T15 |
+
+Answer:
+
+## Blocked
+
+waiting on Steven: 25 recommendations to decide
