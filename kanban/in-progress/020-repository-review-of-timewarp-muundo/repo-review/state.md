@@ -1,5 +1,7 @@
 # Repository review state
 
+- Verification gaps: none
+- Resume gaps: none
 - Verified RR-roslyn-02 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-roslyn-02.md
 - Verified RR-roslyn-01 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-roslyn-01.md
 - Challenge replies this run: 2
@@ -63,9 +65,9 @@
 - Verified RR-core-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-02
 - Revised RR-core-01: grok-4.7
 - Verified RR-core-01 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-core-01
-- Phase: challenge
+- Phase: disposition
 - Status: active
-- Next action: challenge round 2 of the revised claims for RR-core-01, RR-roslyn-01, and RR-roslyn-02. This session is grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, the reviser, so independence is unavailable here and no verdict was written. Unblocks when a person sets Status back to active and runs `ganda repo review --resume 020 --challenger-profile <profile>` whose model is neither claude-opus-5-6 nor grok-4.7 (not reviewer-claude, not reviewer-grok; reviewer-cursor is grok-4.6 and is not that challenger).
+- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
 - Snapshot: 720d86197 (see scope.md, Local change identity)
 - Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
 
