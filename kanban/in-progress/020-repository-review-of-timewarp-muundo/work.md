@@ -17,3 +17,7 @@
 - 2026-12-23 synthesis unit: claude-opus-5-6 / 0c3062e0-dbf8-4e8b-b59d-6f42177352c8
 - 2026-12-23 challenge round 1: grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df — `repo-review/challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md`
 - 2026-12-23 challenge round 2 parked: grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df — same agent revised RR-core-01, RR-roslyn-01, and RR-roslyn-02; needs another model (`repo-review/state.md`)
+
+## Review running
+
+twe-002
