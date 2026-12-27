@@ -4,7 +4,8 @@
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
 // Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
-// a project that failed to load or compile, an unresolved project include, and a project reference
+// a project that failed to load or compile, an unresolved assembly name or project include,
+// and a project reference
 // whose target is missing, unreadable, or outside the project set always fail the check. Otherwise an edge
 // the check could not judge might look allowed.
 // An unresolved package include stays on the result and out of the failure message: the include
@@ -18,88 +19,41 @@ namespace TimeWarp.Muundo.Conformance;
 /// </summary>
 public sealed class ConformanceCheckResult
 {
-  /// <summary>
-  /// Creates a result with no unlisted projects and builds <see cref="FailureMessage"/> from the errors.
-  /// </summary>
-  /// <param name="violations">Refused edges, in the order the solution's edges were read.</param>
-  /// <param name="unclaimedNames">Observed names no package claims, in first-seen order.</param>
-  /// <param name="missingProjects">Projects the input names that are not on disk.</param>
-  /// <param name="projectFailures">Projects that failed to load or compiled with errors.</param>
-  /// <param name="unresolvedReferences">Assembly names and reference includes with unresolved properties.</param>
-  /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
-  public ConformanceCheckResult
-  (
-    IReadOnlyList<ConformanceViolation> violations,
-    IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
-    IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures,
-    IReadOnlyList<UnresolvedReference> unresolvedReferences
-  )
-    : this(violations, unclaimedNames, missingProjects, projectFailures, unresolvedReferences, [])
-  {
-  }
-
-  /// <summary>
-  /// Creates a result and builds <see cref="FailureMessage"/> from the errors.
-  /// </summary>
-  /// <param name="violations">Refused edges, in the order the solution's edges were read.</param>
-  /// <param name="unclaimedNames">Observed names no package claims, in first-seen order.</param>
-  /// <param name="missingProjects">Projects the solution names that are not on disk.</param>
-  /// <param name="projectFailures">Projects that failed to load or compiled with errors.</param>
-  /// <param name="unresolvedReferences">Assembly names and reference includes with unresolved properties.</param>
-  /// <param name="unlistedProjects">Project files under the solution's directory that the solution does not list.</param>
-  /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
-  public ConformanceCheckResult
-  (
-    IReadOnlyList<ConformanceViolation> violations,
-    IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
-    IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures,
-    IReadOnlyList<UnresolvedReference> unresolvedReferences,
-    IReadOnlyList<UnlistedProjectFinding> unlistedProjects
-  )
-    : this(violations, unclaimedNames, missingProjects, projectFailures, unresolvedReferences, unlistedProjects, [])
-  {
-  }
-
   internal ConformanceCheckResult
   (
+    SolutionReadResult solutionReadResult,
+    NamespaceReadResult namespaceReadResult,
     IReadOnlyList<ConformanceViolation> violations,
     IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
-    IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures,
-    IReadOnlyList<UnresolvedReference> unresolvedReferences,
     IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
-    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
+    IReadOnlyList<UnknownPackageKind> unknownKindErrors
   )
   {
-    ArgumentNullException.ThrowIfNull(violations);
-    ArgumentNullException.ThrowIfNull(unclaimedNames);
-    ArgumentNullException.ThrowIfNull(missingProjects);
-    ArgumentNullException.ThrowIfNull(projectFailures);
-    ArgumentNullException.ThrowIfNull(unresolvedReferences);
-    ArgumentNullException.ThrowIfNull(unlistedProjects);
+    SolutionReadResult = solutionReadResult;
+    NamespaceReadResult = namespaceReadResult;
     Violations = violations;
     UnclaimedNames = unclaimedNames;
-    MissingProjects = missingProjects;
-    ProjectFailures = projectFailures;
-    UnresolvedReferences = unresolvedReferences;
     UnlistedProjects = unlistedProjects;
-    UnresolvedProjectEdges = unresolvedProjectEdges;
-    FailureMessage = BuildFailureMessage
-    (
-      violations,
-      unclaimedNames,
-      missingProjects,
-      projectFailures,
-      unresolvedReferences,
-      unlistedProjects,
-      unresolvedProjectEdges
-    );
+    UnknownKindErrors = unknownKindErrors;
+    ProjectFailures = solutionReadResult.ProjectFailures.Concat(namespaceReadResult.ProjectFailures)
+      .DistinctBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
+      .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
+      .ThenBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
+      .ToArray();
+    Errors = BuildErrors();
+    FailureMessage = string.Join('\n', Errors);
   }
 
+  public SolutionReadResult SolutionReadResult { get; }
+
+  public NamespaceReadResult NamespaceReadResult { get; }
+
+  public IReadOnlyList<UnknownPackageKind> UnknownPackageKinds => SolutionReadResult.UnknownPackageKinds;
+
+  public IReadOnlyList<UnknownPackageKind> UnknownKindErrors { get; }
+
   /// <summary>Project references whose target is missing, unreadable, or outside the project set.</summary>
-  public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; }
+  public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges => SolutionReadResult.UnresolvedProjectEdges;
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
   public IReadOnlyList<ConformanceViolation> Violations { get; }
@@ -108,7 +62,7 @@ public sealed class ConformanceCheckResult
   public IReadOnlyList<UnclaimedNameFinding> UnclaimedNames { get; }
 
   /// <summary>Projects the input names that are not on disk.</summary>
-  public IReadOnlyList<MissingProject> MissingProjects { get; }
+  public IReadOnlyList<MissingProject> MissingProjects => SolutionReadResult.MissingProjects;
 
   /// <summary>Projects that failed to load or compiled with errors.</summary>
   public IReadOnlyList<ProjectReadFailure> ProjectFailures { get; }
@@ -117,13 +71,15 @@ public sealed class ConformanceCheckResult
   /// Assembly names and reference includes with unresolved properties.
   /// An unresolved assembly name or project include fails the check. A package include is reported here and does not.
   /// </summary>
-  public IReadOnlyList<UnresolvedReference> UnresolvedReferences { get; }
+  public IReadOnlyList<UnresolvedReference> UnresolvedReferences => SolutionReadResult.UnresolvedReferences;
 
   /// <summary>
   /// Project files under the solution's directory that the solution does not list, in path order.
   /// Each says whether it is an error. Empty when the input was a project or a directory with no solution.
   /// </summary>
   public IReadOnlyList<UnlistedProjectFinding> UnlistedProjects { get; }
+
+  public IReadOnlyList<string> Errors { get; }
 
   /// <summary>
   /// The errors, one per line. A violation is <c>{from} -&gt; {to} refused by {rule} at {file}:{line}</c>.
@@ -136,7 +92,7 @@ public sealed class ConformanceCheckResult
   /// Missing projects, load or compilation failures, unresolved assembly names, and unresolved project includes always count.
   /// So does a project reference whose target is missing, unreadable, or outside the project set.
   /// </summary>
-  public bool HasErrors => FailureMessage.Length > 0;
+  public bool HasErrors => Errors.Count > 0;
 
   /// <summary>
   /// Throws when <see cref="HasErrors"/> is <see langword="true"/>.
@@ -150,75 +106,71 @@ public sealed class ConformanceCheckResult
     }
   }
 
-  private static string BuildFailureMessage
-  (
-    IReadOnlyList<ConformanceViolation> violations,
-    IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
-    IReadOnlyList<MissingProject> missingProjects,
-    IReadOnlyList<ProjectReadFailure> projectFailures,
-    IReadOnlyList<UnresolvedReference> unresolvedReferences,
-    IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
-    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
-  )
+  private IReadOnlyList<string> BuildErrors()
   {
     List<string> lines = [];
-    foreach (ConformanceViolation violation in violations)
+    foreach (ConformanceViolation conformanceViolation in Violations)
     {
-      lines.Add(violation.Message);
+      lines.Add(conformanceViolation.Message);
     }
 
-    foreach (UnclaimedNameFinding finding in unclaimedNames)
+    foreach (UnclaimedNameFinding unclaimedNameFinding in UnclaimedNames)
     {
-      if (finding.IsError)
+      if (unclaimedNameFinding.IsError)
       {
-        lines.Add(finding.Message);
+        lines.Add(unclaimedNameFinding.Message);
       }
     }
 
-    foreach (UnlistedProjectFinding unlisted in unlistedProjects)
+    foreach (UnlistedProjectFinding unlistedProjectFinding in UnlistedProjects)
     {
-      if (unlisted.IsError)
+      if (unlistedProjectFinding.IsError)
       {
-        lines.Add(unlisted.Message);
+        lines.Add(unlistedProjectFinding.Message);
       }
     }
 
-    foreach (MissingProject missing in missingProjects)
+    foreach (MissingProject missingProject in MissingProjects)
     {
-      lines.Add($"Missing project '{missing.Path}' at {missing.File}:{missing.Line}");
+      lines.Add($"Missing project '{missingProject.Path}' at {missingProject.File}:{missingProject.Line}");
     }
 
-    foreach (ProjectReadFailure failure in projectFailures)
+    foreach (ProjectReadFailure projectReadFailure in ProjectFailures)
     {
-      if (failure.Diagnostics.Count == 0)
+      if (projectReadFailure.Diagnostics.Count == 0)
       {
-        lines.Add($"Project '{failure.Project}' at {failure.Path} failed.");
+        lines.Add($"Project '{projectReadFailure.Project}' at {projectReadFailure.Path} failed.");
         continue;
       }
 
-      foreach (string diagnostic in failure.Diagnostics)
+      foreach (string diagnostic in projectReadFailure.Diagnostics)
       {
-        lines.Add($"Project '{failure.Project}' at {failure.Path} failed: {diagnostic}");
+        lines.Add($"Project '{projectReadFailure.Project}' at {projectReadFailure.Path} failed: {diagnostic}");
       }
     }
 
-    foreach (UnresolvedReference reference in unresolvedReferences)
+    foreach (UnresolvedReference unresolvedReference in UnresolvedReferences)
     {
-      if (reference.Kind == UnresolvedReferenceKind.AssemblyName)
+      if (unresolvedReference.Kind == UnresolvedReferenceKind.AssemblyName)
       {
-        lines.Add($"Unresolved assembly name '{reference.Include}' at {reference.File}:{reference.Line}");
+        lines.Add($"Unresolved assembly name '{unresolvedReference.Include}' at {unresolvedReference.File}:{unresolvedReference.Line}");
         continue;
       }
 
-      if (reference.Kind != UnresolvedReferenceKind.Project) continue;
-      lines.Add($"Unresolved project reference '{reference.Include}' at {reference.File}:{reference.Line}");
+      if (unresolvedReference.Kind != UnresolvedReferenceKind.Project) continue;
+      lines.Add($"Unresolved project reference '{unresolvedReference.Include}' at {unresolvedReference.File}:{unresolvedReference.Line}");
     }
 
-    foreach (ObservedEdge edge in unresolvedProjectEdges)
+    foreach (ObservedEdge observedEdge in UnresolvedProjectEdges)
     {
-      lines.Add($"Project reference {edge.From} -> {edge.To} at {edge.Evidence.File}:{edge.Evidence.Line} cannot be judged because the target is missing, unreadable, or outside the project set.");
+      lines.Add($"Project reference {observedEdge.From} -> {observedEdge.To} at {observedEdge.Evidence.File}:{observedEdge.Evidence.Line} cannot be judged because the target is missing, unreadable, or outside the project set.");
     }
 
-    return string.Join('\n', lines);
+    foreach (UnknownPackageKind unknownPackageKind in UnknownKindErrors)
+    {
+      lines.Add($"Package reference {unknownPackageKind.Project} -> {unknownPackageKind.PackageId} requires a known package kind. {unknownPackageKind.Reason}");
+    }
+
+    return lines.AsReadOnly();
   }
 }

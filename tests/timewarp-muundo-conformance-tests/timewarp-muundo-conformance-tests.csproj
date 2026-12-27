@@ -12,6 +12,7 @@
     <PackageReference Include="TimeWarp.Ramani.Packages" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-muundo-pele/timewarp-muundo-pele.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-muundo-conformance/timewarp-muundo-conformance.csproj" />
   </ItemGroup>
 </Project>
