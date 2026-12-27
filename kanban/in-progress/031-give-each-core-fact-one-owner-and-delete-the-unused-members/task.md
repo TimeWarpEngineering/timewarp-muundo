@@ -11,10 +11,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-05:** Delete unused `Resolve` and the four-argument result constructor.
-- [ ] **RR-core-06:** `ProjectSet` does not own its invariants, so they are repeated.
-- [ ] **RR-core-07:** `UnknownPackageKind.Reason` should be a closed enum.
-- [ ] **RR-core-08:** `MissingProject.SolutionFile` often holds a non-solution file.
+- [x] **RR-core-05:** Delete unused `Resolve` and the four-argument result constructor.
+- [x] **RR-core-06:** `ProjectSet` does not own its invariants, so they are repeated.
+- [x] **RR-core-07:** `UnknownPackageKind.Reason` should be a closed enum.
+- [x] **RR-core-08:** `MissingProject.SolutionFile` often holds a non-solution file.
 
 ## What to do
 
