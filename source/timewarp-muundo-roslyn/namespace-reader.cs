@@ -16,8 +16,7 @@
 // The block is off the caller thread via Task.Run so a caller with a synchronization context does
 // not deadlock. The workspace's build host is reached through reflection-based JSON, so the calling
 // process has to allow that and dynamic code. A file-based app turns both off unless its properties
-// say otherwise. A project document under that project's obj directory is generated: the SDK writes
-// AssemblyInfo and AssemblyAttributes there and lists them as documents.
+// say otherwise.
 #endregion
 
 namespace TimeWarp.Muundo.Roslyn;
@@ -32,7 +31,7 @@ public static class NamespaceReader
   /// The input names the same projects <see cref="SolutionReader.Read(string)"/> reads.
   /// </summary>
   /// <param name="path">The solution, the project, or a directory.</param>
-  /// <param name="options">Which uses to keep. <see langword="null"/> keeps solution namespaces and includes generated and source-package types.</param>
+  /// <param name="options">Which uses to keep. <see langword="null"/> keeps uses of types with source locations.</param>
   /// <returns>The namespace graph and any project that failed to load or compiled with errors.</returns>
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
@@ -48,7 +47,7 @@ public static class NamespaceReader
   /// Reads the projects in <paramref name="projects"/>, as returned by <see cref="SolutionReader.ListProjects"/>.
   /// </summary>
   /// <param name="projects">The project set to read.</param>
-  /// <param name="options">Which uses to keep. <see langword="null"/> keeps solution namespaces and includes generated and source-package types.</param>
+  /// <param name="options">Which uses to keep. <see langword="null"/> keeps uses of types with source locations.</param>
   /// <returns>The namespace graph and any project that failed to load or compiled with errors.</returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="projects"/> is null.</exception>
   public static NamespaceReadResult Read(ProjectSet projects, NamespaceReadOptions? options = null)
@@ -104,7 +103,7 @@ public static class NamespaceReader
       await WalkProjectAsync(project, solutionDirectory, options, builder, failures).ConfigureAwait(false);
     }
 
-    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray(loadMessages))
+    return new NamespaceReadResult(builder.ToGraph(), failures.ToArray(loadMessages))
     {
       LoadMessages = loadMessages.ToArray(),
       ProjectsOutsideSet = outside.ToArray()
@@ -147,9 +146,7 @@ public static class NamespaceReader
     IReadOnlyList<string> folders = SourcePackageFiles.FoldersFor(projectDirectory);
     foreach (SyntaxTree tree in compilation.SyntaxTrees)
     {
-      if (options.ExcludeGeneratedCode && IsGenerated(project, tree)) continue;
       bool packageFile = SourcePackageFiles.TryGetId(tree.FilePath, folders, out string packageId);
-      if (options.ExcludeSourcePackageTypes && packageFile) continue;
 
       SemanticModel? model = compilation.GetSemanticModel(tree);
       NamespaceUseWalker walker = new
@@ -159,43 +156,11 @@ public static class NamespaceReader
         solutionDirectory,
         folders,
         packageFile ? packageId : null,
-        options.ExcludeSourcePackageTypes,
+        options.SolutionNamespacesOnly,
         builder
       );
       walker.Visit(tree.GetRoot());
     }
-  }
-
-  private static bool IsGenerated(Project project, SyntaxTree tree)
-  {
-    if (string.IsNullOrEmpty(tree.FilePath)
-      || SourcePackageFiles.IsGeneratorOutput(tree.FilePath)
-      || IsUnderProjectIntermediate(project, tree.FilePath))
-    {
-      return true;
-    }
-
-    foreach (Document document in project.Documents)
-    {
-      if (string.Equals(document.FilePath, tree.FilePath, StringComparison.OrdinalIgnoreCase))
-      {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private static bool IsUnderProjectIntermediate(Project project, string filePath)
-  {
-    if (string.IsNullOrEmpty(project.FilePath)) return false;
-    string? projectDirectory = Path.GetDirectoryName(project.FilePath);
-    if (string.IsNullOrEmpty(projectDirectory)) return false;
-    string intermediate = Path.GetFullPath(Path.Combine(projectDirectory, "obj"));
-    string full = Path.GetFullPath(filePath);
-    char separator = Path.DirectorySeparatorChar;
-    string prefix = intermediate.TrimEnd(separator, Path.AltDirectorySeparatorChar) + separator;
-    return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
   }
 
   private static HashSet<ProjectId> AddWorkspaceFailures

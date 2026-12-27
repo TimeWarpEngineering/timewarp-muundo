@@ -5,7 +5,7 @@
 // One edge per namespace pair and source package id. Keep the earliest use by file path, line,
 // span, then symbol name. AdditionalCount is the rest. A namespace node lists every project that
 // declared it. Parent nodes exist so dotted names nest, and they carry projects only when a project
-// declared that exact namespace. SolutionNamespacesOnly drops edges whose target was not declared.
+// declared that exact namespace.
 #endregion
 
 namespace TimeWarp.Muundo.Roslyn;
@@ -23,7 +23,6 @@ internal sealed class NamespaceGraphBuilder
     string ToSymbol
   );
 
-  private readonly HashSet<string> Declared = new(StringComparer.Ordinal);
   private readonly Dictionary<string, HashSet<string>> Projects = new(StringComparer.Ordinal);
   private readonly Dictionary<string, string> PackageIds = new(StringComparer.Ordinal);
   private readonly Dictionary<EdgeKey, List<Site>> Uses = new();
@@ -32,7 +31,6 @@ internal sealed class NamespaceGraphBuilder
   internal void Declare(string namespaceName, string project, string? packageId)
   {
     if (namespaceName.Length == 0 || project.Length == 0) return;
-    Declared.Add(namespaceName);
     if (!Projects.TryGetValue(namespaceName, out HashSet<string>? projects))
     {
       projects = new HashSet<string>(StringComparer.Ordinal);
@@ -72,20 +70,19 @@ internal sealed class NamespaceGraphBuilder
     sites.Add(new Site(file, line, spanStart, fromSymbol, toSymbol));
   }
 
-  internal ObservedGraph ToGraph(bool solutionNamespacesOnly)
+  internal ObservedGraph ToGraph()
   {
     List<ObservedNode> nodes = [];
     List<ObservedEdge> edges = [];
     HashSet<string> added = new(StringComparer.Ordinal);
 
-    foreach (string declared in Declared)
+    foreach (string declared in Projects.Keys)
     {
       AddNode(declared, nodes, added);
     }
 
     foreach ((EdgeKey edgeKey, List<Site> sites) in Uses)
     {
-      if (solutionNamespacesOnly && !Declared.Contains(edgeKey.To)) continue;
       AddNode(edgeKey.From, nodes, added);
       AddNode(edgeKey.To, nodes, added);
       edges.Add(ToEdge(edgeKey, sites));

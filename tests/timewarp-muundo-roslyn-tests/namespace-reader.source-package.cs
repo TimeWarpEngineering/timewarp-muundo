@@ -4,7 +4,7 @@
 #:property DynamicCodeSupport=true
 
 #region Purpose
-// A type compiled from the NuGet packages folder is marked, and can be left out.
+// A type compiled from the NuGet packages folder carries its package id.
 #endregion
 #region Design
 // A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
@@ -66,25 +66,6 @@ public class SourcePackage_Given_
 
     namespaceReadResult.ProjectFailures.ShouldBeEmpty();
     Edge(namespaceReadResult, "FromPackage", "System").SourcePackageId.ShouldBeNull();
-    await Task.CompletedTask;
-  }
-
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
-  public static async Task Excluded_Should_KeepOnlyOrdinaryUses()
-  {
-    NamespaceReadResult result = NamespaceReader.Read
-    (
-      Path.Combine(Fixture(), "source-package.slnx"),
-      new NamespaceReadOptions { ExcludeSourcePackageTypes = true }
-    );
-
-    result.ProjectFailures.ShouldBeEmpty();
-    result.Graph.Nodes.Select(node => node.Name).ToArray().ShouldBe(["Buyer", "Consumer", "FromPackage"]);
-    Node(result, "FromPackage").SourcePackageId.ShouldBeNull();
-    ObservedEdge ordinaryObservedEdge = result.Graph.Edges.Single();
-    ordinaryObservedEdge.SourcePackageId.ShouldBeNull();
-    (ordinaryObservedEdge.Evidence.ToSymbol ?? "").ShouldContain("Local");
-    ordinaryObservedEdge.Evidence.AdditionalCount.ShouldBe(1);
     await Task.CompletedTask;
   }
 

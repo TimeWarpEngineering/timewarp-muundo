@@ -14,10 +14,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-roslyn-05:** Extension method calls and `using static` members are not edges, and nothing says so.
-- [ ] **RR-roslyn-06:** The solution filter matches a namespace name, so framework types pass it.
-- [ ] **RR-roslyn-09:** Evidence for Razor code points at a generated file.
-- [ ] **RR-roslyn-10:** Delete the two exclusion options that nothing sets.
+- [x] **RR-roslyn-05:** Extension method calls and `using static` members are not edges, and nothing says so.
+- [x] **RR-roslyn-06:** The solution filter matches a namespace name, so framework types pass it.
+- [x] **RR-roslyn-09:** Evidence for Razor code points at a generated file.
+- [x] **RR-roslyn-10:** Delete the two exclusion options that nothing sets.
 
 ## What to do
 

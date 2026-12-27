@@ -16,7 +16,21 @@ public sealed class EmitGenerator : IIncrementalGenerator
         production.AddSource
         (
           "emitted.g.cs",
-          "namespace Emitted { public class FromGenerator { public AppNs.Marker Touch() => new(); } } // " + assemblyName
+          $$"""
+          namespace System { public class LocalMarker { } }
+          namespace Emitted
+          {
+            public class FromGenerator
+            {
+              public System.DateTime Timestamp;
+              public System.LocalMarker Local;
+          #line 42 "app/Widget.razor"
+              public AppNs.Marker Touch() => new();
+          #line default
+            }
+          }
+          // {{assemblyName}}
+          """
         );
       }
     );
