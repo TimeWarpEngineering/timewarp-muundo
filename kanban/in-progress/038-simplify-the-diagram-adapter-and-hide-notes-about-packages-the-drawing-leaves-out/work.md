@@ -1,0 +1,36 @@
+## Session
+
+- Implementation: Codex task 038 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:38:07Z
+
+## Goal (implementer restatement)
+
+- Simplify the diagram adapter, and hide notes about packages the drawing leaves out
+- **RR-diagrams-02:** The DevTools diagram lists unresolved packages although it leaves packages out.
+- **RR-diagrams-04:** Give every node a prefixed id and delete the loop that searches for unique ones.
+- **RR-diagrams-05:** Delete the `Title` and `Direction` options.
+- Keep only unresolved project references in the notes.
+- Use `kind:name` as every node id, and delete the search loop and the unused CSS classes. The snapshots change.
+- Check that clicking a project in DevTools still works, above all for a name with a space.
+- Delete the `Title` and `Direction` options.
+- Check that each place still looks as described before changing it. The review read snapshot 720d86197.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed the three findings against the claimed tree. The readme sentence had moved to line 97. The packaged DevTools viewport tries the full data-id before splitting it into tokens. Using that exact id in Elements preserves spaces and keeps the copied name free of the prefix.
+
+## Results
+
+DevTools now reports unresolved project references only and keeps missing-project warnings. The adapter builds Pele nodes directly with stable `kind:name` ids for nodes, parents and edge endpoints. This removes the collision search and unused CSS classes. Callers that used the removed `Title` or `Direction` options can set those properties on the diagram returned by `ToDiagram` before rendering with Pele.
+
+### How to validate
+
+- Smoke — Open a solution with a project named `My App`, an unresolved project reference and an unresolved package include. Click the project in the observed package diagram.
+- Expect — The click copies `My App.csproj:1 — My App` for a root-level project. Only the project reference has an informational note.
+- `./bin/dev build` passed with warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8 tests, including the rendered id and reference for a spaced project name.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` passed 13 tests.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9 tests after reviewing and updating the snapshots. All retained the same view boxes, labels and element counts.
+- Chromium smoke passed with the packaged DevTools Diagrams beta.9 viewport in a local harness. Pointer events on a fixture SVG with `project:app` and a renamed `project:My App` selected both full ids and sent the expected references to a clipboard stub.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build code style, CI coverage and written paths).

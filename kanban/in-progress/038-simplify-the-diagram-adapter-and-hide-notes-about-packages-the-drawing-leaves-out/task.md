@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-02:** The DevTools diagram lists unresolved packages although it leaves packages out.
-- [ ] **RR-diagrams-04:** Give every node a prefixed id and delete the loop that searches for unique ones.
-- [ ] **RR-diagrams-05:** Delete the `Title` and `Direction` options.
+- [x] **RR-diagrams-02:** The DevTools diagram lists unresolved packages although it leaves packages out.
+- [x] **RR-diagrams-04:** Give every node a prefixed id and delete the loop that searches for unique ones.
+- [x] **RR-diagrams-05:** Delete the `Title` and `Direction` options.
 
 ## What to do
 
