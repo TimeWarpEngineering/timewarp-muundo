@@ -11,9 +11,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-conformance-08:** The check drops the list of packages whose kind is unknown.
-- [ ] **RR-conformance-09:** Delete the five-argument result constructor; derive `HasErrors` from errors, not text.
-- [ ] **RR-diagrams-01:** The result of a conformance check cannot be drawn as violations; the two sides use different names.
+- [x] **RR-conformance-08:** The check drops the list of packages whose kind is unknown.
+- [x] **RR-conformance-09:** Delete the five-argument result constructor; derive `HasErrors` from errors, not text.
+- [x] **RR-diagrams-01:** The result of a conformance check cannot be drawn as violations; the two sides use different names.
 
 ## What to do
 
