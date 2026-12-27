@@ -45,6 +45,97 @@ defaults:
 
 jobs:
   ci:
+    # Push, pull request, and workflow_dispatch merge mode: verify and pack.
+    # Release and probe runs skip this job (a skipped job reports success); the
+    # release job below owns them. No id-token here: pull request code runs in
+    # this job and must not be able to exchange an OIDC token for a NuGet key.
+    if: github.event_name != 'release' && !(github.event_name == 'workflow_dispatch' && inputs.mode != 'merge')
+    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Create job-local directories
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $directories = @(
+            "$temp/home"
+            "$temp/nuget/packages"
+            "$temp/nuget/http-cache"
+            "$temp/dotnet-cli"
+            "$temp/xdg/config"
+            "$temp/xdg/cache"
+            "$temp/xdg/data"
+          )
+          foreach ($directory in $directories) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+          Set-Content -Path "$temp/gitconfig" -Value '' -NoNewline
+          @(
+            "HOME=$temp/home"
+            "NUGET_PACKAGES=$temp/nuget/packages"
+            "NUGET_HTTP_CACHE_PATH=$temp/nuget/http-cache"
+            "DOTNET_CLI_HOME=$temp/dotnet-cli"
+            "GIT_CONFIG_GLOBAL=$temp/gitconfig"
+            "XDG_CONFIG_HOME=$temp/xdg/config"
+            "XDG_CACHE_HOME=$temp/xdg/cache"
+            "XDG_DATA_HOME=$temp/xdg/data"
+          ) | Add-Content -Path $env:GITHUB_ENV
+          $shared = '/usr/share/dotnet'
+          $writable = $false
+          if (Test-Path -LiteralPath $shared -PathType Container) {
+            $probe = Join-Path $shared ".write-probe-$([guid]::NewGuid())"
+            try {
+              New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+              Remove-Item -LiteralPath $probe
+              $writable = $true
+            } catch {
+              $writable = $false
+            }
+          }
+          if (-not $writable) {
+            $dotnet = "$env:RUNNER_TOOL_CACHE/dotnet"
+            New-Item -ItemType Directory -Force -Path $dotnet | Out-Null
+            Add-Content -Path $env:GITHUB_ENV -Value "DOTNET_INSTALL_DIR=$dotnet"
+          }
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
+
+      # TimeWarp packages (Nuru 4.0.0-beta.12, Amuru 3, Terminal 2) ship net11.0 only.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Run CI Pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet run --file tools/dev-cli/dev.cs -- workflow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Artifacts
+        # Green master push only. `dev release` looks for Packages-* on the
+        # successful workflow.yml run of the tagged commit. Pull requests, the
+        # dispatch modes, and the release event are not that run; release
+        # promotes the already-uploaded merge artifact.
+        # error fails the push when the Release build left no nupkg.
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Packages-${{ github.run_number }}
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+  release:
+    # Release event, confirmed break-glass dispatch (mode=release), and the
+    # trusted-publishing probe. The only job with id-token: write, and it never
+    # runs for pull_request. Release builds nothing: it promotes the Packages-*
+    # artifact from the successful CI run of the tagged commit. Probe stops after
+    # the OIDC login: no build, no test, no push.
+    if: >-
+      ${{ github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'probe' || (inputs.mode == 'release' && inputs.confirm == 'release'))) }}
     runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
@@ -104,14 +195,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Validate break-glass confirmation
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
-        run: |
-          echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
-          exit 1
-
       - name: NuGet login (OIDC Trusted Publishing)
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'probe')
         id: nuget-login
         uses: nuget/login@v1
         with:
@@ -121,32 +205,69 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
         run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
 
-      - name: Run CI Pipeline
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
+      - name: Run release pipeline
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release')
         env:
           GH_TOKEN: ${{ github.token }}
           # Release mode pushes to nuget.org with this short-lived key (workflow-command.release.cs).
           NUGET_LOGIN_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-          BREAK_GLASS_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}
         run: |
           if ($env:GITHUB_EVENT_NAME -eq 'release') {
             dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key $env:NUGET_LOGIN_API_KEY
-          } elseif ($env:BREAK_GLASS_RELEASE -eq 'true') {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key $env:NUGET_LOGIN_API_KEY
           } else {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key $env:NUGET_LOGIN_API_KEY
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Upload Artifacts
-        # Green master push only. `dev release` looks for Packages-* on the
-        # successful workflow.yml run of the tagged commit. Pull requests, the
-        # dispatch modes, and the release event are not that run; release
-        # promotes the already-uploaded merge artifact.
-        # error fails the push when the Release build left no nupkg.
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Packages-${{ github.run_number }}
-          path: artifacts/packages/*.nupkg
-          if-no-files-found: error
+  release-confirm:
+    # Break-glass guard: a mode=release dispatch without confirm=release fails
+    # here and never reaches the release job or its OIDC login.
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
+    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    permissions: {}
+    steps:
+      - name: Create job-local directories
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $directories = @(
+            "$temp/home"
+            "$temp/nuget/packages"
+            "$temp/nuget/http-cache"
+            "$temp/dotnet-cli"
+            "$temp/xdg/config"
+            "$temp/xdg/cache"
+            "$temp/xdg/data"
+          )
+          foreach ($directory in $directories) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+          Set-Content -Path "$temp/gitconfig" -Value '' -NoNewline
+          @(
+            "HOME=$temp/home"
+            "NUGET_PACKAGES=$temp/nuget/packages"
+            "NUGET_HTTP_CACHE_PATH=$temp/nuget/http-cache"
+            "DOTNET_CLI_HOME=$temp/dotnet-cli"
+            "GIT_CONFIG_GLOBAL=$temp/gitconfig"
+            "XDG_CONFIG_HOME=$temp/xdg/config"
+            "XDG_CACHE_HOME=$temp/xdg/cache"
+            "XDG_DATA_HOME=$temp/xdg/data"
+          ) | Add-Content -Path $env:GITHUB_ENV
+          $shared = '/usr/share/dotnet'
+          $writable = $false
+          if (Test-Path -LiteralPath $shared -PathType Container) {
+            $probe = Join-Path $shared ".write-probe-$([guid]::NewGuid())"
+            try {
+              New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+              Remove-Item -LiteralPath $probe
+              $writable = $true
+            } catch {
+              $writable = $false
+            }
+          }
+          if (-not $writable) {
+            $dotnet = "$env:RUNNER_TOOL_CACHE/dotnet"
+            New-Item -ItemType Directory -Force -Path $dotnet | Out-Null
+            Add-Content -Path $env:GITHUB_ENV -Value "DOTNET_INSTALL_DIR=$dotnet"
+          }
+      - name: Validate break-glass confirmation
+        run: |
+          echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
+          exit 1
