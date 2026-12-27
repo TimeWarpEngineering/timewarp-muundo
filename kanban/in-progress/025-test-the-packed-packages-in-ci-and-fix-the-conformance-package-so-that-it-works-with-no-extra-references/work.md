@@ -17,6 +17,7 @@ Done when: both projects build and run in CI with no extra package references.
 ## Session
 
 2026-12-27 — Task 025 implementation and packed consumer validation.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:19Z
 
 ## Notes
 
