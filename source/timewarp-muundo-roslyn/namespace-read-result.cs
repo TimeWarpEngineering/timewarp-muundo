@@ -26,7 +26,7 @@ public sealed class NamespaceReadResult
       .ToArray();
   }
 
-  /// <summary>Non-fatal workspace messages from project loading, in ordinal order.</summary>
+  /// <summary>Workspace warnings and MSBuild messages for projects that compiled without errors, in ordinal order.</summary>
   public IReadOnlyList<string> LoadMessages { get; internal init; } = [];
 
   public IReadOnlyList<string> ProjectsOutsideSet { get; internal init; } = [];

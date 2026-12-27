@@ -5,7 +5,10 @@
 // The input resolves through SolutionReader.ListProjects, and failure paths are relative to that root.
 // MSBuild can load additional projects. Walk them to retain namespace uses and report their paths.
 // MSBuild warnings also arrive as Failure. Failed evaluation leaves a placeholder without a
-// target path. Compiling that placeholder invents an entry point error. Roslyn's RPC exception
+// target path. Compiling that placeholder invents an entry point error. A design-time target can
+// fail after evaluation set the output path. Keep its messages with any compile errors because
+// Roslyn drops MSBuild severity. Report them separately if compilation succeeds.
+// Roslyn's RPC exception
 // is internal to the workspace assembly, so the filter matches its fully qualified name.
 // Each project is opened on its own: a load failure is
 // recorded and the remaining projects are still read. Compile errors are recorded and the symbols
@@ -101,7 +104,7 @@ public static class NamespaceReader
       await WalkProjectAsync(project, solutionDirectory, options, builder, failures).ConfigureAwait(false);
     }
 
-    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray())
+    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray(loadMessages))
     {
       LoadMessages = loadMessages.ToArray(),
       ProjectsOutsideSet = outside.ToArray()
@@ -209,11 +212,16 @@ public static class NamespaceReader
     foreach (WorkspaceDiagnostic diagnostic in workspace.Diagnostics)
     {
       string? extracted = ExtractProjectPath(diagnostic.Message);
-      if (diagnostic.Kind != WorkspaceDiagnosticKind.Failure ||
-          (extracted is not null && projects.Contains(extracted) &&
-           projects[extracted].All(project => !string.IsNullOrEmpty(project.OutputFilePath))))
+      if (diagnostic.Kind != WorkspaceDiagnosticKind.Failure)
       {
         loadMessages.Add(diagnostic.Message);
+        continue;
+      }
+
+      if (extracted is not null && projects.Contains(extracted) &&
+          projects[extracted].All(project => !string.IsNullOrEmpty(project.OutputFilePath)))
+      {
+        failures.Defer(Relative(solutionDirectory, extracted), diagnostic.Message);
         continue;
       }
 

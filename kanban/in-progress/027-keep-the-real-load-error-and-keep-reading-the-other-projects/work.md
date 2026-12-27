@@ -6,6 +6,10 @@
 
 ## Goal (implementer restatement)
 
+- M1 — Keep MSBuild Failure messages ahead of compile errors for the same project and cover a target that fails before ResolveAssemblyReferences.
+- M2 — Run the Roslyn and conformance test files and record pass counts.
+- M3 — Describe LoadMessages beside ProjectFailures in the readme.
+
 - Keep the real load error, and keep reading the other projects.
 - RR-roslyn-02 — Keep load diagnostics, separate the messages that are not fatal, and catch build host load exceptions for each project.
 - An empty document list does not prove that a load failed, so do not use it as the test.
@@ -23,20 +27,28 @@
 
 Task 025 is merged. The reader still discards workspace failures for loaded paths, filters out direct build host exceptions and formats compile errors with only the ID and message. The fixture only checked for a nonempty list.
 
-Roslyn 5.13 discards MSBuild severity when it formats workspace diagnostics. A Failure for a missing project or a project without an output path counts as a load failure. Only the placeholder is skipped when another target at that path has an output. Messages on projects with output paths are available in LoadMessages. The build host exception is internal, so the filter matches its full type name. Direct cancellation and aggregates containing cancellation escape the filter.
+Roslyn 5.13 discards MSBuild severity when it formats workspace diagnostics. A Failure for a missing project or a project without an output path counts as a load failure. Only the placeholder is skipped when another target at that path has an output. The first pass sent all messages on projects with output paths to LoadMessages. Round 1 showed that design-time targets can fail after evaluation sets the output path. The fix defers those messages until the reader knows which projects compiled with errors. The build host exception is internal, so the filter matches its full type name. Direct cancellation and aggregates containing cancellation escape the filter.
 
 ## Results
 
-NamespaceReader preserves MSBuild's load error, skips compilation of failed placeholders and continues reading healthy projects. Non-fatal workspace messages are available in LoadMessages. Compile errors include Roslyn's file, line and column relative to the project set root.
+NamespaceReader preserves MSBuild's load error, skips compilation of failed placeholders and continues reading healthy projects. When a design-time target fails and compilation reports errors, ProjectFailures lists the MSBuild messages first. LoadMessages includes workspace warnings and MSBuild messages for projects that compiled without errors. Compile errors include Roslyn's file, line and column relative to the project set root.
 
 ### Review
 
 - Round 1, effort 1, roster `general`, reviewer claude-opus-5-6, on c3332c0: 1 bug, 1 suggestion and 1 nit, all open. No disposition yet. A fix pass is needed for M1, M2 and M3. Files are under `review/round-1/`.
 - M1 comes from a run of a temporary project outside the repository: a restored package missing from the package folder leaves the real MSBuild error in LoadMessages, while ProjectFailures shows only CS0246.
 
+- Fix pass addressed M1 with the failing target fixture and deferred classification, M2 with all six runfiles below and M3 with the readme and API description.
+
 ### How to validate
 
 - `./bin/dev build` passed with warnings and zero errors.
-- Smoke — `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed (1/1).
-- Expect the malformed project to report the XML root error without CS5001, the healthy project's warning to appear separately, and CS0029 to point to bad/bad.cs(5,24). Both Peer and Broken retain edges to Stable.
+- Smoke — run the following files sequentially. The dev CLI has no test files parameter.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed (1/1).
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` passed (3/3).
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` passed (4/4).
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed (2/2).
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/source-package-files.try-get-id.cs` passed (3/3).
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed (17/17).
+- Expect the failed target's “Reference resolution failed” message before compiler errors and absent from LoadMessages. Expect the healthy warning only in LoadMessages, the malformed project's XML error without CS5001, and CS0029 at bad/bad.cs(5,24). Peer and Broken retain edges to Stable. Conformance rejects failed projects and reports a missing project once.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build-code-style, ci-code-coverage, written-paths).

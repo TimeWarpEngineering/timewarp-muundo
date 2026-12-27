@@ -38,6 +38,11 @@ public class Failures_Given_
     bad.Path.ShouldBe("bad/bad.csproj");
     bad.Diagnostics.ShouldContain(diagnostic => diagnostic.StartsWith("bad/bad.cs(5,24): error CS0029", StringComparison.Ordinal));
 
+    ProjectReadFailure targetProjectReadFailure = result.ProjectFailures.Single(projectReadFailure => projectReadFailure.Project == "target");
+    targetProjectReadFailure.Diagnostics[0].ShouldContain("Reference resolution failed");
+    targetProjectReadFailure.Diagnostics.Skip(1).ShouldContain(message => message.Contains("error CS", StringComparison.Ordinal));
+    result.LoadMessages.ShouldNotContain(message => message.Contains("Reference resolution failed", StringComparison.Ordinal));
+
     ProjectReadFailure unloadable = result.ProjectFailures.Single(failure => failure.Project == "unloadable");
     unloadable.Path.ShouldBe("unloadable/unloadable.csproj");
     unloadable.Diagnostics.ShouldContain(diagnostic => diagnostic.Contains("Data at the root level is invalid", StringComparison.Ordinal));

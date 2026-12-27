@@ -18,16 +18,21 @@ public sealed record ProjectReadFailure
   /// <exception cref="ArgumentException">Thrown when <paramref name="project"/> or <paramref name="path"/> is null or empty.</exception>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="diagnostics"/> is null.</exception>
   public ProjectReadFailure(string project, string path, IEnumerable<string> diagnostics)
+    : this(project, path, diagnostics, [])
+  {
+  }
+
+  internal ProjectReadFailure(string project, string path, IEnumerable<string> diagnostics, IEnumerable<string> loadMessages)
   {
     ArgumentException.ThrowIfNullOrEmpty(project);
     ArgumentException.ThrowIfNullOrEmpty(path);
     ArgumentNullException.ThrowIfNull(diagnostics);
     Project = project;
     Path = path.Replace('\\', '/');
-    Diagnostics = diagnostics
+    Diagnostics = loadMessages.Order(StringComparer.Ordinal)
+      .Concat(diagnostics.Order(StringComparer.Ordinal))
       .Where(diagnostic => !string.IsNullOrEmpty(diagnostic))
       .Distinct(StringComparer.Ordinal)
-      .OrderBy(diagnostic => diagnostic, StringComparer.Ordinal)
       .ToArray();
   }
 
@@ -37,6 +42,6 @@ public sealed record ProjectReadFailure
   /// <summary>The project path relative to the solution directory, with <c>/</c> separators.</summary>
   public string Path { get; }
 
-  /// <summary>Load or compile diagnostics, in ordinal order.</summary>
+  /// <summary>Load messages precede compiler diagnostics, each group in ordinal order.</summary>
   public IReadOnlyList<string> Diagnostics { get; }
 }
