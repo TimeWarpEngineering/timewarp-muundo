@@ -6,7 +6,7 @@
 // GITHUB_EVENT_NAME (release -> Release, workflow_dispatch -> Merge, so a plain
 // dispatch never publishes). --mode and --api-key match .github/workflows/workflow.yml.
 //
-// PR/merge: self-install -> clean -> build -> test.
+// PR/merge: self-install -> clean -> build -> test -> package smoke.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
 // fresh CI checkout. Later steps use ./bin/dev (bin/dev.exe on Windows).
 // The build decision is PullRequestBuildClassifier.DecideAsync from
@@ -15,7 +15,7 @@
 // build, and test; push, a local run, and anything the classifier cannot read
 // build. Repo additions go in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild, not
 // in this file. The dev-workflow-classifier audit check looks for the call.
-// The build step is a Release build, which packs the four libraries into
+// The build step is a Release build, which packs the five libraries into
 // artifacts/packages (GeneratePackageOnBuild + PackageOutputPath in
 // source/Directory.Build.props). The master push upload in workflow.yml
 // uploads those nupkgs as Packages-N for `dev release`.
@@ -106,11 +106,22 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test");
+      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> package smoke");
       if (!await SelfInstallAsync()) return Unit.Value;
       if (!await RunStepAsync("clean", "Clean failed!")) return Unit.Value;
       if (!await RunStepAsync("build", "Build failed!")) return Unit.Value;
       if (!await RunStepAsync("test", "Tests failed!")) return Unit.Value;
+      int exitCode = await Shell.Builder("pwsh")
+        .WithArguments("-NoProfile", "-File", "tools/package-smoke/run.ps1")
+        .WithWorkingDirectory(RepoRoot)
+        .WithNoValidation()
+        .RunAsync(CancellationToken);
+      if (exitCode != 0)
+      {
+        Terminal.WriteErrorLine("Packed consumer tests failed!".Red());
+        Environment.ExitCode = exitCode;
+        return Unit.Value;
+      }
 
       Terminal.WriteLine("\nWorkflow completed successfully!".Green());
       return Unit.Value;

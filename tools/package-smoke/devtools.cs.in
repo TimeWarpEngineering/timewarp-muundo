@@ -1,0 +1,6 @@
+using TimeWarp.Muundo.DevTools;
+
+File.WriteAllText("app.slnx", """<Solution><Project Path="consumer.csproj" /></Solution>""");
+var reading = new ObservedPackageReader().Read(new(Directory.GetCurrentDirectory(), Path.GetFullPath("app.slnx"), [])).Single();
+if (reading.Svg?.Contains("<svg") != true)
+    throw new InvalidOperationException("DevTools did not render the consumer project.");

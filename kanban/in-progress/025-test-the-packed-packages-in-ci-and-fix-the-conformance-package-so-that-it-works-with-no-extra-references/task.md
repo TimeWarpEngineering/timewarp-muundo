@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-roslyn-01:** A consumer of the package needs three hand-added references; the in-process MSBuild setup is obsolete.
-- [ ] **RR-build-release-04:** Nothing tests the packages between packing and publishing.
-- [ ] **RR-roslyn-11:** Documentation drift: readme omits what the calling process must allow.
+- [x] **RR-roslyn-01:** A consumer of the package needs three hand-added references; the in-process MSBuild setup is obsolete.
+- [x] **RR-build-release-04:** Nothing tests the packages between packing and publishing.
+- [x] **RR-roslyn-11:** Documentation drift: readme omits what the calling process must allow.
 
 ## What to do
 
