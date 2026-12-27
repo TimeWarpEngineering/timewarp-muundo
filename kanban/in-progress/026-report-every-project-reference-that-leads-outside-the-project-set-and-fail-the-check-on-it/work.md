@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work, task 026.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:28:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8d8fd3d7-150b-4098-a265-27c49ae64fa3, max-turns 120, artifacts verdict.json — 2026-12-27T00:31:23Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Report every project reference that leads outside the project set, and fail the 
 - Test a target that is not on disk.
 - Test a file name that the model happens to bind. All four must fail the check.
 - Check that each place still looks as described before changing it. Skipped imports are not part of this task. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
