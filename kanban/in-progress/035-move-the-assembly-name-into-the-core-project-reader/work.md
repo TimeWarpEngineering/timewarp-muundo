@@ -2,6 +2,8 @@
 
 - Implementation by Codex in ganda session 478528 on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:10:22Z
+- Reviewer: Grok review oracle (effort 2, roster general), session not reported, 2026-12-27. Round 1, disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2b543-f2ac-7d93-9d1f-61983b021451, max-turns 120, artifacts verdict.json — 2026-12-27T02:18:35Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +15,10 @@
 - The core reader does not resolve MSBuild properties. It reports the reference and fails the check.
 - Check that each place still looks as described before changing it. The review read snapshot 720d86197.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -30,3 +36,10 @@ Core now reads the assembly name alongside project and package references and ex
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed all 7 tests.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 17 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Advisory warnings cover build code style, CI coverage and the unmatched `_Imports.cs` path in `.editorconfig`.
+
+### Review disposition
+
+- Round 1, effort 2, roster: general.
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. Final open count: 0.
+- Disposition: clean. The implementer restatement matches the task. No findings.
+- Paths: `review/review-framework.md`. The host renders `review/round-1/general.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json` from this round.
