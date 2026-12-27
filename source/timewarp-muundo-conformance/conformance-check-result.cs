@@ -4,7 +4,8 @@
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
 // Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
-// a project that failed to load or compile, an unresolved project include, and a project reference
+// a project that failed to load or compile, an unresolved assembly name or project include,
+// and a project reference
 // whose target is missing, unreadable, or outside the project set always fail the check. Otherwise an edge
 // the check could not judge might look allowed.
 // An unresolved package include stays on the result and out of the failure message: the include
@@ -67,8 +68,8 @@ public sealed class ConformanceCheckResult
   public IReadOnlyList<ProjectReadFailure> ProjectFailures { get; }
 
   /// <summary>
-  /// Includes whose node name contains <c>$(</c> and were left off the graph.
-  /// A project include fails the check. A package include is reported here and does not.
+  /// Assembly names and reference includes with unresolved properties.
+  /// An unresolved assembly name or project include fails the check. A package include is reported here and does not.
   /// </summary>
   public IReadOnlyList<UnresolvedReference> UnresolvedReferences => SolutionReadResult.UnresolvedReferences;
 
@@ -88,7 +89,7 @@ public sealed class ConformanceCheckResult
 
   /// <summary>
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
-  /// Missing projects, load or compilation failures, and unresolved project includes always count.
+  /// Missing projects, load or compilation failures, unresolved assembly names, and unresolved project includes always count.
   /// So does a project reference whose target is missing, unreadable, or outside the project set.
   /// </summary>
   public bool HasErrors => Errors.Count > 0;
@@ -150,6 +151,12 @@ public sealed class ConformanceCheckResult
 
     foreach (UnresolvedReference unresolvedReference in UnresolvedReferences)
     {
+      if (unresolvedReference.Kind == UnresolvedReferenceKind.AssemblyName)
+      {
+        lines.Add($"Unresolved assembly name '{unresolvedReference.Include}' at {unresolvedReference.File}:{unresolvedReference.Line}");
+        continue;
+      }
+
       if (unresolvedReference.Kind != UnresolvedReferenceKind.Project) continue;
       lines.Add($"Unresolved project reference '{unresolvedReference.Include}' at {unresolvedReference.File}:{unresolvedReference.Line}");
     }

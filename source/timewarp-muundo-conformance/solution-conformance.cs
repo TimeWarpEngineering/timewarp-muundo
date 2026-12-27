@@ -8,7 +8,7 @@
 // uses the namespace. A package id is already the bound name. A project edge of kind SourcePackage,
 // and a namespace edge whose SourcePackageId is set, stay source-package edges: Ramani allows those
 // by a merge, not by a Depends. Every other kind is a reference. Includes left off the graph are
-// returned on the result. A project include fails the check, because that edge is absent. A package
+// returned on the result. Unresolved project includes and assembly names fail the check. A package
 // include is reported and does not fail the check, because the text still contains $( and names no
 // package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
 // recorded once, at the first edge that mentions it, then any node that never appeared on an edge
@@ -62,7 +62,9 @@ public static class SolutionConformance
     ProjectSet projectSet = SolutionReader.ListProjects(solutionPath);
     SolutionReadResult projects = SolutionReader.Read(projectSet);
     HashSet<string> unreadable = projects.ProjectFailures.Select(projectReadFailure => projectReadFailure.Project).ToHashSet(StringComparer.Ordinal);
-    Dictionary<string, string> assemblies = AssemblyNames.For(projectSet.Projects.Where(projectSetEntry => !unreadable.Contains(projectSetEntry.Name)));
+    Dictionary<string, string> assemblies = projectSet.Projects
+      .Where(projectSetEntry => projectSetEntry.AssemblyName is not null && !unreadable.Contains(projectSetEntry.Name))
+      .ToDictionary(projectSetEntry => projectSetEntry.Name, projectSetEntry => projectSetEntry.AssemblyName!, StringComparer.Ordinal);
     NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
@@ -141,10 +143,9 @@ public static class SolutionConformance
     foreach (ObservedEdge edge in projects.Graph.Edges)
     {
       if (unresolved.Contains(edge)) continue;
-      string from = assemblies[edge.From];
-      string to = edge.Kind == ObservedEdgeKind.ProjectReference
-        ? assemblies[edge.To]
-        : edge.To;
+      if (!assemblies.TryGetValue(edge.From, out string? from)) continue;
+      string? to = edge.To;
+      if (edge.Kind == ObservedEdgeKind.ProjectReference && !assemblies.TryGetValue(edge.To, out to)) continue;
       ObservedDependencyKind kind = edge.Kind == ObservedEdgeKind.SourcePackage
         ? ObservedDependencyKind.SourcePackage
         : ObservedDependencyKind.Reference;
