@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 032 is in done. The check still called NamespaceReader unconditionally, and task 032's unknown-kind check uses project edges independently of the namespace graph.
@@ -33,6 +33,9 @@ Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and packa
 ### Review
 
 - Round 1 (0a59810) found no bugs. The fix pass addressed M1 in the Design region and M2 in the readme. See `review/round-1/`.
+- Round 2 (6dcf527) confirmed both fixes and found nothing new. See `review/round-2/`.
+- Roster: general, effort 1, both rounds. Final counts: 2 suggestions fixed, 0 open, 0 wontfix.
+- Disposition: clean.
 
 ### How to validate
 
