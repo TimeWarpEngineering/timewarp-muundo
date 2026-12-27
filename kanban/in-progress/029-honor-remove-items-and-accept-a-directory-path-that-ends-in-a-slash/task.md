@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-02:** `Remove` items are ignored, so removed references stay on the graph.
-- [ ] **RR-core-11:** Constructed: a trailing slash defeats the preferred-solution rule.
+- [x] **RR-core-02:** `Remove` items are ignored, so removed references stay on the graph.
+- [x] **RR-core-11:** Constructed: a trailing slash defeats the preferred-solution rule.
 
 ## What to do
 

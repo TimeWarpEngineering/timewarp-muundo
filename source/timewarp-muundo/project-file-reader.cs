@@ -7,6 +7,8 @@
 // path, $(MSBuildThisFileDirectory), $(MSBuildProjectDirectory), and
 // $([MSBuild]::GetPathOfFileAbove('file', 'start')). A Condition is not evaluated; the declared item
 // is still collected. An import whose path contains '$' or that is not on disk is skipped.
+// Read props, project, then targets, expanding each import in place once. Only unconditional literal
+// removes cancel earlier includes of the same item type. A later include can add the item again.
 // After those two substitutions, SolutionReader leaves off the graph an Include whose node name
 // contains $(. A package name is the Include text. A project name is the file name without an
 // extension, so $(SourceDirectory)x/x.csproj stays a project named x. The include is reported on
@@ -22,32 +24,24 @@ internal static class ProjectFileReader
   internal static IReadOnlyList<DeclaredReference> Read(string projectPath)
   {
     string fullProject = Path.GetFullPath(projectPath);
+    string directory = Path.GetDirectoryName(fullProject) ?? string.Empty;
     HashSet<string> visited = new(StringComparer.Ordinal);
-    Queue<string> pending = new();
     List<DeclaredReference> references = [];
-    Enqueue(pending, fullProject);
-    EnqueueNearest(fullProject, "Directory.Build.props", pending);
-    EnqueueNearest(fullProject, "Directory.Build.targets", pending);
-
-    while (pending.Count > 0)
-    {
-      string file = pending.Dequeue();
-      if (!visited.Add(file)) continue;
-      if (!File.Exists(file)) continue;
-      ReadFile(fullProject, file, references, pending);
-    }
-
+    ReadFile(fullProject, PathOfFileAbove("Directory.Build.props", directory), references, visited);
+    ReadFile(fullProject, fullProject, references, visited);
+    ReadFile(fullProject, PathOfFileAbove("Directory.Build.targets", directory), references, visited);
     return references;
   }
 
   private static void ReadFile
   (
     string projectPath,
-    string file,
+    string? file,
     List<DeclaredReference> references,
-    Queue<string> pending
+    HashSet<string> visited
   )
   {
+    if (file is null || !visited.Add(file) || !File.Exists(file)) return;
     XDocument document = XDocument.Load(file, LoadOptions.SetLineInfo);
     if (document.Root is null) return;
 
@@ -56,13 +50,24 @@ internal static class ProjectFileReader
       string localName = element.Name.LocalName;
       if (string.Equals(localName, "Import", StringComparison.Ordinal))
       {
-        EnqueueImport(projectPath, file, element.Attribute("Project")?.Value, pending);
+        string? import = ResolveImport(projectPath, file, element.Attribute("Project")?.Value);
+        ReadFile(projectPath, import, references, visited);
         continue;
       }
 
       bool isProject = string.Equals(localName, "ProjectReference", StringComparison.Ordinal);
       bool isPackage = string.Equals(localName, "PackageReference", StringComparison.Ordinal);
       if (!isProject && !isPackage) continue;
+
+      if (element.Attribute("Remove") is XAttribute removeXAttribute)
+      {
+        if (!element.AncestorsAndSelf().Any(ancestorXElement => ancestorXElement.Attribute("Condition") is not null))
+        {
+          RemoveReference(references, isProject, removeXAttribute.Value.Trim());
+        }
+
+        continue;
+      }
 
       string? include = element.Attribute("Include")?.Value;
       if (string.IsNullOrWhiteSpace(include)) continue;
@@ -72,28 +77,34 @@ internal static class ProjectFileReader
     }
   }
 
-  private static void EnqueueNearest(string projectPath, string fileName, Queue<string> pending)
+  private static void RemoveReference(List<DeclaredReference> references, bool isProject, string value)
   {
-    string? directory = Path.GetDirectoryName(projectPath);
-    if (directory is null) return;
-    string? found = PathOfFileAbove(fileName, directory);
-    if (found is not null) Enqueue(pending, found);
+    if (value.Length == 0 || value.AsSpan().ContainsAny('*', '?', ';')
+      || value.Contains("$(", StringComparison.Ordinal)
+      || value.Contains("@(", StringComparison.Ordinal)
+      || value.Contains("%(", StringComparison.Ordinal)) return;
+
+    if (isProject)
+    {
+      string path = value.Replace('\\', '/');
+      references.RemoveAll(declaredReference => declaredReference.IsProject
+        && ProjectSetReader.PathComparer.Equals(declaredReference.Include.Replace('\\', '/'), path));
+    }
+    else
+    {
+      references.RemoveAll(declaredReference => !declaredReference.IsProject
+        && string.Equals(declaredReference.Include, value, StringComparison.OrdinalIgnoreCase));
+    }
   }
 
-  private static void EnqueueImport(string projectPath, string importingFile, string? raw, Queue<string> pending)
+  private static string? ResolveImport(string projectPath, string importingFile, string? raw)
   {
-    if (string.IsNullOrWhiteSpace(raw)) return;
+    if (string.IsNullOrWhiteSpace(raw)) return null;
     string resolved = ReplaceFunctions(ReplaceProperties(projectPath, importingFile, raw.Trim()), importingFile);
-    if (resolved.Contains('$', StringComparison.Ordinal) || resolved.Contains('[', StringComparison.Ordinal)) return;
+    if (resolved.Contains('$', StringComparison.Ordinal) || resolved.Contains('[', StringComparison.Ordinal)) return null;
 
     string baseDirectory = Path.GetDirectoryName(importingFile) ?? importingFile;
-    string combined = Path.IsPathRooted(resolved) ? resolved : Path.Combine(baseDirectory, resolved);
-    Enqueue(pending, combined);
-  }
-
-  private static void Enqueue(Queue<string> pending, string path)
-  {
-    pending.Enqueue(Path.GetFullPath(path));
+    return Path.GetFullPath(resolved, baseDirectory);
   }
 
   private static string ReplaceProperties(string projectPath, string importingFile, string text)
