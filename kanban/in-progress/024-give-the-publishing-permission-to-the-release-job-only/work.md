@@ -29,3 +29,4 @@ Pull request builds now run with only `contents: read`. The release job alone ca
 - `./bin/dev build` passed with 993 warnings and zero errors.
 - No test files or production types changed. A local Python/PyYAML check of job permissions and conditions passed for pull request, push, merge dispatch, probe, unconfirmed and confirmed release dispatch, and published release. Only the last two select promotion.
 - `ganda repo audit --fix` passed 48 checks with no failures and three warnings (build-code-style, ci-code-coverage, written-paths).
+- [GitHub probe on 84b77c8](https://github.com/TimeWarpEngineering/timewarp-muundo/actions/runs/52030231095) passed. NuGet exchanged the token successfully. GitHub skipped CI, release-confirm and Run release pipeline.
