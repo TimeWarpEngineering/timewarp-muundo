@@ -23,7 +23,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Task 025 is merged. The reader still discards workspace failures for loaded paths, filters out direct build host exceptions and formats compile errors with only the ID and message. The fixture only checked for a nonempty list.
@@ -40,6 +40,9 @@ NamespaceReader preserves MSBuild's load error, skips compilation of failed plac
 - M1 comes from a run of a temporary project outside the repository: a restored package missing from the package folder leaves the real MSBuild error in LoadMessages, while ProjectFailures shows only CS0246.
 
 - Fix pass addressed M1 with the failing target fixture and deferred classification, M2 with all six runfiles below and M3 with the readme and API description.
+- Round 2, effort 2, roster `general`, reviewer claude-opus-5-6, on 311d3c2: M1, M2 and M3 are fixed and there are no new findings. The review read the fix and the recorded results and ran no tests.
+- Final counts: 1 bug, 1 suggestion and 1 nit, all fixed. 0 open, 0 wontfix.
+- Disposition: `clean` after 2 rounds. Files are under `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
