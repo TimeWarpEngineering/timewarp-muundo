@@ -14,6 +14,8 @@
 - Task 032 comes first: without it, an unrestored source-only package would pass silently.
 - Check that each place still looks as described before changing it. The review read snapshot 720d86197.
 - Change only what this card names. Stop before a release.
+- M1 — Explain why ProjectOnly is explicit and still checks unknown package kinds in the Design region.
+- M2 — Document the option and scope the Roslyn build host requirement to namespace checks in the readme.
 
 ## Review
 
@@ -29,7 +31,7 @@ Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and packa
 
 ### Review
 
-- Round 1 (effort 1, general, commit 0a59810): no bugs. Two suggestions are open, M1 (Design region) and M2 (readme). Disposition is pending a fix pass. Files are under `review/round-1/`.
+- Round 1 (0a59810) found no bugs. The fix pass addressed M1 in the Design region and M2 in the readme. See `review/round-1/`.
 
 ### How to validate
 
@@ -39,3 +41,11 @@ Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and packa
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17 after folding the new assertions into the existing fixture tests to meet the 500-line audit limit.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2/2.
 - `ganda repo audit --fix` passed 47 checks with zero failures and four warnings after the line-cap fix.
+
+### Documentation fix pass
+
+- Smoke — Compare the readme and Design region with the ProjectOnly branch in SolutionConformance.Check.
+- Expect — Both describe the default namespace check and the explicit opt-in to skip it. The readme warns that compile failures go unseen.
+- `./bin/dev build` passed with 180 warnings and zero errors.
+- No tests rerun. Only documentation and comments changed, and neither finding named a test file.
+- `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings.

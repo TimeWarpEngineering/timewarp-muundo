@@ -2,7 +2,7 @@
 // Runs a Ramani package model over the dependencies Muundo observed in a solution.
 #endregion
 #region Design
-// The core packages stay free of Ramani. This type is the join: it reads projects and namespaces,
+// The core packages stay free of Ramani. This type is the join: by default it reads projects and namespaces,
 // maps each end to a bound name, and calls PackageConformance.Check one edge at a time so the
 // refusal keeps that edge's file and line. A project end uses the assembly name. A namespace end
 // uses the namespace. A package id is already the bound name. A project edge of kind SourcePackage,
@@ -10,11 +10,16 @@
 // by a merge, not by a Depends. Every other kind is a reference. Includes left off the graph are
 // returned on the result. Unresolved project includes and assembly names fail the check. A package
 // include is reported and does not fail the check, because the text still contains $( and names no
-// package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
-// recorded once, at the first edge that mentions it, then any node that never appeared on an edge
-// is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
-// assembly-name map read that set. Edges without readable targets fail before model binding. A project
-// file the solution does not list is a warning unless the options make it an error.
+// package. An unclaimed name is recorded once, at the first edge that mentions it, then any node
+// that never appeared on an edge is added in ordinal order. Edges without readable targets fail
+// before model binding. A project file the solution does not list is a warning unless the options
+// make it an error.
+//
+// The readers and assembly-name map share one ProjectSet. By default Check waits for NamespaceReader
+// to load the workspace. ProjectOnly skips NamespaceReader and returns an empty namespace result.
+// The caller must opt in because a bound name may be an assembly or a namespace, so the model
+// cannot tell us whether namespace rules apply. ProjectOnly still checks unknown package kinds
+// because no compile failure would expose an unrestored project.
 // For unknown package kinds, a Depends can allow the fallback reference even when a source package
 // would require a merge. Ask Ramani about both kinds before accepting such an edge.
 #endregion
