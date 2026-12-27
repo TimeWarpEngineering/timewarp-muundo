@@ -112,15 +112,20 @@ PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(
 
 `UnknownPackageKinds` lists every package the reader could not classify. If the model allows a reference but would refuse a source package, the check reports the unknown kind in `UnknownKindErrors` and fails. `Errors` supplies both the verdict and the lines of `FailureMessage`.
 
-`TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line. A name no package claims is a warning unless the option makes it an error.
+`TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line.
+
+In this example, `source/app/app.csproj` builds the `App` assembly and references both `App.Domain` and `App.Infrastructure`.
 
 ```csharp
 using TimeWarp.Muundo.Conformance;
 using TimeWarp.Ramani.Packages;
 
 PackageModelDefinition model = PackageModel.Named("App")
+  .Package("App").BoundTo("App").Done()
   .Package("Domain").BoundTo("App.Domain").Done()
   .Package("Infrastructure").BoundTo("App.Infrastructure").Done()
+  .Depends("App", "Domain")
+  .Depends("App", "Infrastructure")
   .Depends("Infrastructure", "Domain")
   .Build();
 

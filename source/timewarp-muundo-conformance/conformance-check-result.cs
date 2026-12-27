@@ -7,6 +7,7 @@
 // a project that failed to load or compile, an unresolved project include, and a project reference
 // whose target is missing, unreadable, or outside the project set always fail the check. Otherwise an edge
 // the check could not judge might look allowed.
+// An accepted path that matches no unlisted project always fails the check.
 // An unresolved package include stays on the result and out of the failure message: the include
 // still contains $( and names no package.
 #endregion
@@ -91,6 +92,7 @@ public sealed class ConformanceCheckResult
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
   /// Missing projects, load or compilation failures, and unresolved project includes always count.
   /// So does a project reference whose target is missing, unreadable, or outside the project set.
+  /// An accepted path that matches no unlisted project always fails the check.
   /// </summary>
   public bool HasErrors => Errors.Count > 0;
 
