@@ -23,6 +23,7 @@ DevCli 4.0.0-beta.31 DevTestSession calls RunSuiteAsync for an empty file list. 
 The default NuGet cache has a local Amuru.Tools beta.19 build with different APIs from nuget.org. Its workflow compilation failed. Used isolated NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH directories for install and all gates. Published DevCli beta.31's Jaribu runner calls WithFile, so a local extension maps that call to published Amuru's WithTarget(RunTarget.File(...)). Remove the extension when DevCli uses the typed target. Directory.Build.targets includes the opt-in sources after NuGet defines the content path.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:32:17Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c74fdb89-8f30-4073-9640-4273c267c421, max-turns 120, artifacts verdict.json — 2026-12-27T03:35:09Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:40:04Z
 
 ## Results
 
