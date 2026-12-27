@@ -21,6 +21,9 @@ Done when: both projects build and run in CI with no extra package references.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:33:56Z
 - Conflict: verify found origin/master (c1d1ec88b) conflicting in tools/dev-cli/endpoints/workflow-command.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T00:25:20Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 97890801-a16d-4c54-a88c-ebf7ab2b734c, max-turns 120, artifacts verdict.json, disposition.md — 2026-12-27T00:36:17Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:45:26Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:51:20Z
+- Conflict: verify found origin/master (9e547cfa7) conflicting in source/timewarp-muundo-roslyn/namespace-reader.cs; implement merges that commit and resolves (try 2 of 2) — 2026-12-27T00:45:28Z
 
 ## Review
 
@@ -43,6 +46,7 @@ CI now runs two single-reference console projects after tests and before artifac
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed.
 - `./bin/dev build` passed with 987 warnings and zero errors after the audit dependency updates.
 - `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed for Conformance and DevTools 1.0.0-beta.13.
+- `ganda repo audit --fix` passed 48 checks with three advisory warnings and zero failures using the isolated caches. The default cache failed verify-build on the local Amuru variant. Use fresh caches for subsequent host rebuilds on this machine.
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1/1.
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` passed 3/3.
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` passed 4/4.
@@ -60,6 +64,31 @@ The workflow conflict with c1d1ec88b was confined to the library count in a comm
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9/9.
 - `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed both consumers using a fresh NuGet HTTP cache after the default cache missed Ramani.Packages beta.37.
 - `ganda repo audit --fix` passed 47 checks with four warnings and no failures after the targets rename.
+
+#### CI fix pass 2
+
+Run 52032457733 failed before the package checks. The local NuGet cache held a development build of TimeWarp.Amuru.Tools 3.0.0-beta.19 with different APIs from the same version on nuget.org. The workflow now selects the dev runfile with RunTarget.File and passes the numeric run ID directly to the artifact download builder.
+
+- Smoke with fresh NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH directories. Expect the CLI to compile against nuget.org and both consumers to exit successfully.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed with isolated caches after replacing the analyzer-rejected shell calls with typed builders.
+- `./bin/dev build` passed with 987 warnings and zero errors.
+- `./bin/dev workflow --help` passed. No test file changed or was named in the findings, and no standalone test references WorkflowCommand.
+- `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed for Conformance and DevTools 1.0.0-beta.13.
+- `ganda repo audit --fix` passed 48 checks with three advisory warnings and zero failures using the isolated caches. The default cache failed verify-build on the local Amuru variant. Use fresh caches for subsequent host rebuilds on this machine.
+
+#### Conflict with 9e547cfa7
+
+Kept the reporting of projects outside the input set and removed the obsolete registration instructions. Retained the task log including the published Amuru API fix.
+
+- Smoke with the isolated NuGet caches from the CI fix. Expect unlisted projects to be reported and both single-reference consumers to run.
+- `./bin/dev build` passed with 1008 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1/1.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` passed 3/3.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` passed 4/4.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed 2/2.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17.
+- `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed for both 1.0.0-beta.13 consumers.
+- `ganda repo audit --fix` passed 48 checks with three warnings (build code style, CI coverage and written paths) and no failures.
 
 ### Review disposition
 
