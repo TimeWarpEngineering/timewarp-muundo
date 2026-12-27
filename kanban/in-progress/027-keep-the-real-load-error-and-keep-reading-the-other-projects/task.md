@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-roslyn-02:** The real MSBuild load error is dropped and an unrelated one is reported.
-- [ ] **RR-roslyn-07:** A compile failure has no file or line.
+- [x] **RR-roslyn-02:** The real MSBuild load error is dropped and an unrelated one is reported.
+- [x] **RR-roslyn-07:** A compile failure has no file or line.
 
 ## What to do
 

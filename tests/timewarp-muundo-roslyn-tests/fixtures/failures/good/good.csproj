@@ -6,4 +6,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <Target Name="WarnDuringLoad" BeforeTargets="CoreCompile">
+    <Warning Text="Healthy project warning" />
+  </Target>
 </Project>

@@ -36,11 +36,13 @@ public class Failures_Given_
 
     ProjectReadFailure bad = result.ProjectFailures.Single(failure => failure.Project == "bad");
     bad.Path.ShouldBe("bad/bad.csproj");
-    bad.Diagnostics.Count(diagnostic => diagnostic.Contains("CS", StringComparison.Ordinal)).ShouldBeGreaterThan(0);
+    bad.Diagnostics.ShouldContain(diagnostic => diagnostic.StartsWith("bad/bad.cs(5,24): error CS0029", StringComparison.Ordinal));
 
     ProjectReadFailure unloadable = result.ProjectFailures.Single(failure => failure.Project == "unloadable");
     unloadable.Path.ShouldBe("unloadable/unloadable.csproj");
-    unloadable.Diagnostics.ShouldNotBeEmpty();
+    unloadable.Diagnostics.ShouldContain(diagnostic => diagnostic.Contains("Data at the root level is invalid", StringComparison.Ordinal));
+    unloadable.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Contains("CS5001", StringComparison.Ordinal));
+    result.LoadMessages.ShouldContain(message => message.Contains("Healthy project warning", StringComparison.Ordinal));
     result.ProjectFailures.Count(failure => failure.Project == "good").ShouldBe(0);
     await Task.CompletedTask;
   }
