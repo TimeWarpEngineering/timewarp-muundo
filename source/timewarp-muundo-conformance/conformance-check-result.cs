@@ -131,7 +131,7 @@ public sealed class ConformanceCheckResult
 
     foreach (MissingProject missingProject in MissingProjects)
     {
-      lines.Add($"Missing project '{missingProject.Path}' at {missingProject.SolutionFile}:{missingProject.Line}");
+      lines.Add($"Missing project '{missingProject.Path}' at {missingProject.File}:{missingProject.Line}");
     }
 
     foreach (ProjectReadFailure projectReadFailure in ProjectFailures)

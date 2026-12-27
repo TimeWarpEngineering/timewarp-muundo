@@ -50,17 +50,18 @@ public class Failures_Given_
       UnknownPackageKind unknownPackageKind = conformanceCheckResult.UnknownPackageKinds.ShouldHaveSingleItem();
       unknownPackageKind.Project.ShouldBe("app");
       unknownPackageKind.PackageId.ShouldBe("Library");
+      unknownPackageKind.Reason.ShouldBe(UnknownPackageKindReason.AssetsFileAbsent);
       conformanceCheckResult.UnknownKindErrors.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);
       conformanceCheckResult.Violations.ShouldBeEmpty();
       conformanceCheckResult.HasErrors.ShouldBeTrue();
-      conformanceCheckResult.Errors.ShouldContain(error => error.Contains(unknownPackageKind.Reason, StringComparison.Ordinal));
+      conformanceCheckResult.Errors.ShouldContain(error => error.Contains(nameof(UnknownPackageKindReason.AssetsFileAbsent), StringComparison.Ordinal));
       conformanceCheckResult.FailureMessage.ShouldBe(string.Join('\n', conformanceCheckResult.Errors));
 
       PackageModelDefinition unboundPackageModelDefinition = PackageModel.Named("Fixture").Package("App").BoundTo("Consumer").Done().Build();
       ConformanceCheckResult unboundConformanceCheckResult = SolutionConformance.Check(unboundPackageModelDefinition, project);
       unboundConformanceCheckResult.UnknownPackageKinds.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);
       unboundConformanceCheckResult.UnknownKindErrors.ShouldBeEmpty();
-      unboundConformanceCheckResult.FailureMessage.ShouldNotContain(unknownPackageKind.Reason);
+      unboundConformanceCheckResult.FailureMessage.ShouldNotContain(nameof(UnknownPackageKindReason.AssetsFileAbsent));
 
       PackageModelDefinition refusedPackageModelDefinition = PackageModel.Named("Fixture")
         .Package("App").BoundTo("Consumer").Done()

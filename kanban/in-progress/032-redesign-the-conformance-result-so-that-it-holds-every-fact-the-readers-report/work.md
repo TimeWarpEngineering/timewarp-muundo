@@ -21,6 +21,9 @@ Task 032 implementation in the claimed worktree.
 
 ## Notes
 
+Verify fix pass merged origin/master (a60020697) into task 032. The missing-project message uses MissingProject.File in the shared error list. The initial build reported CS1503 in two string assertions after upstream typed the reason as an enum. The test now checks AssetsFileAbsent and its presence or absence in the message.
+
+
 The current checker had two public constructors and an internal constructor for unresolved project edges. The single internal constructor now takes both reader results and keeps the combined, path-deduplicated failure view. Finding constructors are internal. Existing warning options still apply. No new option is needed for a reference whose verdict depends on package kind.
 
 ## Results
@@ -31,7 +34,7 @@ Conformance checks retain both reader results, including their graphs and unknow
 
 - Smoke by running the two conformance test files below in order.
 - Expect the refused fixture to mark the observed app to lib edge as a violation while reporting App and Lib in the message. Expect unknown kinds to remain visible for unbound and already refused packages without adding a second error.
-- `./bin/dev build` passed with analyzer warnings and zero errors.
+- `./bin/dev build` passed after the merge fix with 44 warnings and zero errors.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17 of 17.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2 of 2.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisories on build code style, CI coverage and the unmatched _Imports.cs pattern in .editorconfig.

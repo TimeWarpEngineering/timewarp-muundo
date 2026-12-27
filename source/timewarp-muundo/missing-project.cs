@@ -13,30 +13,30 @@ public sealed record MissingProject
   /// Creates a missing-project report.
   /// </summary>
   /// <param name="path">The project path as written in the solution, or relative to the read root for a reference, with <c>/</c> separators.</param>
-  /// <param name="solutionFile">The file that names the project, relative to the read root: the solution, or the file declaring the <c>ProjectReference</c>.</param>
-  /// <param name="line">The 1-based line of the element in <paramref name="solutionFile"/> that names the project.</param>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> or <paramref name="solutionFile"/> is null or empty.</exception>
+  /// <param name="file">The file that names the project, relative to the read root: the solution, or the file declaring the <c>ProjectReference</c>.</param>
+  /// <param name="line">The 1-based line of the declaration in <paramref name="file"/> that names the project.</param>
+  /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> or <paramref name="file"/> is null or empty.</exception>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="line"/> is below 1.</exception>
-  public MissingProject(string path, string solutionFile, int line)
+  public MissingProject(string path, string file, int line)
   {
     ArgumentException.ThrowIfNullOrEmpty(path);
-    ArgumentException.ThrowIfNullOrEmpty(solutionFile);
+    ArgumentException.ThrowIfNullOrEmpty(file);
     if (line < 1)
     {
-      throw new ArgumentOutOfRangeException(nameof(line), line, "Solution line is 1-based.");
+      throw new ArgumentOutOfRangeException(nameof(line), line, "File line is 1-based.");
     }
 
     Path = path.Replace('\\', '/');
-    SolutionFile = solutionFile.Replace('\\', '/');
+    File = file.Replace('\\', '/');
     Line = line;
   }
 
-  /// <summary>The project path as written in the solution.</summary>
+  /// <summary>The solution entry path or the referenced project path relative to the read root.</summary>
   public string Path { get; }
 
   /// <summary>The file that names <see cref="Path"/>: the solution, or the file declaring the <c>ProjectReference</c>.</summary>
-  public string SolutionFile { get; }
+  public string File { get; }
 
-  /// <summary>The 1-based line of the element that names the project.</summary>
+  /// <summary>The 1-based line of the declaration that names the project.</summary>
   public int Line { get; }
 }

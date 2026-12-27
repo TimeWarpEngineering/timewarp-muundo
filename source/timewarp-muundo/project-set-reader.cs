@@ -5,7 +5,7 @@
 // A file is read by its extension: .slnx and .sln are solutions, .csproj is a project. A directory
 // that holds a .slnx reads it; otherwise one that holds a .sln reads that; otherwise every *.csproj
 // under it (ProjectDiscovery has the skip rule). Several solutions of one kind in a directory pick
-// the one named after the directory, as SolutionReader.Resolve always has.
+// the one named after the directory.
 // A project read follows ProjectReference items transitively, including ones a Directory.Build.props
 // declares. A relative include is relative to the project's directory, as MSBuild evaluates items. An
 // include that still contains $( is not followed. SolutionReader reports an unresolved node name
@@ -51,7 +51,7 @@ internal static class ProjectSetReader
   /// The one solution file with <paramref name="extension"/> in <paramref name="directory"/>, or
   /// <see langword="null"/> when there is none.
   /// </summary>
-  internal static string? FindSolution(string directory, string extension, string argument)
+  private static string? FindSolution(string directory, string extension, string argument)
   {
     string[] matches = Directory.EnumerateFiles(directory)
       .Where(file => HasExtension(file, extension))
@@ -100,12 +100,13 @@ internal static class ProjectSetReader
       }
     }
 
-    string[] unlisted = ProjectDiscovery.FindProjects(root)
-      .Where(file => !seenPaths.Contains(file))
-      .Select(file => RelativeTo(root, file))
-      .ToArray();
-
-    return new ProjectSet(ProjectSetKind.Solution, solutionPath, root, projects, missing, unlisted);
+    return new ProjectSet
+    (
+      ProjectSetKind.Solution, solutionPath, root, projects, missing,
+      () => ProjectDiscovery.FindProjects(root)
+        .Where(file => !seenPaths.Contains(file))
+        .Select(file => RelativeTo(root, file))
+    );
   }
 
   private static ProjectSet FromDirectory(string directory, string argument)
@@ -125,7 +126,7 @@ internal static class ProjectSetReader
       projects.Add(entry);
     }
 
-    return new ProjectSet(ProjectSetKind.Directory, directory, directory, projects, [], []);
+    return new ProjectSet(ProjectSetKind.Directory, directory, directory, projects, [], static () => []);
   }
 
   private static ProjectSet FromProject(string projectPath)
@@ -169,7 +170,7 @@ internal static class ProjectSetReader
       .Select(item => new MissingProject(RelativeTo(root, item.Project), RelativeTo(root, item.DeclaringFile), item.Line))
       .ToArray();
 
-    return new ProjectSet(ProjectSetKind.Project, projectPath, root, projects, missingProjects, []);
+    return new ProjectSet(ProjectSetKind.Project, projectPath, root, projects, missingProjects, static () => []);
   }
 
   private static ProjectSetEntry EntryUnder(string root, string file)

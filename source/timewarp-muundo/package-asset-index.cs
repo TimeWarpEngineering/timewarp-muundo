@@ -13,10 +13,10 @@ namespace TimeWarp.Muundo;
 
 internal sealed class PackageAssetIndex
 {
-  private readonly string? FileReason;
+  private readonly UnknownPackageKindReason? FileReason;
   private readonly Dictionary<string, bool> SourceOnlyById;
 
-  private PackageAssetIndex(string? fileReason, Dictionary<string, bool> sourceOnlyById)
+  private PackageAssetIndex(UnknownPackageKindReason? fileReason, Dictionary<string, bool> sourceOnlyById)
   {
     FileReason = fileReason;
     SourceOnlyById = sourceOnlyById;
@@ -27,7 +27,7 @@ internal sealed class PackageAssetIndex
     string path = Path.Combine(projectDirectory, "obj", "project.assets.json");
     if (!File.Exists(path))
     {
-      return new PackageAssetIndex(UnknownPackageKind.AssetsFileAbsent, new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
+      return Absent(UnknownPackageKindReason.AssetsFileAbsent);
     }
 
     try
@@ -38,34 +38,25 @@ internal sealed class PackageAssetIndex
     }
     catch (JsonException)
     {
-      return Absent(UnknownPackageKind.AssetsFileUnreadable);
+      return Absent(UnknownPackageKindReason.AssetsFileUnreadable);
     }
     catch (IOException)
     {
-      return Absent(UnknownPackageKind.AssetsFileUnreadable);
+      return Absent(UnknownPackageKindReason.AssetsFileUnreadable);
     }
   }
 
-  internal bool TryClassify(string packageId, out bool sourceOnly, out string? unknownReason)
+  // A known package answers whether it is source-only.
+  internal union Classification(bool, UnknownPackageKindReason);
+
+  internal Classification TryClassify(string packageId)
   {
-    if (FileReason is not null)
-    {
-      sourceOnly = false;
-      unknownReason = FileReason;
-      return false;
-    }
-
-    if (!SourceOnlyById.TryGetValue(packageId, out sourceOnly))
-    {
-      unknownReason = UnknownPackageKind.PackageAbsent;
-      return false;
-    }
-
-    unknownReason = null;
-    return true;
+    if (FileReason is { } reason) return reason;
+    if (SourceOnlyById.TryGetValue(packageId, out bool sourceOnly)) return sourceOnly;
+    return UnknownPackageKindReason.PackageAbsent;
   }
 
-  private static PackageAssetIndex Absent(string reason)
+  private static PackageAssetIndex Absent(UnknownPackageKindReason reason)
   {
     return new PackageAssetIndex(reason, new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
   }
