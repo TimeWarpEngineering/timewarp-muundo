@@ -7,6 +7,8 @@
 // inferred local, foreach, out var, or deconstruction is not an edge. A qualified name is walked
 // on the left as well as the right, so a generic argument there counts. Array rank sizes and
 // function-pointer parameter types are walked too. A member access that binds to a type is a use.
+// Extension calls and unqualified members imported with using static add no edge to their
+// declaring type because neither names that type.
 // The from-namespace is the enclosing namespace declaration. The from-symbol is the enclosing
 // member; a field or event field uses its first declarator, because the declaration itself has
 // no symbol. Lambdas and local functions are skipped on the way out.
@@ -21,7 +23,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
   private readonly string SolutionDirectory;
   private readonly IReadOnlyList<string> PackageFolders;
   private readonly string? TreePackageId;
-  private readonly bool ExcludeSourcePackageTypes;
+  private readonly bool SolutionNamespacesOnly;
   private readonly NamespaceGraphBuilder Builder;
 
   internal NamespaceUseWalker
@@ -31,7 +33,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     string solutionDirectory,
     IReadOnlyList<string> packageFolders,
     string? treePackageId,
-    bool excludeSourcePackageTypes,
+    bool solutionNamespacesOnly,
     NamespaceGraphBuilder builder
   )
   {
@@ -40,7 +42,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     SolutionDirectory = solutionDirectory;
     PackageFolders = packageFolders;
     TreePackageId = treePackageId;
-    ExcludeSourcePackageTypes = excludeSourcePackageTypes;
+    SolutionNamespacesOnly = solutionNamespacesOnly;
     Builder = builder;
   }
 
@@ -159,7 +161,6 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
   private void DeclareSymbol(ISymbol? symbol)
   {
     if (symbol is null) return;
-    if (ExcludeSourcePackageTypes && SourcePackageFiles.IsPackageOnly(symbol, PackageFolders)) return;
     INamespaceSymbol? namespaceSymbol = symbol.ContainingNamespace;
     if (namespaceSymbol is null) return;
     string? packageId = SourcePackageFiles.IdOf(symbol, PackageFolders) ?? TreePackageId;
@@ -183,7 +184,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     while (type is IArrayTypeSymbol array) type = array.ElementType;
     while (type is IPointerTypeSymbol pointer) type = pointer.PointedAtType;
     if (type.TypeKind is TypeKind.Error or TypeKind.TypeParameter or TypeKind.Dynamic) return;
-    if (ExcludeSourcePackageTypes && SourcePackageFiles.IsPackageOnly(type, PackageFolders)) return;
+    if (SolutionNamespacesOnly && !type.Locations.Any(location => location.IsInSource)) return;
 
     INamespaceSymbol namespaceSymbol = type.ContainingNamespace;
     if (namespaceSymbol is null || namespaceSymbol.IsGlobalNamespace) return;
@@ -193,13 +194,13 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     if (string.Equals(from, to, StringComparison.Ordinal)) return;
 
     string? packageId = SourcePackageFiles.IdOf(type, PackageFolders);
-    FileLinePositionSpan span = expression.GetLocation().GetLineSpan();
+    FileLinePositionSpan span = expression.GetLocation().GetMappedLineSpan();
     int line = span.StartLinePosition.Line + 1;
     Builder.AddUse
     (
       from,
       to,
-      Relative(expression.SyntaxTree.FilePath),
+      Relative(span.Path),
       line < 1 ? 1 : line,
       expression.SpanStart,
       FromSymbol(expression),
@@ -325,7 +326,9 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
   private string Relative(string? filePath)
   {
     if (string.IsNullOrEmpty(filePath)) return "generated";
-    string relative = Path.GetRelativePath(SolutionDirectory, filePath);
+    string relative = Path.IsPathFullyQualified(filePath)
+      ? Path.GetRelativePath(SolutionDirectory, filePath)
+      : filePath;
     return relative.Length == 0 ? "generated" : relative.Replace('\\', '/');
   }
 }

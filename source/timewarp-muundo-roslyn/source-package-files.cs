@@ -82,27 +82,6 @@ internal static class SourcePackageFiles
     return null;
   }
 
-  internal static bool IsPackageOnly(ISymbol symbol, IReadOnlyList<string> packageFolders)
-  {
-    bool sawSource = false;
-    foreach (Location location in symbol.Locations)
-    {
-      if (location.SourceTree is null) continue;
-      sawSource = true;
-      if (!TryGetId(location.SourceTree.FilePath, packageFolders, out _)) return false;
-    }
-
-    return sawSource;
-  }
-
-  internal static bool IsGeneratorOutput(string? filePath)
-  {
-    if (string.IsNullOrEmpty(filePath)) return false;
-    string normalized = filePath.Replace('\\', '/');
-    return normalized.Contains("/obj/", StringComparison.OrdinalIgnoreCase)
-      && normalized.Contains("/generated/", StringComparison.OrdinalIgnoreCase);
-  }
-
   private static bool TrySplitPackage(string relative, out string packageId)
   {
     packageId = "";

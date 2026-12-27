@@ -4,7 +4,7 @@
 #:property DynamicCodeSupport=true
 
 #region Purpose
-// Source-generated trees are included unless the caller leaves them out.
+// Source-generated trees contribute namespace uses.
 #endregion
 #region Design
 // A block namespace, not a file-scoped one: the runfile's top-level return has to sit above the
@@ -49,47 +49,26 @@ public class Generated_Given_
     Edge(result, "Emitted", "AppNs").Kind.ShouldBe(ObservedEdgeKind.NamespaceUse);
     (Edge(result, "Emitted", "AppNs").Evidence.ToSymbol ?? "").ShouldContain("Marker");
     Edge(result, "CheckedIn", "AppNs").Kind.ShouldBe(ObservedEdgeKind.NamespaceUse);
+    Edge(result, "Emitted", "AppNs").Evidence.File.ShouldBe("app/Widget.razor");
+    Edge(result, "Emitted", "AppNs").Evidence.Line.ShouldBe(42);
+    Edge(result, "CheckedIn", "AppNs").Evidence.File.ShouldBe("app/checked-in.g.cs");
     Node(result, "CheckedIn").Projects.ShouldBe(["app"]);
     await Task.CompletedTask;
   }
 
   [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
-  public static async Task Excluded_Should_DropOnlyTheGeneratedTree()
-  {
-    NamespaceReadResult result = NamespaceReader.Read
-    (
-      Path.Combine(Fixture(), "generated.slnx"),
-      new NamespaceReadOptions { ExcludeGeneratedCode = true }
-    );
-
-    result.ProjectFailures.ShouldBeEmpty();
-    result.Graph.Nodes.Select(node => node.Name).ShouldNotContain("Emitted");
-    result.Graph.Edges.Count(edge => edge.From == "Emitted").ShouldBe(0);
-    Edge(result, "CheckedIn", "AppNs").Evidence.File.ShouldBe("app/checked-in.g.cs");
-    await Task.CompletedTask;
-  }
-
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
-  public static async Task Excluded_Should_DropSdkDocumentsUnderObj()
+  public static async Task SharedNamespace_Should_FilterEachTypeBeforeCountingUses()
   {
     string path = Path.Combine(Fixture(), "generated.slnx");
-    NamespaceReadResult included = NamespaceReader.Read
-    (
-      path,
-      new NamespaceReadOptions { SolutionNamespacesOnly = false }
-    );
-    Edge(included, "<global>", "System.Runtime.Versioning").Kind.ShouldBe(ObservedEdgeKind.NamespaceUse);
+    NamespaceReadResult namespaceReadResult = NamespaceReader.Read(path);
+    ObservedEdge localObservedEdge = Edge(namespaceReadResult, "Emitted", "System");
+    localObservedEdge.Evidence.ToSymbol.ShouldBe("System.LocalMarker");
+    localObservedEdge.Evidence.AdditionalCount.ShouldBe(0);
 
-    NamespaceReadResult excluded = NamespaceReader.Read
-    (
-      path,
-      new NamespaceReadOptions { ExcludeGeneratedCode = true, SolutionNamespacesOnly = false }
-    );
-
-    excluded.ProjectFailures.ShouldBeEmpty();
-    excluded.Graph.Edges.Count(edge => edge.To == "System.Runtime.Versioning").ShouldBe(0);
-    excluded.Graph.Edges.Count(edge => edge.From == "<global>").ShouldBe(0);
-    Edge(excluded, "CheckedIn", "AppNs").Evidence.File.ShouldBe("app/checked-in.g.cs");
+    NamespaceReadResult wideNamespaceReadResult = NamespaceReader.Read(path, new NamespaceReadOptions { SolutionNamespacesOnly = false });
+    ObservedEdge wideObservedEdge = Edge(wideNamespaceReadResult, "Emitted", "System");
+    wideObservedEdge.Evidence.ToSymbol.ShouldBe("System.DateTime");
+    wideObservedEdge.Evidence.AdditionalCount.ShouldBe(1);
     await Task.CompletedTask;
   }
 
