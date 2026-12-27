@@ -40,6 +40,36 @@ public class Read_Given_
   }
 
   [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
+  public static async Task MalformedProject_Should_WarnAndDrawTheOtherProject()
+  {
+    string root = Directory.CreateTempSubdirectory("muundo-draw-").FullName;
+    try
+    {
+      string solution = Path.Combine(root, "sample.slnx");
+      string broken = Path.Combine(root, "broken.csproj");
+      string healthy = Path.Combine(root, "healthy.csproj");
+      await File.WriteAllTextAsync(solution, """
+        <Solution><Project Path="broken.csproj" /><Project Path="healthy.csproj" /></Solution>
+        """);
+      await File.WriteAllTextAsync(broken, "<Project>");
+      await File.WriteAllTextAsync(healthy, "<Project />");
+      SolutionFile solutionFile = new(root, solution, [broken, healthy]);
+
+      ModelReading modelReading = new ObservedPackageReader().Read(solutionFile).ShouldHaveSingleItem();
+
+      modelReading.Svg.ShouldNotBeNull().ShouldContain("healthy");
+      modelReading.Elements.Keys.ShouldContain("project:healthy");
+      DiagramDiagnostic warningDiagramDiagnostic = modelReading.Diagnostics.ShouldHaveSingleItem();
+      warningDiagramDiagnostic.DiagramDiagnosticSeverity.ShouldBe(DiagramDiagnosticSeverity.Warning);
+      warningDiagramDiagnostic.Message.ShouldContain("broken.csproj");
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
+  }
+
+  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task CleanSolution_Should_DrawOneReadingWithProjectElements()
   {
     SolutionFile solutionFile = Solution("clean", "app/app.csproj", "lib/lib.csproj");

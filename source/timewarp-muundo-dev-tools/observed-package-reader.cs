@@ -10,6 +10,7 @@
 // there); it does not restore or build. Package nodes are left out so the drawing shows the projects.
 // Elements maps each project node id to its project file, so a click copies
 // `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved project reference is info.
+// An unreadable project produces a warning on the .slnx at line 0 and the drawing still renders.
 // The Diagrams source pane shows the .slnx and highlights a diagnostic's line in it, so a diagnostic
 // declared in the .slnx keeps that line, and one declared in another file (a ProjectReference in a
 // project, an include in Directory.Build.props) sits on the .slnx at line 0 with the declaring file
@@ -56,6 +57,15 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
             solutionFile,
             Path.Combine(solutionDirectory, missingProject.SolutionFile),
             missingProject.Line
+          )
+        ),
+        .. solutionReadResult.ProjectFailures.Select
+        (
+          projectReadFailure => DiagramDiagnostic.Warning
+          (
+            $"Unreadable project: {projectReadFailure.Path} — {string.Join(", ", projectReadFailure.Diagnostics)}",
+            solutionFile.RelativePath,
+            0
           )
         ),
         .. solutionReadResult.UnresolvedReferences

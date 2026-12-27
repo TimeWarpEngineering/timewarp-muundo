@@ -23,6 +23,8 @@
 
 ## Notes
 
+Fix pass 2 merged origin/master at 61cd1db12 into the task branch to clear the CI conflict. Kept unreadable-project warnings alongside the project-only filter and updated the incoming malformed-project test to expect the prefixed key `project:healthy`.
+
 Confirmed the three findings against the claimed tree. The readme sentence had moved to line 97. The packaged DevTools viewport tries the full data-id before splitting it into tokens. Using that exact id in Elements preserves spaces and keeps the copied name free of the prefix.
 
 ## Results
@@ -39,8 +41,8 @@ DevTools now reports unresolved project references only and keeps missing-projec
 
 - Smoke — Open a solution with a project named `My App`, an unresolved project reference and an unresolved package include. Click the project in the observed package diagram.
 - Expect — The click copies `My App.csproj:1 — My App` for a root-level project. Only the project reference has an informational note.
-- `./bin/dev build` passed with warnings and zero errors.
-- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8 tests, including the rendered id and reference for a spaced project name.
+- `./bin/dev build` passed after conflict resolution with 989 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed all 9 tests after conflict resolution, including the unreadable-project warning and the rendered id and reference for a spaced project name.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` passed 13 tests.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9 tests after reviewing and updating the snapshots. All retained the same view boxes, labels and element counts.
 - Chromium smoke passed with the packaged DevTools Diagrams beta.9 viewport in a local harness. Pointer events on a fixture SVG with `project:app` and a renamed `project:My App` selected both full ids and sent the expected references to a clipboard stub.

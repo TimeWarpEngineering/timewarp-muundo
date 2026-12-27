@@ -15,8 +15,17 @@ internal static class SlnxDocument
 
   internal static IReadOnlyList<ProjectEntry> Load(string solutionPath)
   {
-    XDocument document = XDocument.Load(solutionPath, LoadOptions.SetLineInfo);
-    if (document.Root is null || !string.Equals(document.Root.Name.LocalName, "Solution", StringComparison.Ordinal))
+    XDocument solutionXDocument;
+    try
+    {
+      solutionXDocument = XDocument.Load(solutionPath, LoadOptions.SetLineInfo);
+    }
+    catch (XmlException xmlException)
+    {
+      throw new XmlException($"'{solutionPath}' is not valid XML.", xmlException, xmlException.LineNumber, xmlException.LinePosition);
+    }
+
+    if (solutionXDocument.Root is null || !string.Equals(solutionXDocument.Root.Name.LocalName, "Solution", StringComparison.Ordinal))
     {
       throw new InvalidOperationException($"'{solutionPath}' has no Solution root.");
     }
@@ -24,7 +33,7 @@ internal static class SlnxDocument
     string solutionDirectory = Path.GetDirectoryName(Path.GetFullPath(solutionPath))
       ?? throw new InvalidOperationException($"'{solutionPath}' has no directory.");
     List<ProjectEntry> projects = [];
-    ReadElements(document.Root, parentFolder: null, projects, solutionDirectory);
+    ReadElements(solutionXDocument.Root, parentFolder: null, projects, solutionDirectory);
     return projects;
   }
 
