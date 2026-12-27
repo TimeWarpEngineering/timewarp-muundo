@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-09:** `.gitignore` check repeats work per rule on every solution read.
-- [ ] **RR-roslyn-08:** Loading starts a new build host process for each project it opens.
+- [x] **RR-core-09:** `.gitignore` check repeats work per rule on every solution read.
+- [x] **RR-roslyn-08:** Loading starts a new build host process for each project it opens.
 
 ## What to do
 
