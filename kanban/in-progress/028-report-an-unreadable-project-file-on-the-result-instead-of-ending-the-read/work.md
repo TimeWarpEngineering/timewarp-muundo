@@ -15,6 +15,7 @@ Task 028 implementer, 2026-12-27, after task 027.
 
 Verified the XML loads in ProjectFileReader and SlnxDocument and the exception documentation on SolutionReader. Direct project discovery also parses references before the graph read. It now stops traversal at an unreadable file and retains that entry for the graph read. Assembly name lookup skips failed entries. When Roslyn and core both report a path, conformance uses the core diagnostic once. The four-argument constructor is public so Roslyn can still put load messages first after the type moves to core.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:29:32Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 735f14ce-7445-456f-bcc2-403d01914ced, max-turns 120, artifacts verdict.json — 2026-12-27T01:31:59Z
 
 ## Results
 
@@ -32,3 +33,7 @@ SolutionReader now reports unreadable project files on SolutionReadResult.Projec
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.failures.cs` passed 3/3, including a malformed import after a valid reference.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 1/1.
 - `ganda repo audit --fix` passed 48 checks after splitting the tests to meet the 500-line cap. Three warnings remain for build code style, CI coverage and the unmatched _Imports.cs path.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
