@@ -140,7 +140,7 @@ internal static class ProjectSetReader
       string current = pending.Dequeue();
       if (!File.Exists(current)) continue;
       string projectDirectory = Path.GetDirectoryName(current) ?? string.Empty;
-      foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(current))
+      foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(current, out _))
       {
         if (!reference.IsProject) continue;
         string include = reference.Include.Trim().Replace('\\', '/');

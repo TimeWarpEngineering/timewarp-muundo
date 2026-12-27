@@ -6,6 +6,7 @@
 // the usual input. ListProjects (ProjectSetReader) turns the input into a ProjectSet, and Read
 // walks that set. Projects in the set become Project nodes with the set's parent. A file that is
 // not on disk is reported on the result and skipped, so one missing project does not fail the read.
+// Resolve edges only after the full set of readable targets is known.
 // Package kind comes from PackageAssetIndex. The same reference declared twice keeps the evidence
 // that sorts first by file path, then line, so the graph does not depend on import order. A node
 // name that contains $( is left off the graph and reported on UnresolvedReferences. A package name
@@ -33,12 +34,13 @@ public static class SolutionReader
   /// </summary>
   /// <param name="path">The solution file, the project file, or a directory.</param>
   /// <returns>
-  /// The graph, any missing projects, any package whose kind is unknown, any include whose node name contains
+  /// The graph, any missing or unreadable projects, any package whose kind is unknown, any include whose node name contains
   /// <c>$(</c>, and, for a solution, the project files on disk it does not list.
   /// </returns>
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
   /// </exception>
+  /// <exception cref="XmlException">Thrown when the solution contains malformed XML. The message names its path.</exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static SolutionReadResult Read(string path)
   {
@@ -61,18 +63,28 @@ public static class SolutionReader
     List<UnknownPackageKind> unknown = [];
     List<UnresolvedReference> unresolved = [];
 
+    List<ProjectReadFailure> failures = [];
     Dictionary<string, string> targets = new(StringComparer.Ordinal);
+    List<(ProjectSetEntry Project, IReadOnlyList<ProjectFileReader.DeclaredReference> References)> readable = [];
     List<ObservedEdge> unresolvedEdges = [];
-    foreach (ProjectSetEntry project in projects.Projects)
+    foreach (ProjectSetEntry projectSetEntry in projects.Projects)
     {
-      if (File.Exists(project.FullPath)) targets.Add(project.Name, project.FullPath);
+      accumulator.AddProject(projectSetEntry.Name, projectSetEntry.Parent);
+      if (!File.Exists(projectSetEntry.FullPath)) continue;
+      IReadOnlyList<ProjectFileReader.DeclaredReference> references = ProjectFileReader.Read(projectSetEntry.FullPath, out string? diagnostic);
+      if (diagnostic is not null)
+      {
+        failures.Add(new ProjectReadFailure(projectSetEntry.Name, RelativeTo(root, projectSetEntry.FullPath), [diagnostic]));
+        continue;
+      }
+
+      targets.Add(projectSetEntry.Name, projectSetEntry.FullPath);
+      readable.Add((projectSetEntry, references));
     }
 
-    foreach (ProjectSetEntry project in projects.Projects)
+    foreach ((ProjectSetEntry projectSetEntry, IReadOnlyList<ProjectFileReader.DeclaredReference> references) in readable)
     {
-      accumulator.AddProject(project.Name, project.Parent);
-      if (!targets.ContainsKey(project.Name)) continue;
-      ReadProject(project, root, accumulator, unknown, unresolved, targets, unresolvedEdges);
+      ReadProject(projectSetEntry, references, root, accumulator, unknown, unresolved, targets, unresolvedEdges);
     }
 
     return new SolutionReadResult
@@ -84,6 +96,10 @@ public static class SolutionReader
       projects.UnlistedProjects
     )
     {
+      ProjectFailures = failures
+        .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
+        .ThenBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
+        .ToArray(),
       UnresolvedProjectEdges = unresolvedEdges
         .OrderBy(edge => edge.From, StringComparer.Ordinal)
         .ThenBy(edge => edge.To, StringComparer.Ordinal)
@@ -101,6 +117,7 @@ public static class SolutionReader
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
   /// </exception>
+  /// <exception cref="XmlException">Thrown when the solution contains malformed XML. The message names its path.</exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static ProjectSet ListProjects(string path)
   {
@@ -142,6 +159,7 @@ public static class SolutionReader
   private static void ReadProject
   (
     ProjectSetEntry project,
+    IReadOnlyList<ProjectFileReader.DeclaredReference> references,
     string solutionDirectory,
     GraphAccumulator accumulator,
     List<UnknownPackageKind> unknown,
@@ -154,7 +172,7 @@ public static class SolutionReader
     PackageAssetIndex assets = PackageAssetIndex.Load(projectDirectory);
     Dictionary<(string To, ObservedEdgeKind Kind), GraphEvidence> edges = new();
 
-    foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(project.FullPath))
+    foreach (ProjectFileReader.DeclaredReference reference in references)
     {
       GraphEvidence evidence = new(RelativeTo(solutionDirectory, reference.File), reference.Line);
       string to;

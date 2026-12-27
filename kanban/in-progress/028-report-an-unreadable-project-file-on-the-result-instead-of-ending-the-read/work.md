@@ -1,0 +1,33 @@
+## Goal (implementer restatement)
+
+- Report an unreadable project file on the result instead of ending the read.
+- RR-core-04: One malformed file ends the read and the error does not name it.
+- Move `ProjectReadFailure` from the Roslyn package to core.
+- A malformed solution file still throws, with its path in the message.
+- A malformed project is named on the result, and the DevTools drawing still shows the other projects.
+- Conformance already fails on that list.
+- Check that each place still looks as described before changing it. The review read snapshot 720d86197.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Task 028 implementer, 2026-12-27, after task 027.
+
+Verified the XML loads in ProjectFileReader and SlnxDocument and the exception documentation on SolutionReader. Direct project discovery also parses references before the graph read. It now stops traversal at an unreadable file and retains that entry for the graph read. Assembly name lookup skips failed entries. When Roslyn and core both report a path, conformance uses the core diagnostic once. The four-argument constructor is public so Roslyn can still put load messages first after the type moves to core.
+
+## Results
+
+SolutionReader now reports unreadable project files on SolutionReadResult.ProjectFailures using the ProjectReadFailure type shared with Roslyn. Other projects keep their edges, and references to unreadable targets remain unresolved. DevTools draws the graph with a warning for each failed project. Conformance fails on those projects. Malformed .slnx XML still throws an XmlException with the solution path and the original cause.
+
+### How to validate
+
+- Smoke by reading a solution containing a truncated project and a healthy sibling through SolutionReader, ObservedPackageReader and SolutionConformance. Then truncate the solution itself and repeat the read.
+- Expect the broken project path and diagnostics on the result, the healthy project in the SVG, and one conformance failure for that file. Expect the broken solution path in the exception.
+- `./bin/dev build` passed with analyzer warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1/1, including diagnostic ordering.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` passed 20/20 before splitting out the new cases.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8/8.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 18/18 before splitting out the new case.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.failures.cs` passed 3/3, including a malformed import after a valid reference.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 1/1.
+- `ganda repo audit --fix` passed 48 checks after splitting the tests to meet the 500-line cap. Three warnings remain for build code style, CI coverage and the unmatched _Imports.cs path.

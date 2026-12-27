@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-04:** One malformed file ends the read and the error does not name it.
+- [x] **RR-core-04:** One malformed file ends the read and the error does not name it.
 
 ## What to do
 

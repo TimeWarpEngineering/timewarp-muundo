@@ -58,6 +58,15 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
             missingProject.Line
           )
         ),
+        .. solutionReadResult.ProjectFailures.Select
+        (
+          projectReadFailure => DiagramDiagnostic.Warning
+          (
+            $"Unreadable project: {projectReadFailure.Path} — {string.Join(", ", projectReadFailure.Diagnostics)}",
+            solutionFile.RelativePath,
+            0
+          )
+        ),
         .. solutionReadResult.UnresolvedReferences.Select
         (
           unresolvedReference => Diagnostic
