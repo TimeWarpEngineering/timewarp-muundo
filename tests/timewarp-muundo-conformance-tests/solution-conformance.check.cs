@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:project $(SourceDirectory)timewarp-muundo-pele/timewarp-muundo-pele.csproj
 #:project $(SourceDirectory)timewarp-muundo-conformance/timewarp-muundo-conformance.csproj
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 #:property DynamicCodeSupport=true
@@ -14,7 +15,8 @@
 #endregion
 
 using TimeWarp.Muundo.Conformance;
-using TimeWarp.Muundo.Roslyn;
+using TimeWarp.Muundo.Pele;
+using TimeWarp.Pele.Diagrams.Package;
 using TimeWarp.Ramani.Packages;
 
 #if !JARIBU_MULTI
@@ -54,6 +56,15 @@ public class Check_Given_
     result.Violations[0].RuleId.ShouldBe("PK010");
     result.Violations[0].Evidence.File.ShouldBe("app/app.csproj");
     result.Violations[1].Evidence.File.ShouldBe("app/app.cs");
+    result.Errors.Count.ShouldBe(2);
+    result.Violations[0].ObservedPair.ShouldBe(new ObservedNamePair("app", "lib"));
+    result.NamespaceReadResult.Graph.Edges.ShouldContain(result.Violations[1].ObservedEdge);
+    PackageDiagram packageDiagram = ObservedPackageDiagram.ToDiagram
+    (
+      result.SolutionReadResult.Graph,
+      result.Violations.Select(conformanceViolation => conformanceViolation.ObservedPair)
+    );
+    packageDiagram.Edges.ShouldHaveSingleItem().PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
     result.UnclaimedNames.ShouldBeEmpty();
     result.MissingProjects.ShouldBeEmpty();
     result.ProjectFailures.ShouldBeEmpty();
@@ -320,9 +331,8 @@ public class Check_Given_
     result.UnlistedProjects.Single(item => item.Path == "lib/lib.csproj").IsError.ShouldBeFalse();
     AssertUnjudged(result, "app", "lib", "app/app.csproj", LineOf(fixture, "app/app.csproj", "$(LibraryRoot)"));
 
-    NamespaceReadResult namespaces = NamespaceReader.Read(solution);
-    namespaces.ProjectsOutsideSet.ShouldHaveSingleItem().ShouldBe("lib/lib.csproj");
-    namespaces.Graph.Edges.ShouldContain(edge => edge.From == "App" && edge.To == "Lib");
+    result.NamespaceReadResult.ProjectsOutsideSet.ShouldHaveSingleItem().ShouldBe("lib/lib.csproj");
+    result.NamespaceReadResult.Graph.Edges.ShouldContain(observedEdge => observedEdge.From == "App" && observedEdge.To == "Lib");
     await Task.CompletedTask;
   }
 

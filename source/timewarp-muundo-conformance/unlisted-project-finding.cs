@@ -16,7 +16,7 @@ public sealed class UnlistedProjectFinding
   /// <param name="solutionFile">The solution file name.</param>
   /// <param name="isError">Whether this finding fails the check.</param>
   /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> or <paramref name="solutionFile"/> is null or empty.</exception>
-  public UnlistedProjectFinding(string path, string solutionFile, bool isError)
+  internal UnlistedProjectFinding(string path, string solutionFile, bool isError)
   {
     ArgumentException.ThrowIfNullOrEmpty(path);
     ArgumentException.ThrowIfNullOrEmpty(solutionFile);

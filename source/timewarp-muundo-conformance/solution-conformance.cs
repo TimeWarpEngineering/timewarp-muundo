@@ -15,6 +15,8 @@
 // is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
 // assembly-name map read that set. Edges without readable targets fail before model binding. A project
 // file the solution does not list is a warning unless the options make it an error.
+// For unknown package kinds, a Depends can allow the fallback reference even when a source package
+// would require a merge. Ask Ramani about both kinds before accepting such an edge.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -37,8 +39,7 @@ public static class SolutionConformance
   /// <see langword="null"/> reports both as warnings.
   /// </param>
   /// <returns>
-  /// The refused edges, with file and line, the names no package claims, missing projects,
-  /// projects that failed to load or compile, includes left off the graph, and unlisted projects.
+  /// Both reader results and the findings and errors from judging their edges.
   /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
@@ -68,6 +69,9 @@ public static class SolutionConformance
     AddProjectEdges(projects, assemblies, edges);
     AddNamespaceEdges(namespaces.Graph, edges);
 
+    Dictionary<(string Project, string PackageId), UnknownPackageKind> unknownKinds =
+      projects.UnknownPackageKinds.ToDictionary(unknownPackageKind => (unknownPackageKind.Project, unknownPackageKind.PackageId));
+    List<UnknownPackageKind> unknownKindErrors = [];
     List<ConformanceViolation> violations = [];
     List<UnclaimedNameFinding> unclaimed = [];
     Dictionary<string, GraphEvidence> evidence = new(StringComparer.Ordinal);
@@ -75,17 +79,27 @@ public static class SolutionConformance
 
     foreach (MappedEdge edge in edges)
     {
-      Remember(evidence, edge.Dependency.From, edge.Evidence);
-      Remember(evidence, edge.Dependency.To, edge.Evidence);
+      Remember(evidence, edge.ObservedDependency.From, edge.ObservedEdge.Evidence);
+      Remember(evidence, edge.ObservedDependency.To, edge.ObservedEdge.Evidence);
 
-      PackageConformanceResult one = PackageConformance.Check(definition, [edge.Dependency]);
+      PackageConformanceResult one = PackageConformance.Check(definition, [edge.ObservedDependency]);
       if (one.Violations.Count > 0)
       {
         PackageViolation violation = one.Violations[0];
         violations.Add
         (
-          new ConformanceViolation(violation.FromPackage, violation.ToPackage, violation.RuleId, edge.Evidence)
+          new ConformanceViolation(violation.FromPackage, violation.ToPackage, violation.RuleId, edge.ObservedEdge)
         );
+      }
+      else if (edge.ObservedEdge.Kind == ObservedEdgeKind.PackageReference &&
+               one.UnclaimedNames.Count == 0 &&
+               unknownKinds.TryGetValue((edge.ObservedEdge.From, edge.ObservedEdge.To), out UnknownPackageKind? unknownPackageKind))
+      {
+        ObservedDependency sourceObservedDependency = new(edge.ObservedDependency.From, edge.ObservedDependency.To, ObservedDependencyKind.SourcePackage);
+        if (PackageConformance.Check(definition, [sourceObservedDependency]).Violations.Count > 0)
+        {
+          unknownKindErrors.Add(unknownPackageKind);
+        }
       }
 
       foreach (string name in one.UnclaimedNames)
@@ -113,20 +127,7 @@ public static class SolutionConformance
       .Select(path => new UnlistedProjectFinding(path, solutionFile, checkOptions.UnlistedProjectsAreErrors))
       .ToArray();
 
-    return new ConformanceCheckResult
-    (
-      violations,
-      unclaimed,
-      projects.MissingProjects,
-      projects.ProjectFailures.Concat(namespaces.ProjectFailures)
-        .DistinctBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
-        .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
-        .ThenBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
-        .ToArray(),
-      projects.UnresolvedReferences,
-      unlisted,
-      projects.UnresolvedProjectEdges
-    );
+    return new ConformanceCheckResult(projects, namespaces, violations, unclaimed, unlisted, unknownKindErrors);
   }
 
   private static void AddProjectEdges
@@ -147,7 +148,7 @@ public static class SolutionConformance
       ObservedDependencyKind kind = edge.Kind == ObservedEdgeKind.SourcePackage
         ? ObservedDependencyKind.SourcePackage
         : ObservedDependencyKind.Reference;
-      edges.Add(new MappedEdge(new ObservedDependency(from, to, kind), edge.Evidence));
+      edges.Add(new MappedEdge(new ObservedDependency(from, to, kind), edge));
     }
   }
 
@@ -158,7 +159,7 @@ public static class SolutionConformance
       ObservedDependencyKind kind = edge.SourcePackageId is null
         ? ObservedDependencyKind.Reference
         : ObservedDependencyKind.SourcePackage;
-      edges.Add(new MappedEdge(new ObservedDependency(edge.From, edge.To, kind), edge.Evidence));
+      edges.Add(new MappedEdge(new ObservedDependency(edge.From, edge.To, kind), edge));
     }
   }
 
@@ -209,5 +210,5 @@ public static class SolutionConformance
     unclaimed.Add(new UnclaimedNameFinding(name, isError, site));
   }
 
-  private readonly record struct MappedEdge(ObservedDependency Dependency, GraphEvidence Evidence);
+  private readonly record struct MappedEdge(ObservedDependency ObservedDependency, ObservedEdge ObservedEdge);
 }

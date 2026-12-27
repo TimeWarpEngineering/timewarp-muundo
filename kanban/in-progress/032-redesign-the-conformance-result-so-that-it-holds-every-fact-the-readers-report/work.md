@@ -1,0 +1,36 @@
+## Goal (implementer restatement)
+
+Redesign the conformance result so that it holds every fact the readers report
+- **RR-conformance-08:** The check drops the list of packages whose kind is unknown.
+- **RR-conformance-09:** Delete the five-argument result constructor; derive `HasErrors` from errors, not text.
+- **RR-diagrams-01:** The result of a conformance check cannot be drawn as violations; the two sides use different names.
+Decide the whole shape of the result and the options here, so that task 033 and task 034 only add to it (`synthesis.md`, root cause B):
+- the result holds the two read results
+- each violation carries the observed edge, with the names the drawing uses
+- `HasErrors` and the message both come from one list of errors
+- an unknown package kind is an error when the model binds that package and the edge passed as an ordinary reference
+
+Done when: a test draws the violations of the `refused` fixture and finds a violation edge.
+- Check that each place still looks as described before changing it. The review read snapshot 720d86197.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Task 032 implementation in the claimed worktree.
+
+## Notes
+
+The current checker had two public constructors and an internal constructor for unresolved project edges. The single internal constructor now takes both reader results and keeps the combined, path-deduplicated failure view. Finding constructors are internal. Existing warning options still apply. No new option is needed for a reference whose verdict depends on package kind.
+
+## Results
+
+Conformance checks retain both reader results, including their graphs and unknown package kinds. A violation exposes the original edge and its observed name pair so Pele can mark it without another read. When Ramani accepts an ordinary reference but would refuse a source package, an unknown kind fails the check. The error list supplies both the verdict and the failure message.
+
+### How to validate
+
+- Smoke by running the two conformance test files below in order.
+- Expect the refused fixture to mark the observed app to lib edge as a violation while reporting App and Lib in the message. Expect unknown kinds to remain visible for unbound and already refused packages without adding a second error.
+- `./bin/dev build` passed with analyzer warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17 of 17.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2 of 2.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three advisories on build code style, CI coverage and the unmatched _Imports.cs pattern in .editorconfig.

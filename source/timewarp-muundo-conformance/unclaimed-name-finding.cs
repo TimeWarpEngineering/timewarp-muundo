@@ -16,7 +16,7 @@ public sealed class UnclaimedNameFinding
   /// <param name="isError">Whether this finding fails the check.</param>
   /// <param name="evidence">The first file and line that mention <paramref name="name"/>, or <see langword="null"/>.</param>
   /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is null or empty.</exception>
-  public UnclaimedNameFinding(string name, bool isError, GraphEvidence? evidence)
+  internal UnclaimedNameFinding(string name, bool isError, GraphEvidence? evidence)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     Name = name;

@@ -25,6 +25,58 @@ public class Failures_Given_
   internal static void Register() => RegisterTests<Failures_Given_>();
 
   [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task UnknownPackageKind_Should_FailOnlyWhenTheReferenceNeedsAKnownKind()
+  {
+    string root = Directory.CreateTempSubdirectory("muundo-unknown-").FullName;
+    try
+    {
+      string project = Path.Combine(root, "app.csproj");
+      await File.WriteAllTextAsync(project, """
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net11.0</TargetFramework>
+            <AssemblyName>Consumer</AssemblyName>
+          </PropertyGroup>
+          <ItemGroup><PackageReference Include="Library" Version="1.0.0" /></ItemGroup>
+        </Project>
+        """);
+
+      PackageModelDefinition dependsPackageModelDefinition = PackageModel.Named("Fixture")
+        .Package("App").BoundTo("Consumer").Done()
+        .Package("Lib").BoundTo("Library").Done()
+        .Depends("App", "Lib")
+        .Build();
+      ConformanceCheckResult conformanceCheckResult = SolutionConformance.Check(dependsPackageModelDefinition, project);
+      UnknownPackageKind unknownPackageKind = conformanceCheckResult.UnknownPackageKinds.ShouldHaveSingleItem();
+      unknownPackageKind.Project.ShouldBe("app");
+      unknownPackageKind.PackageId.ShouldBe("Library");
+      conformanceCheckResult.UnknownKindErrors.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);
+      conformanceCheckResult.Violations.ShouldBeEmpty();
+      conformanceCheckResult.HasErrors.ShouldBeTrue();
+      conformanceCheckResult.Errors.ShouldContain(error => error.Contains(unknownPackageKind.Reason, StringComparison.Ordinal));
+      conformanceCheckResult.FailureMessage.ShouldBe(string.Join('\n', conformanceCheckResult.Errors));
+
+      PackageModelDefinition unboundPackageModelDefinition = PackageModel.Named("Fixture").Package("App").BoundTo("Consumer").Done().Build();
+      ConformanceCheckResult unboundConformanceCheckResult = SolutionConformance.Check(unboundPackageModelDefinition, project);
+      unboundConformanceCheckResult.UnknownPackageKinds.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);
+      unboundConformanceCheckResult.UnknownKindErrors.ShouldBeEmpty();
+      unboundConformanceCheckResult.FailureMessage.ShouldNotContain(unknownPackageKind.Reason);
+
+      PackageModelDefinition refusedPackageModelDefinition = PackageModel.Named("Fixture")
+        .Package("App").BoundTo("Consumer").Done()
+        .Package("Lib").BoundTo("Library").Done()
+        .Build();
+      ConformanceCheckResult refusedConformanceCheckResult = SolutionConformance.Check(refusedPackageModelDefinition, project);
+      refusedConformanceCheckResult.Violations.ShouldHaveSingleItem().RuleId.ShouldBe("PK010");
+      refusedConformanceCheckResult.UnknownKindErrors.ShouldBeEmpty();
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task MalformedProject_Should_FailOnceWithItsPath()
   {
     string root = Directory.CreateTempSubdirectory("muundo-check-").FullName;
