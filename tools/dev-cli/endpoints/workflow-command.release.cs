@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // Ported from timewarp-pele tools/dev-cli/endpoints/workflow-command.release.cs (muundo task 009).
-// The pinned TimeWarp.Nuru.DevCli (4.0.0-beta.22) ships the pieces (TagAssertion, CiRunPromotion,
+// The pinned TimeWarp.Nuru.DevCli ships the pieces (TagAssertion, CiRunPromotion,
 // CheckVersionCommand, PackableProjectService) but no workflow command and no push-source setting.
 // Release promotes the Packages-* artifact of the successful workflow.yml run for HEAD and never
 // rebuilds. Check Version reads the default feed (nuget.org; .tools/timewarp/dev-cli/dev.jsonc sets no

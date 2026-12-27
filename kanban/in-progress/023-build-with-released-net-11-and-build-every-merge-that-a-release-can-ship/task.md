@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-01:** CI builds, tests, and publishes with a .NET 11 release candidate after GA.
-- [ ] **RR-build-release-02:** A readme-only, logo-only, or `.editorconfig`-only merge blocks the next release.
-- [ ] **RR-build-release-13:** Documentation drift: package count and DevCli version in comments.
+- [x] **RR-build-release-01:** CI builds, tests, and publishes with a .NET 11 release candidate after GA.
+- [x] **RR-build-release-02:** A readme-only, logo-only, or `.editorconfig`-only merge blocks the next release.
+- [x] **RR-build-release-13:** Documentation drift: package count and DevCli version in comments.
 
 ## What to do
 
