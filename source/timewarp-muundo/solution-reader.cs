@@ -15,7 +15,6 @@
 // project named x. Named edges stay on the graph. UnresolvedProjectEdges lists targets missing
 // from the readable set. Literal paths must match the listed path. With a property in the directory,
 // only the unique project name is known. PropertyGroups are not read. Evidence files are relative to the set's root.
-// Resolve is public so a caller that needs the same .slnx does not keep a second copy of this rule.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -75,8 +74,8 @@ public static class SolutionReader
       IReadOnlyList<ProjectFileReader.DeclaredReference> references = ProjectFileReader.Read(projectSetEntry.FullPath, out (string? File, string Message)? diagnostic);
       if (diagnostic is { } failure)
       {
-        string message = failure.File is null ? failure.Message : $"{RelativeTo(root, failure.File)}: {failure.Message}";
-        failures.Add(new ProjectReadFailure(projectSetEntry.Name, RelativeTo(root, projectSetEntry.FullPath), [message]));
+        string message = failure.File is null ? failure.Message : $"{ProjectSetReader.RelativeTo(root, failure.File)}: {failure.Message}";
+        failures.Add(new ProjectReadFailure(projectSetEntry.Name, ProjectSetReader.RelativeTo(root, projectSetEntry.FullPath), [message]));
         continue;
       }
 
@@ -89,14 +88,7 @@ public static class SolutionReader
       ReadProject(projectSetEntry, references, root, accumulator, unknown, unresolved, targets, unresolvedEdges);
     }
 
-    return new SolutionReadResult
-    (
-      accumulator.ToGraph(),
-      projects.MissingProjects,
-      unknown,
-      unresolved,
-      projects.UnlistedProjects
-    )
+    return new SolutionReadResult(accumulator.ToGraph(), projects, unknown, unresolved)
     {
       ProjectFailures = failures
         .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
@@ -126,38 +118,6 @@ public static class SolutionReader
     return ProjectSetReader.Read(path);
   }
 
-  /// <summary>
-  /// Resolves <paramref name="path"/> to the full path of one <c>.slnx</c> file.
-  /// A directory with a single <c>.slnx</c> uses that file. A directory with several uses the file named after the directory.
-  /// </summary>
-  /// <param name="path">A <c>.slnx</c> file, or a directory that contains one.</param>
-  /// <returns>The full path of the solution file.</returns>
-  /// <exception cref="ArgumentException">
-  /// Thrown when <paramref name="path"/> is not a <c>.slnx</c> file, contains no <c>.slnx</c> file, or contains several and none is named after the directory.
-  /// </exception>
-  public static string Resolve(string path)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    string full = Path.GetFullPath(path);
-    if (File.Exists(full))
-    {
-      if (!full.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
-      {
-        throw new ArgumentException($"Expected a .slnx file. '{path}' is not one.", nameof(path));
-      }
-
-      return full;
-    }
-
-    if (!Directory.Exists(full))
-    {
-      throw new ArgumentException($"'{path}' is not a .slnx file or a directory.", nameof(path));
-    }
-
-    return ProjectSetReader.FindSolution(full, ".slnx", path)
-      ?? throw new ArgumentException($"'{path}' contains no .slnx file.", nameof(path));
-  }
-
   private static void ReadProject
   (
     ProjectSetEntry project,
@@ -176,7 +136,7 @@ public static class SolutionReader
 
     foreach (ProjectFileReader.DeclaredReference reference in references)
     {
-      GraphEvidence evidence = new(RelativeTo(solutionDirectory, reference.File), reference.Line);
+      GraphEvidence evidence = new(ProjectSetReader.RelativeTo(solutionDirectory, reference.File), reference.Line);
       string to;
       ObservedEdgeKind kind;
       if (reference.IsProject)
@@ -233,13 +193,13 @@ public static class SolutionReader
     List<UnknownPackageKind> unknown
   )
   {
-    if (!assets.TryClassify(packageId, out bool sourceOnly, out string? reason))
+    PackageAssetIndex.Classification classification = assets.TryClassify(packageId);
+    if (classification is UnknownPackageKindReason reason)
     {
-      unknown.Add(new UnknownPackageKind(project, packageId, reason ?? UnknownPackageKind.PackageAbsent));
-      return ObservedEdgeKind.PackageReference;
+      unknown.Add(new UnknownPackageKind(project, packageId, reason));
     }
 
-    return sourceOnly ? ObservedEdgeKind.SourcePackage : ObservedEdgeKind.PackageReference;
+    return classification is true ? ObservedEdgeKind.SourcePackage : ObservedEdgeKind.PackageReference;
   }
 
   private static int CompareEvidence(GraphEvidence left, GraphEvidence right)
@@ -261,7 +221,7 @@ public static class SolutionReader
       new UnresolvedReference
       (
         reference.Include.Trim(),
-        RelativeTo(solutionDirectory, reference.File),
+        ProjectSetReader.RelativeTo(solutionDirectory, reference.File),
         reference.Line,
         kind
       )
@@ -279,12 +239,6 @@ public static class SolutionReader
     return Path.GetFileNameWithoutExtension(normalized);
   }
 
-  private static string RelativeTo(string solutionDirectory, string fullPath)
-  {
-    string relative = Path.GetRelativePath(solutionDirectory, fullPath);
-    return relative.Replace('\\', '/');
-  }
-
   private sealed class GraphAccumulator
   {
     private readonly Dictionary<(string Name, ObservedNodeKind Kind), ObservedNode> Nodes = new();
@@ -292,17 +246,17 @@ public static class SolutionReader
 
     internal void AddProject(string name, string? parent)
     {
-      AddNode(new ObservedNode(name, ObservedNodeKind.Project, parent), rejectParentChange: true);
+      AddNode(new ObservedNode(name, ObservedNodeKind.Project, parent));
     }
 
     internal void AddReferencedProject(string name)
     {
-      AddNode(new ObservedNode(name, ObservedNodeKind.Project, parent: null), rejectParentChange: false);
+      AddNode(new ObservedNode(name, ObservedNodeKind.Project, parent: null));
     }
 
     internal void AddPackage(string name)
     {
-      AddNode(new ObservedNode(name, ObservedNodeKind.Package, parent: null), rejectParentChange: false);
+      AddNode(new ObservedNode(name, ObservedNodeKind.Package, parent: null));
     }
 
     internal void AddEdge(string from, string to, ObservedEdgeKind kind, GraphEvidence evidence)
@@ -315,29 +269,9 @@ public static class SolutionReader
       return new ObservedGraph(Nodes.Values, Edges);
     }
 
-    private void AddNode(ObservedNode node, bool rejectParentChange)
+    private void AddNode(ObservedNode node)
     {
-      (string Name, ObservedNodeKind Kind) key = (node.Name, node.Kind);
-      if (!Nodes.TryGetValue(key, out ObservedNode? existing))
-      {
-        Nodes.Add(key, node);
-        return;
-      }
-
-      if (!rejectParentChange) return;
-
-      // A ProjectReference can name the project before the solution entry does.
-      // The solution entry owns the folder.
-      if (existing.Parent is null)
-      {
-        Nodes[key] = node;
-        return;
-      }
-
-      if (!string.Equals(existing.Parent, node.Parent, StringComparison.Ordinal))
-      {
-        throw new InvalidOperationException($"The solution names '{node.Name}' in two folders.");
-      }
+      Nodes.TryAdd((node.Name, node.Kind), node);
     }
   }
 }

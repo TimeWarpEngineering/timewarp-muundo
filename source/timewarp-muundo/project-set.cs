@@ -14,6 +14,8 @@ namespace TimeWarp.Muundo;
 /// </summary>
 public sealed class ProjectSet
 {
+  private readonly Lazy<IReadOnlyList<string>> Unlisted;
+
   /// <summary>
   /// Creates a project set.
   /// </summary>
@@ -25,14 +27,14 @@ public sealed class ProjectSet
   /// <param name="unlistedProjects">Project files under a solution's directory that the solution does not name.</param>
   /// <exception cref="ArgumentException">Thrown when <paramref name="inputPath"/> or <paramref name="rootDirectory"/> is null or empty.</exception>
   /// <exception cref="ArgumentNullException">Thrown when a list is null.</exception>
-  public ProjectSet
+  internal ProjectSet
   (
     ProjectSetKind kind,
     string inputPath,
     string rootDirectory,
     IEnumerable<ProjectSetEntry> projects,
     IEnumerable<MissingProject> missingProjects,
-    IEnumerable<string> unlistedProjects
+    Func<IEnumerable<string>> unlistedProjects
   )
   {
     ArgumentException.ThrowIfNullOrEmpty(inputPath);
@@ -49,11 +51,11 @@ public sealed class ProjectSet
       .ThenBy(project => project.Line)
       .DistinctBy(project => project.Path)
       .ToArray();
-    UnlistedProjects = unlistedProjects
+    Unlisted = new(() => unlistedProjects()
       .Select(path => path.Replace('\\', '/'))
       .Distinct(StringComparer.Ordinal)
       .Order(StringComparer.Ordinal)
-      .ToArray();
+      .ToArray());
   }
 
   /// <summary>What the input was.</summary>
@@ -76,8 +78,8 @@ public sealed class ProjectSet
   public IReadOnlyList<MissingProject> MissingProjects { get; }
 
   /// <summary>
-  /// Project files under the solution's directory that the solution does not name, relative to
+  /// Discovered once on first access. Project files under the solution's directory that the solution does not name, relative to
   /// <see cref="RootDirectory"/> and in ordinal order. Empty unless <see cref="Kind"/> is <see cref="ProjectSetKind.Solution"/>.
   /// </summary>
-  public IReadOnlyList<string> UnlistedProjects { get; }
+  public IReadOnlyList<string> UnlistedProjects => Unlisted.Value;
 }

@@ -45,7 +45,7 @@ public class Read_Given_
     result.UnknownPackageKinds.ShouldHaveSingleItem();
     result.UnknownPackageKinds[0].Project.ShouldBe("app");
     result.UnknownPackageKinds[0].PackageId.ShouldBe("Shouldly");
-    result.UnknownPackageKinds[0].Reason.ShouldBe(UnknownPackageKind.AssetsFileAbsent);
+    result.UnknownPackageKinds[0].Reason.ShouldBe(UnknownPackageKindReason.AssetsFileAbsent);
     result.MissingProjects.ShouldBeEmpty();
     result.UnresolvedReferences.ShouldBeEmpty();
     result.Graph.Nodes.Select(node => node.Name).ShouldNotContain("TimeWarp.SourceGenerators");
@@ -81,7 +81,7 @@ public class Read_Given_
     result.Graph.Edges.ShouldBeEmpty();
     MissingProject missing = result.MissingProjects.ShouldHaveSingleItem();
     missing.Path.ShouldBe("gone/gone.csproj");
-    missing.SolutionFile.ShouldBe("missing.slnx");
+    missing.File.ShouldBe("missing.slnx");
     missing.Line.ShouldBeGreaterThan(0);
     await Task.CompletedTask;
   }
@@ -99,7 +99,7 @@ public class Read_Given_
     edge.Evidence.Line.ShouldBe(LineOf(fixture, "Directory.Build.props", "Include=\"From.Props\""));
     Node(result, "app").Parent.ShouldBe("apps");
     result.Graph.Nodes.Select(node => node.Name).ShouldNotContain("Shouldly");
-    result.UnknownPackageKinds.ShouldHaveSingleItem().Reason.ShouldBe(UnknownPackageKind.AssetsFileAbsent);
+    result.UnknownPackageKinds.ShouldHaveSingleItem().Reason.ShouldBe(UnknownPackageKindReason.AssetsFileAbsent);
     await Task.CompletedTask;
   }
 
@@ -149,7 +149,7 @@ public class Read_Given_
     (
       kind => kind.Project == "app" && kind.PackageId == "Absent.Package"
     );
-    unknown.Reason.ShouldBe(UnknownPackageKind.PackageAbsent);
+    unknown.Reason.ShouldBe(UnknownPackageKindReason.PackageAbsent);
     await Task.CompletedTask;
   }
 
@@ -161,7 +161,7 @@ public class Read_Given_
     edge.Kind.ShouldBe(ObservedEdgeKind.PackageReference);
     UnknownPackageKind unknown = result.UnknownPackageKinds.Single(kind => kind.Project == "broken");
     unknown.PackageId.ShouldBe("Absent.Package");
-    unknown.Reason.ShouldBe(UnknownPackageKind.AssetsFileUnreadable);
+    unknown.Reason.ShouldBe(UnknownPackageKindReason.AssetsFileUnreadable);
     await Task.CompletedTask;
   }
 
@@ -253,9 +253,6 @@ public class Read_Given_
       Directory.Delete(empty, true);
     }
 
-    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "readme.md")));
-    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(Path.Combine(root, "tests", "timewarp-muundo-tests", "fixtures")));
-    Should.Throw<ArgumentException>(() => SolutionReader.Resolve(" "));
     await Task.CompletedTask;
   }
 
@@ -276,7 +273,7 @@ public class Read_Given_
 
     MissingProject missing = result.MissingProjects.ShouldHaveSingleItem();
     missing.Path.ShouldBe("gone/gone.csproj");
-    missing.SolutionFile.ShouldBe("lib/lib.csproj");
+    missing.File.ShouldBe("lib/lib.csproj");
     missing.Line.ShouldBe(LineOf(fixture, "lib/lib.csproj", "Include=\"../gone/gone.csproj\""));
     result.UnlistedProjects.ShouldBeEmpty();
 
@@ -395,32 +392,6 @@ public class Read_Given_
       Edge(solutionReadResult, "app", "Again").Evidence.File.ShouldBe("app.csproj");
       solutionReadResult.MissingProjects.ShouldBeEmpty();
       solutionReadResult.UnresolvedProjectEdges.ShouldBeEmpty();
-    }
-    finally
-    {
-      Directory.Delete(root, true);
-    }
-
-    await Task.CompletedTask;
-  }
-
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.Resolve))]
-  public static async Task Resolve_Should_PreferTheSolutionNamedAfterTheDirectory()
-  {
-    string root = Path.Combine(Path.GetTempPath(), "muundo-resolve-" + Guid.NewGuid().ToString("N"));
-    Directory.CreateDirectory(root);
-    try
-    {
-      string preferred = Path.Combine(root, Path.GetFileName(root) + ".slnx");
-      string other = Path.Combine(root, "other.slnx");
-      File.WriteAllText(preferred, "<Solution />");
-      File.WriteAllText(other, "<Solution />");
-      SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));
-
-      SolutionReader.ListProjects(root + Path.DirectorySeparatorChar).InputPath.ShouldBe(Path.GetFullPath(preferred));
-
-      File.Delete(other);
-      SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));
     }
     finally
     {

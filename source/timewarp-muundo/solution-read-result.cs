@@ -10,59 +10,30 @@ namespace TimeWarp.Muundo;
 /// </summary>
 public sealed class SolutionReadResult
 {
-  /// <summary>
-  /// Creates a read result with no unlisted projects. The lists are ordered so a second read of the same files matches.
-  /// </summary>
-  /// <param name="graph">The observed graph.</param>
-  /// <param name="missingProjects">Projects the input names that are not on disk.</param>
-  /// <param name="unknownPackageKinds">Package references whose source-only-or-ordinary kind is unknown.</param>
-  /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c>.</param>
-  /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
-  public SolutionReadResult
-  (
-    ObservedGraph graph,
-    IEnumerable<MissingProject> missingProjects,
-    IEnumerable<UnknownPackageKind> unknownPackageKinds,
-    IEnumerable<UnresolvedReference> unresolvedReferences
-  )
-    : this(graph, missingProjects, unknownPackageKinds, unresolvedReferences, [])
-  {
-  }
+  private readonly ProjectSet Projects;
 
   /// <summary>
   /// Creates a read result. The lists are ordered so a second read of the same files matches.
   /// </summary>
   /// <param name="graph">The observed graph.</param>
-  /// <param name="missingProjects">Projects the input names that are not on disk.</param>
+  /// <param name="projects">The project set used to build the graph.</param>
   /// <param name="unknownPackageKinds">Package references whose source-only-or-ordinary kind is unknown.</param>
   /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c>.</param>
-  /// <param name="unlistedProjects">Project files under the solution's directory that the solution does not name.</param>
   /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
   public SolutionReadResult
   (
     ObservedGraph graph,
-    IEnumerable<MissingProject> missingProjects,
+    ProjectSet projects,
     IEnumerable<UnknownPackageKind> unknownPackageKinds,
-    IEnumerable<UnresolvedReference> unresolvedReferences,
-    IEnumerable<string> unlistedProjects
+    IEnumerable<UnresolvedReference> unresolvedReferences
   )
   {
     ArgumentNullException.ThrowIfNull(graph);
-    ArgumentNullException.ThrowIfNull(missingProjects);
+    ArgumentNullException.ThrowIfNull(projects);
     ArgumentNullException.ThrowIfNull(unknownPackageKinds);
     ArgumentNullException.ThrowIfNull(unresolvedReferences);
-    ArgumentNullException.ThrowIfNull(unlistedProjects);
-    UnlistedProjects = unlistedProjects
-      .Select(path => path.Replace('\\', '/'))
-      .Distinct(StringComparer.Ordinal)
-      .Order(StringComparer.Ordinal)
-      .ToArray();
     Graph = graph;
-    MissingProjects = missingProjects
-      .OrderBy(project => project.Path, StringComparer.Ordinal)
-      .ThenBy(project => project.Line)
-      .DistinctBy(project => project.Path)
-      .ToArray();
+    Projects = projects;
     UnknownPackageKinds = unknownPackageKinds
       .OrderBy(kind => kind.Project, StringComparer.Ordinal)
       .ThenBy(kind => kind.PackageId, StringComparer.Ordinal)
@@ -89,7 +60,7 @@ public sealed class SolutionReadResult
   /// Projects the input names that are not on disk, ordered by path: a solution entry, or a
   /// <c>ProjectReference</c> a project read reached.
   /// </summary>
-  public IReadOnlyList<MissingProject> MissingProjects { get; }
+  public IReadOnlyList<MissingProject> MissingProjects => Projects.MissingProjects;
 
   /// <summary>Package references whose kind is unknown, ordered by project then package id.</summary>
   public IReadOnlyList<UnknownPackageKind> UnknownPackageKinds { get; }
@@ -102,5 +73,5 @@ public sealed class SolutionReadResult
   /// directory and in ordinal order. The same skip rule as a directory read applies. Always empty when
   /// the input was a project or a directory with no solution.
   /// </summary>
-  public IReadOnlyList<string> UnlistedProjects { get; }
+  public IReadOnlyList<string> UnlistedProjects => Projects.UnlistedProjects;
 }
