@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-conformance-07:** Assembly names have a second, internal project-file reader; move the fact to core.
+- [x] **RR-conformance-07:** Assembly names have a second, internal project-file reader; move the fact to core.
 
 ## What to do
 
