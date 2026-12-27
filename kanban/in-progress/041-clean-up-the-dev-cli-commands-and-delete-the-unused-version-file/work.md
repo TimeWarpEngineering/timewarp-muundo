@@ -16,6 +16,7 @@ Confirmed all four findings in the claim. The release instructions are now at re
 DevCli 4.0.0-beta.31 DevTestSession calls RunSuiteAsync for an empty file list. DotNetDevTestRunner builds the same Release dotnet test invocation at the repository root as the local command. The only root solution includes all five test projects and global.json selects Microsoft.Testing.Platform. JaribuDevTestRunner requires a runfile even for its suite, so select it only for named files and use the first file as its required runfile. The workflow passes no files.
 
 The default NuGet cache has a local Amuru.Tools beta.19 build with different APIs from nuget.org. Its workflow compilation failed. Used isolated NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH directories for install and all gates. Published DevCli beta.31's Jaribu runner calls WithFile, so a local extension maps that call to published Amuru's WithTarget(RunTarget.File(...)). Remove the extension when DevCli uses the typed target. Directory.Build.targets includes the opt-in sources after NuGet defines the content path.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:32:17Z
 
 ## Results
 
