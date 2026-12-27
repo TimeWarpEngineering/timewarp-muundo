@@ -112,15 +112,20 @@ PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(
 
 `UnknownPackageKinds` lists every package the reader could not classify. If the model allows a reference but would refuse a source package, the check reports the unknown kind in `UnknownKindErrors` and fails. `Errors` supplies both the verdict and the lines of `FailureMessage`.
 
-`TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line. A name no package claims is a warning unless the option makes it an error.
+`TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line.
+
+In this example, `source/app/app.csproj` builds the `App` assembly and references both `App.Domain` and `App.Infrastructure`.
 
 ```csharp
 using TimeWarp.Muundo.Conformance;
 using TimeWarp.Ramani.Packages;
 
 PackageModelDefinition model = PackageModel.Named("App")
+  .Package("App").BoundTo("App").Done()
   .Package("Domain").BoundTo("App.Domain").Done()
   .Package("Infrastructure").BoundTo("App.Infrastructure").Done()
+  .Depends("App", "Domain")
+  .Depends("App", "Infrastructure")
   .Depends("Infrastructure", "Domain")
   .Build();
 
@@ -128,9 +133,11 @@ SolutionConformance.Check(model, "app.slnx").ThrowIfFailed();
 SolutionConformance.Check(model, "source/app/app.csproj").ThrowIfFailed();
 ```
 
-`Check` accepts the same inputs as `SolutionReader.Read`: a `.slnx` or `.sln`, a `.csproj`, or a directory with or without a solution. The input resolves once, and both readers read that one project set. A project file under a solution's directory that the solution does not list is reported on `UnlistedProjects` as a warning. Set `ConformanceCheckOptions.UnlistedProjectsAreErrors` to fail the check on it.
+`Check` accepts the same inputs as `SolutionReader.Read`: a `.slnx` or `.sln`, a `.csproj`, or a directory with or without a solution. The input resolves once, and both readers read that one project set.
 
-A project is matched by its assembly name. A namespace is matched by its namespace. A NuGet package is matched by its package id.
+A bound name matches exactly. Use the assembly name for a project, the full namespace for a namespace, and the package id for a NuGet package. Each nested namespace needs its own binding. By default an unclaimed project fails the check. Unclaimed namespaces and packages produce warnings. Set `ConformanceCheckOptions.UnclaimedErrorKinds` to choose which kinds fail.
+
+A project under the solution directory that the solution omits fails the check. List accepted files or folders in `ConformanceCheckOptions.AcceptedUnlistedPaths`, relative to the solution directory. Matching projects remain visible as warnings on `UnlistedProjects`. Each entry must match at least one unlisted project or the check fails.
 
 ## Releasing
 

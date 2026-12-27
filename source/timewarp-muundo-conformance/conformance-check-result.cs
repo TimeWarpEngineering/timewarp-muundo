@@ -3,11 +3,11 @@
 #endregion
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
-// Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
-// a project that failed to load or compile, an unresolved assembly name or project include,
-// and a project reference
-// whose target is missing, unreadable, or outside the project set always fail the check. Otherwise an edge
-// the check could not judge might look allowed.
+// Unclaimed names and unlisted projects join that message according to the check options.
+// Missing projects, load or compilation failures, and unresolved assembly names or project includes
+// always fail the check. So does a project reference whose target is missing, unreadable, or outside
+// the project set. Otherwise an edge the check could not judge might look allowed.
+// An accepted path that matches no unlisted project always fails the check.
 // An unresolved package include stays on the result and out of the failure message: the include
 // still contains $( and names no package.
 #endregion
@@ -26,6 +26,7 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<ConformanceViolation> violations,
     IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
     IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
+    IReadOnlyList<string> unmatchedPaths,
     IReadOnlyList<UnknownPackageKind> unknownKindErrors
   )
   {
@@ -40,7 +41,7 @@ public sealed class ConformanceCheckResult
       .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
       .ThenBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
       .ToArray();
-    Errors = BuildErrors();
+    Errors = BuildErrors(unmatchedPaths);
     FailureMessage = string.Join('\n', Errors);
   }
 
@@ -91,6 +92,7 @@ public sealed class ConformanceCheckResult
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
   /// Missing projects, load or compilation failures, unresolved assembly names, and unresolved project includes always count.
   /// So does a project reference whose target is missing, unreadable, or outside the project set.
+  /// An accepted path that matches no unlisted project always fails the check.
   /// </summary>
   public bool HasErrors => Errors.Count > 0;
 
@@ -106,7 +108,7 @@ public sealed class ConformanceCheckResult
     }
   }
 
-  private IReadOnlyList<string> BuildErrors()
+  private IReadOnlyList<string> BuildErrors(IReadOnlyList<string> unmatchedPaths)
   {
     List<string> lines = [];
     foreach (ConformanceViolation conformanceViolation in Violations)
@@ -128,6 +130,11 @@ public sealed class ConformanceCheckResult
       {
         lines.Add(unlistedProjectFinding.Message);
       }
+    }
+
+    foreach (string path in unmatchedPaths)
+    {
+      lines.Add($"Accepted path '{path}' matches no unlisted project.");
     }
 
     foreach (MissingProject missingProject in MissingProjects)

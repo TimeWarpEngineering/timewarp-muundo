@@ -11,10 +11,10 @@
 // returned on the result. Unresolved project includes and assembly names fail the check. A package
 // include is reported and does not fail the check, because the text still contains $( and names no
 // package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
-// recorded once, at the first edge that mentions it, then any node that never appeared on an edge
+// recorded once per kind, at the first edge that mentions it, then any node that never appeared on an edge
 // is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
 // assembly-name map read that set. Edges without readable targets fail before model binding. A project
-// file the solution does not list is a warning unless the options make it an error.
+// file the solution does not list fails the check unless an accepted path covers it.
 // For unknown package kinds, a Depends can allow the fallback reference even when a source package
 // would require a merge. Ask Ramani about both kinds before accepting such an edge.
 #endregion
@@ -36,7 +36,7 @@ public static class SolutionConformance
   /// </param>
   /// <param name="options">
   /// How to treat a name no package claims and a project the solution does not list.
-  /// <see langword="null"/> reports both as warnings.
+  /// <see langword="null"/> fails on unclaimed projects and unlisted projects.
   /// </param>
   /// <returns>
   /// Both reader results and the findings and errors from judging their edges.
@@ -76,13 +76,24 @@ public static class SolutionConformance
     List<UnknownPackageKind> unknownKindErrors = [];
     List<ConformanceViolation> violations = [];
     List<UnclaimedNameFinding> unclaimed = [];
-    Dictionary<string, GraphEvidence> evidence = new(StringComparer.Ordinal);
-    HashSet<string> seenUnclaimed = new(StringComparer.Ordinal);
+    HashSet<(string Name, ObservedNodeKind Kind)> seen = [];
+
+    void Observe(string name, ObservedNodeKind kind, GraphEvidence? evidence)
+    {
+      if (!seen.Add((name, kind)) || definition.FindPackageByBoundName(name) is not null) return;
+      unclaimed.Add(new UnclaimedNameFinding(name, kind, checkOptions.UnclaimedErrorKinds.Contains(kind), evidence));
+    }
 
     foreach (MappedEdge edge in edges)
     {
-      Remember(evidence, edge.ObservedDependency.From, edge.ObservedEdge.Evidence);
-      Remember(evidence, edge.ObservedDependency.To, edge.ObservedEdge.Evidence);
+      ObservedNodeKind fromKind = edge.ObservedEdge.Kind == ObservedEdgeKind.NamespaceUse
+        ? ObservedNodeKind.Namespace
+        : ObservedNodeKind.Project;
+      ObservedNodeKind toKind = edge.ObservedEdge.Kind is ObservedEdgeKind.PackageReference or ObservedEdgeKind.SourcePackage
+        ? ObservedNodeKind.Package
+        : fromKind;
+      Observe(edge.ObservedDependency.From, fromKind, edge.ObservedEdge.Evidence);
+      Observe(edge.ObservedDependency.To, toKind, edge.ObservedEdge.Evidence);
 
       PackageConformanceResult one = PackageConformance.Check(definition, [edge.ObservedDependency]);
       if (one.Violations.Count > 0)
@@ -103,33 +114,37 @@ public static class SolutionConformance
           unknownKindErrors.Add(unknownPackageKind);
         }
       }
+    }
 
-      foreach (string name in one.UnclaimedNames)
+    foreach ((string name, ObservedNodeKind kind) in NodeNames(projects.Graph, namespaces.Graph, assemblies)
+      .OrderBy(node => node.Name, StringComparer.Ordinal).ThenBy(node => node.Kind))
+    {
+      Observe(name, kind, null);
+    }
+
+    HashSet<string> accepted = new(StringComparer.Ordinal);
+    List<string> unmatchedPaths = [];
+    foreach (string entry in checkOptions.AcceptedUnlistedPaths)
+    {
+      string relative = entry.Replace('\\', '/').TrimEnd('/');
+      while (relative.StartsWith("./", StringComparison.Ordinal)) relative = relative[2..];
+      bool matched = false;
+      foreach (string path in projects.UnlistedProjects)
       {
-        AddUnclaimed(unclaimed, seenUnclaimed, evidence, name, checkOptions.UnclaimedNamesAreErrors);
+        if (relative != "." && path != relative && !path.StartsWith(relative + "/", StringComparison.Ordinal)) continue;
+        accepted.Add(path);
+        matched = true;
       }
-    }
 
-    List<string> leftovers = [];
-    foreach (string name in NodeNames(projects.Graph, namespaces.Graph, assemblies))
-    {
-      if (seenUnclaimed.Contains(name)) continue;
-      if (definition.FindPackageByBoundName(name) is not null) continue;
-      leftovers.Add(name);
-    }
-
-    leftovers.Sort(StringComparer.Ordinal);
-    foreach (string name in leftovers)
-    {
-      AddUnclaimed(unclaimed, seenUnclaimed, evidence, name, checkOptions.UnclaimedNamesAreErrors);
+      if (!matched) unmatchedPaths.Add(entry);
     }
 
     string solutionFile = Path.GetFileName(projectSet.InputPath);
     UnlistedProjectFinding[] unlisted = projects.UnlistedProjects
-      .Select(path => new UnlistedProjectFinding(path, solutionFile, checkOptions.UnlistedProjectsAreErrors))
+      .Select(path => new UnlistedProjectFinding(path, solutionFile, !accepted.Contains(path)))
       .ToArray();
 
-    return new ConformanceCheckResult(projects, namespaces, violations, unclaimed, unlisted, unknownKindErrors);
+    return new ConformanceCheckResult(projects, namespaces, violations, unclaimed, unlisted, unmatchedPaths, unknownKindErrors);
   }
 
   private static void AddProjectEdges
@@ -164,51 +179,23 @@ public static class SolutionConformance
     }
   }
 
-  private static HashSet<string> NodeNames
+  private static IEnumerable<(string Name, ObservedNodeKind Kind)> NodeNames
   (
     ObservedGraph projects,
     ObservedGraph namespaces,
     IReadOnlyDictionary<string, string> assemblies
   )
   {
-    HashSet<string> names = new(StringComparer.Ordinal);
     foreach (ObservedNode node in projects.Nodes)
     {
-      if (node.Kind != ObservedNodeKind.Project) names.Add(node.Name);
-      else if (assemblies.TryGetValue(node.Name, out string? assembly)) names.Add(assembly);
+      if (node.Kind != ObservedNodeKind.Project) yield return (node.Name, node.Kind);
+      else if (assemblies.TryGetValue(node.Name, out string? assembly)) yield return (assembly, node.Kind);
     }
 
     foreach (ObservedNode node in namespaces.Nodes)
     {
-      if (node.Kind == ObservedNodeKind.Namespace)
-      {
-        names.Add(node.Name);
-      }
+      if (node.Kind == ObservedNodeKind.Namespace) yield return (node.Name, node.Kind);
     }
-
-    return names;
-  }
-
-  private static void Remember(Dictionary<string, GraphEvidence> evidence, string name, GraphEvidence site)
-  {
-    if (!evidence.ContainsKey(name))
-    {
-      evidence.Add(name, site);
-    }
-  }
-
-  private static void AddUnclaimed
-  (
-    List<UnclaimedNameFinding> unclaimed,
-    HashSet<string> seen,
-    Dictionary<string, GraphEvidence> evidence,
-    string name,
-    bool isError
-  )
-  {
-    if (!seen.Add(name)) return;
-    GraphEvidence? site = evidence.TryGetValue(name, out GraphEvidence found) ? found : null;
-    unclaimed.Add(new UnclaimedNameFinding(name, isError, site));
   }
 
   private readonly record struct MappedEdge(ObservedDependency ObservedDependency, ObservedEdge ObservedEdge);
