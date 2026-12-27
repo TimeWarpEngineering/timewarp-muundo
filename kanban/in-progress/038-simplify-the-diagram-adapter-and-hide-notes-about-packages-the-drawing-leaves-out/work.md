@@ -23,7 +23,7 @@
 
 ## Notes
 
-Fix pass 2 merged origin/master at 61cd1db12 into the task branch to clear the CI conflict. Kept unreadable-project warnings alongside the project-only filter and updated the incoming malformed-project test to expect the prefixed key `project:healthy`.
+Fix pass 2 merged origin/master at 637ca0d61 (including 61cd1db12) into the task branch to clear the CI conflict. Kept unreadable-project warnings alongside the project-only filter and updated the incoming malformed-project test to expect the prefixed key `project:healthy`.
 
 Confirmed the three findings against the claimed tree. The readme sentence had moved to line 97. The packaged DevTools viewport tries the full data-id before splitting it into tokens. Using that exact id in Elements preserves spaces and keeps the copied name free of the prefix.
 
