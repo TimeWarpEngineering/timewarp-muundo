@@ -28,7 +28,7 @@ Done when: both projects build and run in CI with no extra package references.
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 The original packages built with `./bin/dev build`. The Conformance consumer restored but failed to compile with MSBL001 from Microsoft.Build.Locator. Removing registration and trying `PrivateAssets="none"` exposed the second failure at runtime. Roslyn could not find BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll. Packing the workspace Content items under their existing target paths and copying them with a buildTransitive target fixed the check.
@@ -96,5 +96,7 @@ Kept the reporting of projects outside the input set and removed the obsolete re
 - Counts: bug 0, suggestion 0, nit 1 (0 open, 0 fixed, 1 wontfix).
 - Outcome: accepted-exceptions. M1 (nit, wontfix): the skip sentence in the `workflow-command.cs` Design region and the `workflow.yml` header do not name the package smoke step. The Design region's pipeline line and the printed pipeline do.
 - The goal restatement matches the task. No misread.
-- The review ran no build, test or audit. CI has not run on this branch yet, and it is the first end-to-end run of the new workflow step.
-- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Round 2, roster `general`, reviewer-claude (claude-opus-5-6), at 2c2edc1. Scope: the published Amuru API fix (6bb8017) and the merge of 9e547cf (943c22d). No new findings. M1 stays wontfix.
+- Final counts and outcome are unchanged: 0 open, 1 wontfix, accepted-exceptions.
+- The reviews ran no build, test or audit. CI run 52034099261 passed at 943c22d, including both packed consumers. The only later commit changes this file.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/disposition.md`.
