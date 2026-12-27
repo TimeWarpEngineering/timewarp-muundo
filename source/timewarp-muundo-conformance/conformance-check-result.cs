@@ -4,8 +4,9 @@
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
 // Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
-// a project the namespace reader could not compile, and an unresolved project include are always
-// errors, because the edges of a project that did not load are absent and must not look allowed.
+// a project that failed to load or compile, an unresolved project include, and a project reference
+// whose target is missing or outside the project set always fail the check. Otherwise an edge
+// the check could not judge might look allowed.
 // An unresolved package include stays on the result and out of the failure message: the include
 // still contains $( and names no package.
 #endregion
@@ -97,6 +98,7 @@ public sealed class ConformanceCheckResult
     );
   }
 
+  /// <summary>Project references whose target is missing or outside the project set.</summary>
   public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; }
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
@@ -131,7 +133,8 @@ public sealed class ConformanceCheckResult
 
   /// <summary>
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
-  /// A missing project, a project that failed to compile, or an unresolved project include counts.
+  /// Missing projects, load or compilation failures, and unresolved project includes always count.
+  /// So does a project reference whose target is missing or outside the project set.
   /// </summary>
   public bool HasErrors => FailureMessage.Length > 0;
 

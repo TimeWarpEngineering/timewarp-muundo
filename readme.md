@@ -55,7 +55,7 @@ using TimeWarp.Muundo.Roslyn;
 NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 ```
 
-`NamespaceReader.Read` accepts the same inputs as `SolutionReader.Read` and opens the same projects, so the two graphs agree on which projects exist.
+`NamespaceReader.Read` and `SolutionReader.Read` start from the same `ProjectSet`. MSBuild can load additional projects. `NamespaceReader.Read` lists each extra project it walks in `ProjectsOutsideSet`.
 
 Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.
 

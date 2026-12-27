@@ -19,6 +19,10 @@ Report every project reference that leads outside the project set, and fail the 
 - Test a file name that the model happens to bind. All four must fail the check.
 - Check that each place still looks as described before changing it. Skipped imports are not part of this task. Stop before a release.
 
+- Round 1 M1 and M2. Document the shared starting set, extra projects walked by MSBuild, and references that always fail conformance.
+- Round 1 M3. Test a literal reference to an unlisted project that shares a listed project's file name.
+- Round 1 M4. Run and record the core and Roslyn reader tests alongside conformance.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
@@ -35,6 +39,17 @@ SolutionReader keeps named project edges on the graph and reports missing or out
 
 - Smoke by running the conformance test file below. Its outside fixture reads app.csproj directly and through solutions that include or omit lib. It also checks a missing target and a model binding the file stem.
 - Expect the four incomplete reads to fail at the declaring file and line. The listed property target passes. The extra Roslyn project and the App to Lib namespace use remain visible.
-- `./bin/dev build` passed with 1,012 warnings and zero errors.
-- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 16 tests. The fixture source files are inputs without a JARIBU_MULTI guard.
-- `ganda repo audit --fix` passed with 47 checks passed, zero failures and four warnings.
+- Smoke the literal.slnx case with the same conformance file. Expect the reference to other/lib.csproj to fail with its file and line even though lib/lib.csproj is listed.
+- `./bin/dev build` passed with 1,015 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1 test.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` passed all 3 tests.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` passed all 4 tests.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed all 2 tests.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed all 9 tests.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` passed all 14 tests.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed all 7 tests.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 17 tests.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed all 4 tests.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` passed all 18 tests.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/source-package-files.try-get-id.cs` passed all 3 tests.
+- `ganda repo audit --fix` passed with 48 checks passed, zero failures and three advisory warnings.

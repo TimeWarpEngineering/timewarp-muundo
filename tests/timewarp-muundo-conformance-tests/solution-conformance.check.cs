@@ -327,6 +327,16 @@ public class Check_Given_
   }
 
   [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task LiteralReference_Should_FailWhenOnlyTheFileNameMatchesAListedProject()
+  {
+    string fixture = Fixture("outside");
+    ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), Path.Combine(fixture, "literal.slnx"));
+    const string file = "literal/literal.csproj";
+    AssertUnjudged(result, "literal", "lib", file, LineOf(fixture, file, "../other/lib.csproj"));
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task MissingTarget_Should_FailAtTheReferenceEvenWithoutASolutionEntry()
   {
     string fixture = Fixture("outside");
