@@ -3,7 +3,7 @@ name: CI/CD
 # Thin trigger. The pipeline lives in C# — invoke the runfile, not ./bin/dev.
 # bin/dev is gitignored, so a fresh CI checkout does not have it. The factory
 # `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
-# push/PR: clean -> build -> test. The Release build packs the four libraries into
+# push/PR: clean -> build -> test. The Release build packs the libraries into
 # artifacts/packages (source/Directory.Build.props). A green master push uploads those
 # nupkgs as Packages-N and fails if none is there, so `dev release` can find them.
 # release: promote the CI-built Packages-* artifact (no rebuild) and push it to nuget.org.
@@ -16,24 +16,7 @@ on:
     # no paths filter. The factory workflow command skips self-install, clean,
     # build, and test on a pull request whose every path is a declared
     # non-build path (PullRequestBuildClassifier from TimeWarp.Nuru.DevCli).
-    paths:
-      - 'source/**'
-      - 'tests/**'
-      - 'tools/**'
-      - '.github/workflows/**'
-      - 'Directory.Build.props'
-      - 'Directory.Packages.props'
-      - 'Directory.*.props'
-      - 'Directory.*.targets'
-      - 'nuget.config'
-      - 'global.json'
-      - '**/*.cs'
-      - '**/*.csproj'
-      - '**/*.slnx'
-      - '**/*.sln'
-      - 'msbuild/**'
-      - 'BannedSymbols.txt'
-      - 'install-ganda.cs'
+    paths-ignore: ['kanban/**']
   pull_request:
     # No paths filter: every pull request reports CI. The pipeline decides what to run.
     branches: [ master, main, 'feature/**' ]
@@ -116,12 +99,10 @@ jobs:
           fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
 
       # TimeWarp packages (Nuru 4.0.0-beta.12, Amuru 3, Terminal 2) ship net11.0 only.
-      # .NET 11 is at RC until GA, so the preview quality is needed to resolve it.
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-          dotnet-quality: 'preview'
 
       - name: Validate break-glass confirmation
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
