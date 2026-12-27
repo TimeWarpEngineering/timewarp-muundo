@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-08:** The build prints 993 warnings and none can fail it.
+- [x] **RR-build-release-08:** The build prints 993 warnings and none can fail it.
 
 ## What to do
 
