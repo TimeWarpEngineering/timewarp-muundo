@@ -25,7 +25,7 @@ public sealed class ConformanceCheckResult
   /// <param name="unclaimedNames">Observed names no package claims, in first-seen order.</param>
   /// <param name="missingProjects">Projects the input names that are not on disk.</param>
   /// <param name="projectFailures">Projects that failed to load or compiled with errors.</param>
-  /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c> and were left off the graph.</param>
+  /// <param name="unresolvedReferences">Assembly names and reference includes with unresolved properties.</param>
   /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
   public ConformanceCheckResult
   (
@@ -46,7 +46,7 @@ public sealed class ConformanceCheckResult
   /// <param name="unclaimedNames">Observed names no package claims, in first-seen order.</param>
   /// <param name="missingProjects">Projects the solution names that are not on disk.</param>
   /// <param name="projectFailures">Projects that failed to load or compiled with errors.</param>
-  /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c> and were left off the graph.</param>
+  /// <param name="unresolvedReferences">Assembly names and reference includes with unresolved properties.</param>
   /// <param name="unlistedProjects">Project files under the solution's directory that the solution does not list.</param>
   /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
   public ConformanceCheckResult
@@ -114,8 +114,8 @@ public sealed class ConformanceCheckResult
   public IReadOnlyList<ProjectReadFailure> ProjectFailures { get; }
 
   /// <summary>
-  /// Includes whose node name contains <c>$(</c> and were left off the graph.
-  /// A project include fails the check. A package include is reported here and does not.
+  /// Assembly names and reference includes with unresolved properties.
+  /// An unresolved assembly name or project include fails the check. A package include is reported here and does not.
   /// </summary>
   public IReadOnlyList<UnresolvedReference> UnresolvedReferences { get; }
 
@@ -133,7 +133,7 @@ public sealed class ConformanceCheckResult
 
   /// <summary>
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
-  /// Missing projects, load or compilation failures, and unresolved project includes always count.
+  /// Missing projects, load or compilation failures, unresolved assembly names, and unresolved project includes always count.
   /// So does a project reference whose target is missing, unreadable, or outside the project set.
   /// </summary>
   public bool HasErrors => FailureMessage.Length > 0;
@@ -204,6 +204,12 @@ public sealed class ConformanceCheckResult
 
     foreach (UnresolvedReference reference in unresolvedReferences)
     {
+      if (reference.Kind == UnresolvedReferenceKind.AssemblyName)
+      {
+        lines.Add($"Unresolved assembly name '{reference.Include}' at {reference.File}:{reference.Line}");
+        continue;
+      }
+
       if (reference.Kind != UnresolvedReferenceKind.Project) continue;
       lines.Add($"Unresolved project reference '{reference.Include}' at {reference.File}:{reference.Line}");
     }

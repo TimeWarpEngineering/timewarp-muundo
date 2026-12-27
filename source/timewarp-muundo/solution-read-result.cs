@@ -18,7 +18,7 @@ public sealed class SolutionReadResult
   /// <param name="graph">The observed graph.</param>
   /// <param name="projects">The project set used to build the graph.</param>
   /// <param name="unknownPackageKinds">Package references whose source-only-or-ordinary kind is unknown.</param>
-  /// <param name="unresolvedReferences">Includes whose node name contains <c>$(</c>.</param>
+  /// <param name="unresolvedReferences">Assembly names and includes whose node name contains <c>$(</c>.</param>
   /// <exception cref="ArgumentNullException">Thrown when a parameter is null.</exception>
   public SolutionReadResult
   (
@@ -65,7 +65,7 @@ public sealed class SolutionReadResult
   /// <summary>Package references whose kind is unknown, ordered by project then package id.</summary>
   public IReadOnlyList<UnknownPackageKind> UnknownPackageKinds { get; }
 
-  /// <summary>Includes whose node name contains <c>$(</c>, ordered by file, then line, then include.</summary>
+  /// <summary>Assembly names and includes whose node name contains <c>$(</c>, ordered by file, then line, then include.</summary>
   public IReadOnlyList<UnresolvedReference> UnresolvedReferences { get; }
 
   /// <summary>

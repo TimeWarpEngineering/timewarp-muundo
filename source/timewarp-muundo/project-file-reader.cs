@@ -1,5 +1,5 @@
 #region Purpose
-// Collects ProjectReference and PackageReference items from a project file and the props it imports.
+// Collects the assembly name and ProjectReference and PackageReference items from a project file and the props it imports.
 #endregion
 #region Design
 // The reader does not evaluate MSBuild. It reads the project file, the nearest Directory.Build.props
@@ -13,56 +13,53 @@
 // After those two substitutions, SolutionReader leaves off the graph an Include whose node name
 // contains $(. A package name is the Include text. A project name is the file name without an
 // extension, so $(SourceDirectory)x/x.csproj stays a project named x. The include is reported on
-// UnresolvedReferences with the declaring file and line. PropertyGroups are not read.
+// UnresolvedReferences with the declaring file and line. The last nonempty unconditional
+// AssemblyName wins in import order. Keep its source so an unevaluated name can be reported.
 #endregion
 
 namespace TimeWarp.Muundo;
 
-internal static class ProjectFileReader
+internal sealed class ProjectFileReader
 {
   internal readonly record struct DeclaredReference(bool IsProject, string Include, string File, int Line);
 
-  internal static IReadOnlyList<DeclaredReference> Read(string projectPath, out (string? File, string Message)? diagnostic)
+  internal readonly record struct AssemblyDeclaration(string Value, string File, int Line);
+
+  private readonly List<DeclaredReference> ReferencesList = [];
+
+  internal IReadOnlyList<DeclaredReference> References => ReferencesList;
+  internal AssemblyDeclaration? LastAssemblyDeclaration { get; private set; }
+  internal (string? File, string Message)? Diagnostic { get; private set; }
+
+  internal ProjectFileReader(string projectPath)
   {
+    if (!File.Exists(projectPath)) return;
+    string directory = Path.GetDirectoryName(projectPath) ?? string.Empty;
+    HashSet<string> visited = new(StringComparer.Ordinal);
     try
     {
-      diagnostic = null;
-      return ReadAll(projectPath);
+      ReadFile(visited, projectPath, PathOfFileAbove("Directory.Build.props", directory));
+      ReadFile(visited, projectPath, projectPath);
+      ReadFile(visited, projectPath, PathOfFileAbove("Directory.Build.targets", directory));
+      return;
     }
     catch (XmlException xmlException)
     {
       string file = Uri.TryCreate(xmlException.SourceUri, UriKind.Absolute, out Uri? sourceUri) && sourceUri.IsFile
         ? sourceUri.LocalPath
         : projectPath;
-      diagnostic = (file, xmlException.Message);
+      Diagnostic = (file, xmlException.Message);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      diagnostic = (null, exception.Message);
+      Diagnostic = (null, exception.Message);
     }
 
-    return [];
+    ReferencesList.Clear();
+    LastAssemblyDeclaration = null;
   }
 
-  private static IReadOnlyList<DeclaredReference> ReadAll(string projectPath)
-  {
-    string fullProject = Path.GetFullPath(projectPath);
-    string directory = Path.GetDirectoryName(fullProject) ?? string.Empty;
-    HashSet<string> visited = new(StringComparer.Ordinal);
-    List<DeclaredReference> references = [];
-    ReadFile(fullProject, PathOfFileAbove("Directory.Build.props", directory), references, visited);
-    ReadFile(fullProject, fullProject, references, visited);
-    ReadFile(fullProject, PathOfFileAbove("Directory.Build.targets", directory), references, visited);
-    return references;
-  }
-
-  private static void ReadFile
-  (
-    string projectPath,
-    string? file,
-    List<DeclaredReference> references,
-    HashSet<string> visited
-  )
+  private void ReadFile(HashSet<string> visited, string projectPath, string? file, bool conditional = false)
   {
     if (file is null || !visited.Add(file) || !File.Exists(file)) return;
     XDocument document = XDocument.Load(file, LoadOptions.SetLineInfo);
@@ -74,7 +71,18 @@ internal static class ProjectFileReader
       if (string.Equals(localName, "Import", StringComparison.Ordinal))
       {
         string? import = ResolveImport(projectPath, file, element.Attribute("Project")?.Value);
-        ReadFile(projectPath, import, references, visited);
+        ReadFile(visited, projectPath, import, conditional || IsConditional(element));
+        continue;
+      }
+
+      if (localName == "AssemblyName" && element.Parent?.Name.LocalName == "PropertyGroup")
+      {
+        string value = element.Value.Trim();
+        if (!conditional && !IsConditional(element) && value.Length > 0)
+        {
+          LastAssemblyDeclaration = new AssemblyDeclaration(value, file, LineOf(element));
+        }
+
         continue;
       }
 
@@ -86,7 +94,7 @@ internal static class ProjectFileReader
       {
         if (!element.AncestorsAndSelf().Any(ancestorXElement => ancestorXElement.Attribute("Condition") is not null))
         {
-          RemoveReference(references, isProject, removeXAttribute.Value.Trim());
+          RemoveReference(ReferencesList, isProject, removeXAttribute.Value.Trim());
         }
 
         continue;
@@ -96,8 +104,15 @@ internal static class ProjectFileReader
       if (string.IsNullOrWhiteSpace(include)) continue;
 
       string resolved = ReplaceProperties(projectPath, file, include.Trim());
-      references.Add(new DeclaredReference(isProject, resolved, file, LineOf(element)));
+      ReferencesList.Add(new DeclaredReference(isProject, resolved, file, LineOf(element)));
     }
+  }
+
+  private static bool IsConditional(XElement xElement)
+  {
+    return xElement.AncestorsAndSelf().Any(ancestorXElement =>
+      ancestorXElement.Attribute("Condition") is not null
+      || ancestorXElement.Name.LocalName is "Target" or "When" or "Otherwise");
   }
 
   private static void RemoveReference(List<DeclaredReference> references, bool isProject, string value)

@@ -131,7 +131,7 @@ internal static class ProjectSetReader
 
   private static ProjectSet FromProject(string projectPath)
   {
-    List<string> reached = [projectPath];
+    List<(string Path, ProjectFileReader Reader)> reached = [];
     HashSet<string> seen = new(PathComparer) { projectPath };
     List<(string Project, string DeclaringFile, int Line)> missing = [];
     Queue<string> pending = new();
@@ -140,9 +140,10 @@ internal static class ProjectSetReader
     while (pending.Count > 0)
     {
       string current = pending.Dequeue();
-      if (!File.Exists(current)) continue;
+      ProjectFileReader projectFileReader = new(current);
+      reached.Add((current, projectFileReader));
       string projectDirectory = Path.GetDirectoryName(current) ?? string.Empty;
-      foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(current, out _))
+      foreach (ProjectFileReader.DeclaredReference reference in projectFileReader.References)
       {
         if (!reference.IsProject) continue;
         string include = reference.Include.Trim().Replace('\\', '/');
@@ -151,17 +152,16 @@ internal static class ProjectSetReader
         string target = Path.GetFullPath(Path.IsPathRooted(include) ? include : Path.Combine(projectDirectory, include));
         if (!File.Exists(target)) missing.Add((target, reference.File, reference.Line));
         if (!seen.Add(target)) continue;
-        reached.Add(target);
         pending.Enqueue(target);
       }
     }
 
-    string root = CommonDirectory(reached);
+    string root = CommonDirectory(reached.Select(item => item.Path).ToArray());
     List<ProjectSetEntry> projects = [];
     Dictionary<string, ProjectSetEntry> byName = new(StringComparer.Ordinal);
-    foreach (string file in reached)
+    foreach ((string file, ProjectFileReader projectFileReader) in reached)
     {
-      ProjectSetEntry entry = EntryUnder(root, file);
+      ProjectSetEntry entry = EntryUnder(root, file, projectFileReader);
       AddUnique(byName, entry, "Two projects are named");
       projects.Add(entry);
     }
@@ -173,12 +173,12 @@ internal static class ProjectSetReader
     return new ProjectSet(ProjectSetKind.Project, projectPath, root, projects, missingProjects, static () => []);
   }
 
-  private static ProjectSetEntry EntryUnder(string root, string file)
+  private static ProjectSetEntry EntryUnder(string root, string file, ProjectFileReader? projectFileReader = null)
   {
     string relative = RelativeTo(root, file);
     string? directory = Path.GetDirectoryName(relative)?.Replace('\\', '/');
     string? parent = string.IsNullOrEmpty(directory) || directory == "." ? null : directory;
-    return new ProjectSetEntry(Path.GetFileNameWithoutExtension(file), relative, file, parent);
+    return new ProjectSetEntry(Path.GetFileNameWithoutExtension(file), relative, file, parent, projectFileReader);
   }
 
   private static void AddUnique(Dictionary<string, ProjectSetEntry> byName, ProjectSetEntry entry, string lead)
