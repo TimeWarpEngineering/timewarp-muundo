@@ -1,0 +1,34 @@
+## Session
+
+- Implementation under ganda task work, task 026.
+
+## Goal (implementer restatement)
+
+Report every project reference that leads outside the project set, and fail the check on it.
+
+- RR-core-01. Put every project edge whose target is outside the set on the result, with its file and line, and fail conformance on it.
+- Decide by the target of the edge, not by the text of the include. An include with a property that reaches a listed project must not be reported.
+- The core reader does not resolve MSBuild properties. It reports the reference and fails the check.
+- RR-roslyn-03. In the namespace reader, report each project it walked that is not in the set. Do not skip it silently.
+- RR-core-10. Correct the Design region at project-set-reader.cs:11-12, then the three document lines in readme.md:29, readme.md:40 and glossary.md:12.
+- Test a .csproj read with a property in the include.
+- Test an unlisted target.
+- Test a target that is not on disk.
+- Test a file name that the model happens to bind. All four must fail the check.
+- Check that each place still looks as described before changing it. Skipped imports are not part of this task. Stop before a release.
+
+## Notes
+
+Verified the review findings against the claimed tree. Project discovery skips paths with remaining properties, while the graph can retain their file names. The old conformance fallback could bind a file name as an assembly. Roslyn also walks projects loaded through MSBuild that the input omitted.
+
+## Results
+
+SolutionReader keeps named project edges on the graph and reports missing or out-of-set targets in UnresolvedProjectEdges with the declaring file and line. Conformance fails those references without guessing an assembly name. Literal references match the listed path. When a property remains in the directory, the reader uses the unique project name without evaluating the property. NamespaceReader lists additional projects in ProjectsOutsideSet and preserves their namespace edges. The README and glossary describe the two readers and the limits of project discovery.
+
+### How to validate
+
+- Smoke by running the conformance test file below. Its outside fixture reads app.csproj directly and through solutions that include or omit lib. It also checks a missing target and a model binding the file stem.
+- Expect the four incomplete reads to fail at the declaring file and line. The listed property target passes. The extra Roslyn project and the App to Lib namespace use remain visible.
+- `./bin/dev build` passed with 1,012 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 16 tests. The fixture source files are inputs without a JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed with 47 checks passed, zero failures and four warnings.

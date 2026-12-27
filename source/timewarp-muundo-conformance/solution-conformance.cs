@@ -13,7 +13,7 @@
 // package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
 // recorded once, at the first edge that mentions it, then any node that never appeared on an edge
 // is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
-// assembly-name map read that set, so the joined graphs agree on which projects exist. A project
+// assembly-name map read that set. Edges without readable targets fail before model binding. A project
 // file the solution does not list is a warning unless the options make it an error.
 #endregion
 
@@ -63,7 +63,7 @@ public static class SolutionConformance
     NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
-    AddProjectEdges(projects.Graph, assemblies, edges);
+    AddProjectEdges(projects, assemblies, edges);
     AddNamespaceEdges(namespaces.Graph, edges);
 
     List<ConformanceViolation> violations = [];
@@ -118,22 +118,25 @@ public static class SolutionConformance
       projects.MissingProjects,
       namespaces.ProjectFailures,
       projects.UnresolvedReferences,
-      unlisted
+      unlisted,
+      projects.UnresolvedProjectEdges
     );
   }
 
   private static void AddProjectEdges
   (
-    ObservedGraph graph,
+    SolutionReadResult projects,
     IReadOnlyDictionary<string, string> assemblies,
     List<MappedEdge> edges
   )
   {
-    foreach (ObservedEdge edge in graph.Edges)
+    HashSet<ObservedEdge> unresolved = [.. projects.UnresolvedProjectEdges];
+    foreach (ObservedEdge edge in projects.Graph.Edges)
     {
-      string from = AssemblyOf(assemblies, edge.From);
+      if (unresolved.Contains(edge)) continue;
+      string from = assemblies[edge.From];
       string to = edge.Kind == ObservedEdgeKind.ProjectReference
-        ? AssemblyOf(assemblies, edge.To)
+        ? assemblies[edge.To]
         : edge.To;
       ObservedDependencyKind kind = edge.Kind == ObservedEdgeKind.SourcePackage
         ? ObservedDependencyKind.SourcePackage
@@ -163,12 +166,8 @@ public static class SolutionConformance
     HashSet<string> names = new(StringComparer.Ordinal);
     foreach (ObservedNode node in projects.Nodes)
     {
-      names.Add
-      (
-        node.Kind == ObservedNodeKind.Project
-          ? AssemblyOf(assemblies, node.Name)
-          : node.Name
-      );
+      if (node.Kind != ObservedNodeKind.Project) names.Add(node.Name);
+      else if (assemblies.TryGetValue(node.Name, out string? assembly)) names.Add(assembly);
     }
 
     foreach (ObservedNode node in namespaces.Nodes)
@@ -180,11 +179,6 @@ public static class SolutionConformance
     }
 
     return names;
-  }
-
-  private static string AssemblyOf(IReadOnlyDictionary<string, string> assemblies, string projectStem)
-  {
-    return assemblies.TryGetValue(projectStem, out string? assembly) ? assembly : projectStem;
   }
 
   private static void Remember(Dictionary<string, GraphEvidence> evidence, string name, GraphEvidence site)

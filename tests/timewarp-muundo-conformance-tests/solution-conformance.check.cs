@@ -14,6 +14,7 @@
 #endregion
 
 using TimeWarp.Muundo.Conformance;
+using TimeWarp.Muundo.Roslyn;
 using TimeWarp.Ramani.Packages;
 
 #if !JARIBU_MULTI
@@ -294,6 +295,70 @@ public class Check_Given_
     error.HasErrors.ShouldBeTrue();
     error.FailureMessage.ShouldBe("Unlisted project 'extra/extra.csproj' is not in unlisted.slnx");
     await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task PropertyDirectory_Should_FailForProjectInputButPassWithListedTarget()
+  {
+    string fixture = Fixture("outside");
+    string app = Path.Combine(fixture, "app", "app.csproj");
+    ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), app);
+    AssertUnjudged(result, "app", "lib", "app.csproj", LineOf(fixture, "app/app.csproj", "$(LibraryRoot)"));
+
+    ConformanceCheckResult listed = SolutionConformance.Check(AllowedModel(), Path.Combine(fixture, "listed.slnx"));
+    listed.UnresolvedProjectEdges.ShouldBeEmpty();
+    listed.FailureMessage.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task UnlistedTarget_Should_FailEvenWhenUnlistedProjectsAreWarnings()
+  {
+    string fixture = Fixture("outside");
+    string solution = Path.Combine(fixture, "outside.slnx");
+    ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), solution);
+    result.UnlistedProjects.Single(item => item.Path == "lib/lib.csproj").IsError.ShouldBeFalse();
+    AssertUnjudged(result, "app", "lib", "app/app.csproj", LineOf(fixture, "app/app.csproj", "$(LibraryRoot)"));
+
+    NamespaceReadResult namespaces = NamespaceReader.Read(solution);
+    namespaces.ProjectsOutsideSet.ShouldHaveSingleItem().ShouldBe("lib/lib.csproj");
+    namespaces.Graph.Edges.ShouldContain(edge => edge.From == "App" && edge.To == "Lib");
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task MissingTarget_Should_FailAtTheReferenceEvenWithoutASolutionEntry()
+  {
+    string fixture = Fixture("outside");
+    ConformanceCheckResult result = SolutionConformance.Check(AppOnlyModel(), Path.Combine(fixture, "missing.slnx"));
+    result.MissingProjects.ShouldBeEmpty();
+    AssertUnjudged(result, "missing", "gone", "missing/missing.csproj", LineOf(fixture, "missing/missing.csproj", "gone.csproj"));
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
+  public static async Task BoundFileName_Should_NeverStandInForAnOutsideAssembly()
+  {
+    string fixture = Fixture("outside");
+    PackageModelDefinition model = PackageModel.Named("Fixture")
+      .Package("App").BoundTo("App").Done()
+      .Package("Other").BoundTo("lib").Done()
+      .Build();
+    ConformanceCheckResult result = SolutionConformance.Check(model, Path.Combine(fixture, "outside.slnx"));
+    result.Violations.ShouldBeEmpty();
+    AssertUnjudged(result, "app", "lib", "app/app.csproj", LineOf(fixture, "app/app.csproj", "$(LibraryRoot)"));
+    await Task.CompletedTask;
+  }
+
+  private static void AssertUnjudged(ConformanceCheckResult result, string from, string to, string file, int line)
+  {
+    result.HasErrors.ShouldBeTrue();
+    ObservedEdge edge = result.UnresolvedProjectEdges.ShouldHaveSingleItem();
+    edge.From.ShouldBe(from);
+    edge.To.ShouldBe(to);
+    edge.Evidence.ShouldBe(new GraphEvidence(file, line));
+    result.FailureMessage.ShouldContain($"{from} -> {to} at {file}:{line}");
+    result.UnclaimedNames.ShouldNotContain(item => item.Name == to);
   }
 
   private static PackageModelDefinition RefusedModel()

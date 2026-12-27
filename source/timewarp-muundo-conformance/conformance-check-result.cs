@@ -57,6 +57,20 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<UnresolvedReference> unresolvedReferences,
     IReadOnlyList<UnlistedProjectFinding> unlistedProjects
   )
+    : this(violations, unclaimedNames, missingProjects, projectFailures, unresolvedReferences, unlistedProjects, [])
+  {
+  }
+
+  internal ConformanceCheckResult
+  (
+    IReadOnlyList<ConformanceViolation> violations,
+    IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
+    IReadOnlyList<MissingProject> missingProjects,
+    IReadOnlyList<ProjectReadFailure> projectFailures,
+    IReadOnlyList<UnresolvedReference> unresolvedReferences,
+    IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
+    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
+  )
   {
     ArgumentNullException.ThrowIfNull(violations);
     ArgumentNullException.ThrowIfNull(unclaimedNames);
@@ -70,6 +84,7 @@ public sealed class ConformanceCheckResult
     ProjectFailures = projectFailures;
     UnresolvedReferences = unresolvedReferences;
     UnlistedProjects = unlistedProjects;
+    UnresolvedProjectEdges = unresolvedProjectEdges;
     FailureMessage = BuildFailureMessage
     (
       violations,
@@ -77,9 +92,12 @@ public sealed class ConformanceCheckResult
       missingProjects,
       projectFailures,
       unresolvedReferences,
-      unlistedProjects
+      unlistedProjects,
+      unresolvedProjectEdges
     );
   }
+
+  public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; }
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
   public IReadOnlyList<ConformanceViolation> Violations { get; }
@@ -136,7 +154,8 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<MissingProject> missingProjects,
     IReadOnlyList<ProjectReadFailure> projectFailures,
     IReadOnlyList<UnresolvedReference> unresolvedReferences,
-    IReadOnlyList<UnlistedProjectFinding> unlistedProjects
+    IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
+    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
   )
   {
     List<string> lines = [];
@@ -184,6 +203,11 @@ public sealed class ConformanceCheckResult
     {
       if (reference.Kind != UnresolvedReferenceKind.Project) continue;
       lines.Add($"Unresolved project reference '{reference.Include}' at {reference.File}:{reference.Line}");
+    }
+
+    foreach (ObservedEdge edge in unresolvedProjectEdges)
+    {
+      lines.Add($"Project reference {edge.From} -> {edge.To} at {edge.Evidence.File}:{edge.Evidence.Line} cannot be judged because the target is missing or outside the project set.");
     }
 
     return string.Join('\n', lines);

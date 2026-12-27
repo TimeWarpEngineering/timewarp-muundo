@@ -8,7 +8,8 @@
 // the one named after the directory, as SolutionReader.Resolve always has.
 // A project read follows ProjectReference items transitively, including ones a Directory.Build.props
 // declares. A relative include is relative to the project's directory, as MSBuild evaluates items. An
-// include that still contains $( is not followed; SolutionReader reports it on UnresolvedReferences.
+// include that still contains $( is not followed. SolutionReader reports an unresolved node name
+// on UnresolvedReferences and a named edge without a readable target on UnresolvedProjectEdges.
 // A followed project that is not on disk is a missing project at the declaring file and line.
 // With no solution folders a project's parent is its directory relative to the root, or none at the
 // root. For a project read the root is the deepest directory that holds every reached project, so a
@@ -21,7 +22,7 @@ namespace TimeWarp.Muundo;
 
 internal static class ProjectSetReader
 {
-  private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+  internal static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
     ? StringComparer.OrdinalIgnoreCase
     : StringComparer.Ordinal;
 

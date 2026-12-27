@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-01:** A project reference that leaves the project set is not reported, and a conformance check can pass without judging it.
-- [ ] **RR-roslyn-03:** The reader walks projects that are not in the project set.
-- [ ] **RR-core-10:** Documentation drift: missing projects, transitive read, observed graph.
+- [x] **RR-core-01:** A project reference that leaves the project set is not reported, and a conformance check can pass without judging it.
+- [x] **RR-roslyn-03:** The reader walks projects that are not in the project set.
+- [x] **RR-core-10:** Documentation drift: missing projects, transitive read, observed graph.
 
 ## What to do
 
