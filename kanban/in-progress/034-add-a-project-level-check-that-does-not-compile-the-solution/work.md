@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:46:37Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fd3f4810-b06f-4f5c-a44d-128322ccb10e, max-turns 80, artifacts verdict.json — 2026-12-27T02:48:07Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:50:04Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:57:57Z
+- Conflict: ci found origin/master (ea5fabc5b) conflicting in readme.md, source/timewarp-muundo-conformance/conformance-check-options.cs, source/timewarp-muundo-conformance/solution-conformance.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:53:58Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +19,7 @@
 - Change only what this card names. Stop before a release.
 - M1 — Explain why ProjectOnly is explicit and still checks unknown package kinds in the Design region.
 - M2 — Document the option and scope the Roslyn build host requirement to namespace checks in the readme.
+- Resolve the conflicts with origin/master in readme.md, conformance-check-options.cs and solution-conformance.cs so both changes stand, and run the tests that cover those files.
 
 ## Review
 
@@ -53,3 +56,14 @@ Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and packa
 - `./bin/dev build` passed with 180 warnings and zero errors.
 - No tests rerun. Only documentation and comments changed, and neither finding named a test file.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings.
+
+#### CI conflict resolution
+
+Integrated origin/master (fcfd964) into the task branch. ProjectOnly coexists with UnclaimedErrorKinds and AcceptedUnlistedPaths. The failed fixture now binds its bad assembly so the unclaimed project rule cannot mask the compile failure.
+
+- Smoke — Run both scripts below against the combined changes.
+- Expect — The default check reports the compile failure. ProjectOnly passes that fixture and still rejects an unknown package kind when the rule depends on it. Unclaimed and unlisted projects fail by default.
+- `./bin/dev build` passed with 565 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2/2.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build code style, CI coverage and one unmatched path).
