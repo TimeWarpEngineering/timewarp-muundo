@@ -13,6 +13,5 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-muundo-conformance/timewarp-muundo-conformance.csproj" />
-    <Compile Remove="fixtures/**" />
   </ItemGroup>
 </Project>
