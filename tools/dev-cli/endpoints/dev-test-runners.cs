@@ -4,6 +4,9 @@
 #region Design
 // DevTestSession calls only RunFileAsync when files are present. The first file
 // satisfies Jaribu's required suite path without introducing a separate suite runfile.
+// DevCli beta.31's Jaribu runner still calls WithFile. Published Amuru.Tools
+// beta.19 takes a typed run target instead.
+// Delete JaribuRunfileExtensions when DevCli's Jaribu runner calls WithTarget.
 #endregion
 
 namespace DevCli;
@@ -16,8 +19,6 @@ internal static partial class DevTestRunners
       : new DotNetDevTestRunner();
 }
 
-// DevCli beta.31's Jaribu runner still calls WithFile. Published Amuru.Tools
-// beta.19 takes a typed run target instead.
 internal static class JaribuRunfileExtensions
 {
   public static DotNetRunBuilder WithFile(this DotNetRunBuilder dotNetRunBuilder, string runfile) =>

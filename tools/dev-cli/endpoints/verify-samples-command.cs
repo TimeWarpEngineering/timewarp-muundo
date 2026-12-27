@@ -2,7 +2,8 @@
 // Report that the repository has no samples
 #endregion
 #region Design
-// Keep this route for dev-cli-capabilities until TimeWarpEngineering/timewarp-ganda#945.
+// Ganda's dev-cli-capabilities check requires this route. Delete it once the
+// installed ganda requires verify-samples only in repositories with a samples/ folder.
 #endregion
 
 namespace DevCli.Commands;

@@ -3,11 +3,16 @@
 Clean up the dev CLI commands and delete the unused version file.
 
 - RR-build-release-06: Delete the `--clean` option of `dev build` and `CleanAsync`.
-- RR-build-release-10: Make `verify-samples` say "No samples in this repository". Keep the command until TimeWarpEngineering/timewarp-ganda#945.
+- RR-build-release-10: Make `verify-samples` say "No samples in this repository". Keep the command until the installed ganda requires it only for repositories with a samples/ folder.
 - RR-build-release-11: Use DevCli's `test` command. Confirm first that a full run still goes through the solution. Delete the local file, compile the shared one with its Jaribu runner, and register the runner.
 - RR-build-release-12: Delete `tools/dev-cli/source/Directory.Build.props` and the readme step that updates it.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Spec corrections
+
+- Original line from RR-build-release-10 in What to do — Make `verify-samples` say that there are no samples. The command itself can go after TimeWarpEngineering/timewarp-ganda#945.
+- Ganda task 944 (commit `14a2a8e56`) made the requirement conditional. The installed ganda still requires the route even without a samples/ folder, so keep it until that check changes locally.
 
 ## Session
 
@@ -31,9 +36,15 @@ Removed the mismatched Debug clean step from Release builds and kept the separat
 - `./bin/dev test tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed all 7 tests through Jaribu. No tests reference the changed commands directly. CI exercises the no-file solution path, verified here by inspecting the pinned runner source.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings about build code style, CI coverage and the unmatched _Imports.cs editorconfig pattern.
 
+#### Fix pass 2
+
+- Smoke with the same isolated caches. `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded and `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev verify-samples` printed "No samples in this repository" as expected. Only comments changed in the CLI. No test files changed or were named by the findings, so none were rerun.
+- `ganda repo audit --fix` passed 48 checks with zero failures and the same three warnings.
+
 ### Review
 
-- Round 1 (general, effort 2) at 437da3979: 0 bugs, 1 suggestion open (M1), 1 nit open (M2). Both are comment corrections. Disposition is pending a fix pass. See `review/round-1/`.
+- Round 1 (general, effort 2) at 437da3979: 0 bugs, 1 suggestion open (M1), 1 nit open (M2). Both are comment corrections. Fix pass 2 addressed M1 by tying route removal to the installed audit check and M2 by moving the shim rationale and removal condition into Design. See `review/round-1/`.
 
 ## Review
 
