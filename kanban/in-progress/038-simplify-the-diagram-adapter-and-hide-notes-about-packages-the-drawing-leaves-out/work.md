@@ -3,6 +3,8 @@
 - Implementation: Codex task 038 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:38:07Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2586bf2b-063b-4fdd-b4c1-6f10b99ffc07, max-turns 120, artifacts verdict.json — 2026-12-27T01:40:38Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:43:25Z
+- Conflict: ci found origin/master (61cd1db12) conflicting in source/timewarp-muundo-dev-tools/observed-package-reader.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T01:40:52Z
 
 ## Goal (implementer restatement)
 
@@ -23,6 +25,8 @@
 
 ## Notes
 
+Fix pass 2 merged origin/master at 637ca0d61 (including 61cd1db12) into the task branch to clear the CI conflict. Kept unreadable-project warnings alongside the project-only filter and updated the incoming malformed-project test to expect the prefixed key `project:healthy`.
+
 Confirmed the three findings against the claimed tree. The readme sentence had moved to line 97. The packaged DevTools viewport tries the full data-id before splitting it into tokens. Using that exact id in Elements preserves spaces and keeps the copied name free of the prefix.
 
 ## Results
@@ -39,8 +43,8 @@ DevTools now reports unresolved project references only and keeps missing-projec
 
 - Smoke — Open a solution with a project named `My App`, an unresolved project reference and an unresolved package include. Click the project in the observed package diagram.
 - Expect — The click copies `My App.csproj:1 — My App` for a root-level project. Only the project reference has an informational note.
-- `./bin/dev build` passed with warnings and zero errors.
-- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8 tests, including the rendered id and reference for a spaced project name.
+- `./bin/dev build` passed after conflict resolution with 989 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed all 9 tests after conflict resolution, including the unreadable-project warning and the rendered id and reference for a spaced project name.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` passed 13 tests.
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9 tests after reviewing and updating the snapshots. All retained the same view boxes, labels and element counts.
 - Chromium smoke passed with the packaged DevTools Diagrams beta.9 viewport in a local harness. Pointer events on a fixture SVG with `project:app` and a renamed `project:My App` selected both full ids and sent the expected references to a clipboard stub.
