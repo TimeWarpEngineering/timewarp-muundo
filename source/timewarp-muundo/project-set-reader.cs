@@ -11,6 +11,7 @@
 // include that still contains $( is not followed. SolutionReader reports an unresolved node name
 // on UnresolvedReferences and a named edge without a readable target on UnresolvedProjectEdges.
 // A followed project that is not on disk is a missing project at the declaring file and line.
+// Traversal stops at an unreadable project, which stays in the set so the graph read reports it.
 // With no solution folders a project's parent is its directory relative to the root, or none at the
 // root. For a project read the root is the deepest directory that holds every reached project, so a
 // sibling reference nests beside the project instead of under '..'.
@@ -140,7 +141,7 @@ internal static class ProjectSetReader
       string current = pending.Dequeue();
       if (!File.Exists(current)) continue;
       string projectDirectory = Path.GetDirectoryName(current) ?? string.Empty;
-      foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(current))
+      foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(current, out _))
       {
         if (!reference.IsProject) continue;
         string include = reference.Include.Trim().Replace('\\', '/');

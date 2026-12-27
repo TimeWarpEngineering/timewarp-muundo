@@ -77,6 +77,9 @@ public sealed class SolutionReadResult
       .ToArray();
   }
 
+  /// <summary>Projects that could not be read, ordered by project name then path.</summary>
+  public IReadOnlyList<ProjectReadFailure> ProjectFailures { get; internal init; } = [];
+
   public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; internal init; } = [];
 
   /// <summary>The observed graph.</summary>

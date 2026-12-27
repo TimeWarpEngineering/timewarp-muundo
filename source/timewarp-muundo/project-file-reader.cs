@@ -7,6 +7,7 @@
 // path, $(MSBuildThisFileDirectory), $(MSBuildProjectDirectory), and
 // $([MSBuild]::GetPathOfFileAbove('file', 'start')). A Condition is not evaluated; the declared item
 // is still collected. An import whose path contains '$' or that is not on disk is skipped.
+// A failed import discards the partial references for that project.
 // Read props, project, then targets, expanding each import in place once. Only unconditional literal
 // removes cancel earlier includes of the same item type. A later include can add the item again.
 // After those two substitutions, SolutionReader leaves off the graph an Include whose node name
@@ -21,7 +22,29 @@ internal static class ProjectFileReader
 {
   internal readonly record struct DeclaredReference(bool IsProject, string Include, string File, int Line);
 
-  internal static IReadOnlyList<DeclaredReference> Read(string projectPath)
+  internal static IReadOnlyList<DeclaredReference> Read(string projectPath, out (string? File, string Message)? diagnostic)
+  {
+    try
+    {
+      diagnostic = null;
+      return ReadAll(projectPath);
+    }
+    catch (XmlException xmlException)
+    {
+      string file = Uri.TryCreate(xmlException.SourceUri, UriKind.Absolute, out Uri? sourceUri) && sourceUri.IsFile
+        ? sourceUri.LocalPath
+        : projectPath;
+      diagnostic = (file, xmlException.Message);
+    }
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+    {
+      diagnostic = (null, exception.Message);
+    }
+
+    return [];
+  }
+
+  private static IReadOnlyList<DeclaredReference> ReadAll(string projectPath)
   {
     string fullProject = Path.GetFullPath(projectPath);
     string directory = Path.GetDirectoryName(fullProject) ?? string.Empty;

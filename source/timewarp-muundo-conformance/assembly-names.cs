@@ -14,10 +14,10 @@ namespace TimeWarp.Muundo.Conformance;
 
 internal static class AssemblyNames
 {
-  internal static Dictionary<string, string> For(ProjectSet projects)
+  internal static Dictionary<string, string> For(IEnumerable<ProjectSetEntry> projects)
   {
     Dictionary<string, string> names = new(StringComparer.Ordinal);
-    foreach (ProjectSetEntry project in projects.Projects)
+    foreach (ProjectSetEntry project in projects)
     {
       if (names.ContainsKey(project.Name)) continue;
       names.Add(project.Name, Read(project.FullPath, project.Name));

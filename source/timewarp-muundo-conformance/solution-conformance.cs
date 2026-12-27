@@ -38,13 +38,14 @@ public static class SolutionConformance
   /// </param>
   /// <returns>
   /// The refused edges, with file and line, the names no package claims, missing projects,
-  /// projects that failed to compile, includes left off the graph, and unlisted projects.
+  /// projects that failed to load or compile, includes left off the graph, and unlisted projects.
   /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="solutionPath"/> is empty, is not a solution, a project, or a directory, or is a
   /// directory with no solution and no project.
   /// </exception>
+  /// <exception cref="System.Xml.XmlException">Thrown when the solution contains malformed XML. The message names its path.</exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static ConformanceCheckResult Check
   (
@@ -59,7 +60,8 @@ public static class SolutionConformance
 
     ProjectSet projectSet = SolutionReader.ListProjects(solutionPath);
     SolutionReadResult projects = SolutionReader.Read(projectSet);
-    Dictionary<string, string> assemblies = AssemblyNames.For(projectSet);
+    HashSet<string> unreadable = projects.ProjectFailures.Select(projectReadFailure => projectReadFailure.Project).ToHashSet(StringComparer.Ordinal);
+    Dictionary<string, string> assemblies = AssemblyNames.For(projectSet.Projects.Where(projectSetEntry => !unreadable.Contains(projectSetEntry.Name)));
     NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
@@ -116,7 +118,11 @@ public static class SolutionConformance
       violations,
       unclaimed,
       projects.MissingProjects,
-      namespaces.ProjectFailures,
+      projects.ProjectFailures.Concat(namespaces.ProjectFailures)
+        .DistinctBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
+        .OrderBy(projectReadFailure => projectReadFailure.Project, StringComparer.Ordinal)
+        .ThenBy(projectReadFailure => projectReadFailure.Path, StringComparer.Ordinal)
+        .ToArray(),
       projects.UnresolvedReferences,
       unlisted,
       projects.UnresolvedProjectEdges
