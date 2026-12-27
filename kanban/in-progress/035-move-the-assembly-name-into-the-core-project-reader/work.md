@@ -7,6 +7,7 @@
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2b543-f2ac-7d93-9d1f-61983b021451, max-turns 120, artifacts verdict.json — 2026-12-27T02:18:35Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:25:19Z
 - Conflict: ci found origin/master (344f41dc2) conflicting in source/timewarp-muundo-conformance/conformance-check-result.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:21:10Z
+- Reviewer: Grok review oracle (effort 2, roster general), session not reported, 2026-12-27. Round 2, disposition clean.
 
 ## Goal (implementer restatement)
 
@@ -22,7 +23,7 @@
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Confirmed that conformance rereads project XML and the nearest Directory.Build.props after core has already walked the imports.
@@ -43,7 +44,8 @@ Core now reads the assembly name alongside project and package references and ex
 
 ### Review disposition
 
-- Round 1, effort 2, roster: general.
+- Round 1, effort 2, roster: general. No findings. Disposition clean.
+- Round 2, effort 2, roster: general. Reviewed `fedff45..be32361` (merge of origin/master at `67d2900` into the assembly-name reader). No findings.
 - Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. Final open count: 0.
-- Disposition: clean. The implementer restatement matches the task. No findings.
-- Paths: `review/review-framework.md`. The host renders `review/round-1/general.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json` from this round.
+- Disposition: clean. The implementer restatement matches the task. No misread.
+- Paths: `review/review-framework.md`. The host renders `review/round-2/general.md`, `review/round-2/merged.md`, and `review/round-2/verdict.json` from this round. Round 1 files stay as written.
