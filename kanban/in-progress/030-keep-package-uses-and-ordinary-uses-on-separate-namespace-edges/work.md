@@ -5,6 +5,7 @@
 - Review round 1 on 2026-12-27: general, effort 1 (grok, model Grok 4.7). Session id not supplied by the host. Open finding M1.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2b505-527f-7e51-bd9c-db006710f78a, max-turns 80, artifacts verdict.json — 2026-12-27T01:07:55Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:09:51Z
+- Review round 2 on 2026-12-27: general, effort 1 (grok, model Grok 4.7). Session id not supplied by the host. M1 fixed. Disposition clean.
 
 ## Goal (implementer restatement)
 
@@ -21,7 +22,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Confirmed that the builder chose a single package across all sites, the walker fell back to the calling tree's package, and the graph rejected a second edge for the pair and kind. The fixture now uses two local fields and one packaged field in the same target namespace.
@@ -43,4 +44,6 @@ M1 fix pass updated the Design region, constructor parameter, and AdditionalCoun
 
 ### Review
 
-Round 1 (2026-12-27), effort 1, roster general. The goal restatement matches the task. Counts: one open nit (M1), no bugs, no suggestions. Disposition is not final while M1 is open. `GraphEvidence` still says `AdditionalCount` is every later occurrence of the namespace pair. The builder now counts per pair and source package id. No review files were written here; the host records the round.
+Round 1 (2026-12-27), effort 1, roster general. The goal restatement matches the task. One nit, M1, was open: `GraphEvidence` described `AdditionalCount` as every later occurrence of the namespace pair.
+
+Round 2 (2026-12-27), effort 1, roster general, commit `8a4fe4ea01681da7a580f5faa27df057199d219b`, delta since `24f0167c`. M1 is fixed. The Design region, the constructor parameter, and the `AdditionalCount` summary now group a namespace use by the namespace pair and the source package id, and they count later uses of that edge. That matches `NamespaceGraphBuilder`: the edge key is from, to, and source package id, and `AdditionalCount` is the remaining sites. No new findings. The goal restatement still matches the task. Final counts: bug 0, suggestion 0, nit 1 fixed, open 0. Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/merged.md`; the host writes `review/round-2/`. No gates were re-run. The fix pass recorded the build, the source-package reader test, and the audit.
