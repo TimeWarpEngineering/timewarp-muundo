@@ -25,7 +25,7 @@ Fail the check on a project the model does not name, and name all five packages 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 - The first audit after integrating master flagged the combined check file at 502 lines. Expression bodies for two single-return helpers brought it to 498 lines without changing assertions.
 
@@ -50,3 +50,5 @@ Solution conformance now fails by default when the model omits a project or a so
 
 - Round 1 (effort 2, roster `general`) reviewed bc87def. No bugs. Open: 1 suggestion (M1) and 2 nits (M2, M3), all in the readme and the XML docs. The restated goal matches the task.
 - Fix pass 2 addressed M1 by removing the obsolete warning default, M2 by binding App and declaring its two dependencies, and M3 by documenting unmatched accepted paths in the Design region and HasErrors summary.
+- Round 2 (effort 2, roster `general`) reviewed the delta bc87def..3bc32df: the fix pass and the merge of origin/master at 049eb25. M1, M2 and M3 are fixed. No new findings.
+- Final counts: 0 open, 3 fixed (1 suggestion, 2 nits), 0 wontfix. Disposition: `clean`. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
