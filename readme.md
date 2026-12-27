@@ -64,7 +64,7 @@ NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 #:property DynamicCodeSupport=true
 ```
 
-Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.
+Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read. `LoadMessages` lists workspace warnings and MSBuild messages for projects that compiled without errors.
 
 ## Package diagram
 

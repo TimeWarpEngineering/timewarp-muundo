@@ -4,6 +4,12 @@
 #region Design
 // The input resolves through SolutionReader.ListProjects, and failure paths are relative to that root.
 // MSBuild can load additional projects. Walk them to retain namespace uses and report their paths.
+// MSBuild warnings also arrive as Failure. Failed evaluation leaves a placeholder without a
+// target path. Compiling that placeholder invents an entry point error. A design-time target can
+// fail after evaluation set the output path. Keep its messages with any compile errors because
+// Roslyn drops MSBuild severity. Report them separately if compilation succeeds.
+// Roslyn's RPC exception
+// is internal to the workspace assembly, so the filter matches its fully qualified name.
 // Each project is opened on its own: a load failure is
 // recorded and the remaining projects are still read. Compile errors are recorded and the symbols
 // that did bind are still walked. Read blocks on the workspace because the call shape is synchronous.
@@ -80,7 +86,8 @@ public static class NamespaceReader
       }
     }
 
-    AddWorkspaceFailures(workspace, solutionDirectory, failures);
+    SortedSet<string> loadMessages = new(StringComparer.Ordinal);
+    HashSet<ProjectId> failedLoads = AddWorkspaceFailures(workspace, solutionDirectory, failures, loadMessages);
 
     HashSet<string> listed = new(projects, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     SortedSet<string> outside = new(StringComparer.Ordinal);
@@ -93,11 +100,13 @@ public static class NamespaceReader
         outside.Add(Relative(solutionDirectory, project.FilePath));
       }
 
+      if (failedLoads.Contains(project.Id)) continue;
       await WalkProjectAsync(project, solutionDirectory, options, builder, failures).ConfigureAwait(false);
     }
 
-    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray())
+    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray(loadMessages))
     {
+      LoadMessages = loadMessages.ToArray(),
       ProjectsOutsideSet = outside.ToArray()
     };
   }
@@ -124,7 +133,14 @@ public static class NamespaceReader
     foreach (Diagnostic diagnostic in compilation.GetDiagnostics())
     {
       if (diagnostic.Severity != DiagnosticSeverity.Error || diagnostic.IsSuppressed) continue;
-      failures.Add(name, relativeProject, diagnostic.Id + ": " + diagnostic.GetMessage());
+      string message = diagnostic.ToString();
+      string? path = diagnostic.Location.GetMappedLineSpan().Path;
+      if (!string.IsNullOrEmpty(path) && Path.IsPathFullyQualified(path) && message.StartsWith(path, StringComparison.Ordinal))
+      {
+        message = Relative(solutionDirectory, path) + message[path.Length..];
+      }
+
+      failures.Add(name, relativeProject, message);
     }
 
     string? projectDirectory = Path.GetDirectoryName(project.FilePath);
@@ -182,32 +198,44 @@ public static class NamespaceReader
     return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
   }
 
-  private static void AddWorkspaceFailures
+  private static HashSet<ProjectId> AddWorkspaceFailures
   (
     MSBuildWorkspace workspace,
     string solutionDirectory,
-    ProjectFailureLog failures
+    ProjectFailureLog failures,
+    SortedSet<string> loadMessages
   )
   {
-    HashSet<string> loaded = new(StringComparer.OrdinalIgnoreCase);
-    foreach (Project project in workspace.CurrentSolution.Projects)
-    {
-      if (!string.IsNullOrEmpty(project.FilePath)) loaded.Add(Path.GetFullPath(project.FilePath));
-    }
-
+    HashSet<ProjectId> failedLoads = [];
+    StringComparer pathStringComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    ILookup<string?, Project> projects = workspace.CurrentSolution.Projects.ToLookup(project => project.FilePath, pathStringComparer);
     foreach (WorkspaceDiagnostic diagnostic in workspace.Diagnostics)
     {
-      if (diagnostic.Kind != WorkspaceDiagnosticKind.Failure) continue;
       string? extracted = ExtractProjectPath(diagnostic.Message);
-      if (extracted is not null && File.Exists(extracted) && loaded.Contains(Path.GetFullPath(extracted)))
+      if (diagnostic.Kind != WorkspaceDiagnosticKind.Failure)
       {
+        loadMessages.Add(diagnostic.Message);
         continue;
+      }
+
+      if (extracted is not null && projects.Contains(extracted) &&
+          projects[extracted].All(project => !string.IsNullOrEmpty(project.OutputFilePath)))
+      {
+        failures.Defer(Relative(solutionDirectory, extracted), diagnostic.Message);
+        continue;
+      }
+
+      foreach (Project project in projects[extracted])
+      {
+        if (string.IsNullOrEmpty(project.OutputFilePath)) failedLoads.Add(project.Id);
       }
 
       string name = extracted is null ? "unknown" : Path.GetFileNameWithoutExtension(extracted);
       string relative = extracted is null ? "unknown" : Relative(solutionDirectory, extracted);
       failures.Add(name, relative, diagnostic.Message);
     }
+
+    return failedLoads;
   }
 
   private static string? ExtractProjectPath(string message)
@@ -234,12 +262,16 @@ public static class NamespaceReader
 
   private static bool IsLoadFailure(Exception exception)
   {
-    if (exception is OperationCanceledException) return false;
+    if (exception is AggregateException aggregateException)
+    {
+      return aggregateException.Flatten().InnerExceptions.All(IsLoadFailure);
+    }
+
+    if (exception.GetType().FullName == "Microsoft.CodeAnalysis.MSBuild.RemoteInvocationException") return true;
     return exception is IOException
       or InvalidOperationException
       or ArgumentException
-      or System.Xml.XmlException
-      or AggregateException;
+      or System.Xml.XmlException;
   }
 
   private static string Relative(string solutionDirectory, string fullPath)

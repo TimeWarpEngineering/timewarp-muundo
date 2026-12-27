@@ -26,6 +26,9 @@ public sealed class NamespaceReadResult
       .ToArray();
   }
 
+  /// <summary>Workspace warnings and MSBuild messages for projects that compiled without errors, in ordinal order.</summary>
+  public IReadOnlyList<string> LoadMessages { get; internal init; } = [];
+
   public IReadOnlyList<string> ProjectsOutsideSet { get; internal init; } = [];
 
   /// <summary>The observed graph. Namespace nodes carry the projects that declare them.</summary>
