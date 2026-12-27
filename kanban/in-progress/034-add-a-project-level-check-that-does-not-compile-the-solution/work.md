@@ -2,6 +2,8 @@
 
 - Implementation: task 034, 2026-12-27, Codex.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:46:37Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fd3f4810-b06f-4f5c-a44d-128322ccb10e, max-turns 80, artifacts verdict.json — 2026-12-27T02:48:07Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:50:04Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +15,12 @@
 - Task 032 comes first: without it, an unrestored source-only package would pass silently.
 - Check that each place still looks as described before changing it. The review read snapshot 720d86197.
 - Change only what this card names. Stop before a release.
+- M1 — Explain why ProjectOnly is explicit and still checks unknown package kinds in the Design region.
+- M2 — Document the option and scope the Roslyn build host requirement to namespace checks in the readme.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -22,6 +30,10 @@ Task 032 is in done. The check still called NamespaceReader unconditionally, and
 
 Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and package references without compiling the solution. This skips namespace dependencies and compile failures and returns an empty namespace result. The default still checks both levels. Project-only checks retain errors for unrestored packages when the package kind affects the rule.
 
+### Review
+
+- Round 1 (0a59810) found no bugs. The fix pass addressed M1 in the Design region and M2 in the readme. See `review/round-1/`.
+
 ### How to validate
 
 - Smoke — Run the two conformance files below. Compare the default and project-only checks on the refused and failed fixtures and the unrestored Library reference.
@@ -30,3 +42,11 @@ Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and packa
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17 after folding the new assertions into the existing fixture tests to meet the 500-line audit limit.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2/2.
 - `ganda repo audit --fix` passed 47 checks with zero failures and four warnings after the line-cap fix.
+
+### Documentation fix pass
+
+- Smoke — Compare the readme and Design region with the ProjectOnly branch in SolutionConformance.Check.
+- Expect — Both describe the default namespace check and the explicit opt-in to skip it. The readme warns that compile failures go unseen.
+- `./bin/dev build` passed with 180 warnings and zero errors.
+- No tests rerun. Only documentation and comments changed, and neither finding named a test file.
+- `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings.
