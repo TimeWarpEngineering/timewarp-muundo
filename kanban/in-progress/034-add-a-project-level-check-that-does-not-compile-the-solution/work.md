@@ -1,0 +1,31 @@
+## Session
+
+- Implementation: task 034, 2026-12-27, Codex.
+
+## Goal (implementer restatement)
+
+- Add a project-level check that does not compile the solution.
+- RR-conformance-04: Every check compiles the whole solution, even with no namespace rule.
+- Let the caller ask for a project-level check, which skips `NamespaceReader`.
+- It has to be explicit: a bound name may be an assembly or a namespace, so the model cannot say that it has no namespace rule.
+- State in the option's comment that a project-level check does not see compile failures.
+- Task 032 comes first: without it, an unrestored source-only package would pass silently.
+- Check that each place still looks as described before changing it. The review read snapshot 720d86197.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Task 032 is in done. The check still called NamespaceReader unconditionally, and task 032's unknown-kind check uses project edges independently of the namespace graph.
+
+## Results
+
+Callers can set `ConformanceCheckOptions.ProjectOnly` to check project and package references without compiling the solution. This skips namespace dependencies and compile failures and returns an empty namespace result. The default still checks both levels. Project-only checks retain errors for unrestored packages when the package kind affects the rule.
+
+### How to validate
+
+- Smoke — Run the two conformance files below. Compare the default and project-only checks on the refused and failed fixtures and the unrestored Library reference.
+- Expect — ProjectOnly reports just the refused project edge, ignores the C# compile error and retains the unknown-kind error. The default catches both refused edges and the compile error.
+- `./bin/dev build` passed with 46 warnings and zero errors on the final build.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17 after folding the new assertions into the existing fixture tests to meet the 500-line audit limit.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2/2.
+- `ganda repo audit --fix` passed 47 checks with zero failures and four warnings after the line-cap fix.

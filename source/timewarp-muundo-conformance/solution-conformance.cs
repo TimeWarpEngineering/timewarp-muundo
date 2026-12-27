@@ -35,11 +35,11 @@ public static class SolutionConformance
   /// directory (its solution, or every <c>*.csproj</c> under it when it has none).
   /// </param>
   /// <param name="options">
-  /// How to treat a name no package claims and a project the solution does not list.
-  /// <see langword="null"/> reports both as warnings.
+  /// Which dependencies to check and how to treat unclaimed names and unlisted projects.
+  /// <see langword="null"/> checks projects and namespaces and reports both findings as warnings.
   /// </param>
   /// <returns>
-  /// Both reader results and the findings and errors from judging their edges.
+  /// Reader results, findings and errors. The namespace result is empty for a project-only check.
   /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
@@ -65,7 +65,9 @@ public static class SolutionConformance
     Dictionary<string, string> assemblies = projectSet.Projects
       .Where(projectSetEntry => projectSetEntry.AssemblyName is not null && !unreadable.Contains(projectSetEntry.Name))
       .ToDictionary(projectSetEntry => projectSetEntry.Name, projectSetEntry => projectSetEntry.AssemblyName!, StringComparer.Ordinal);
-    NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
+    NamespaceReadResult namespaces = checkOptions.ProjectOnly
+      ? new NamespaceReadResult(new ObservedGraph([], []), [])
+      : NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
     AddProjectEdges(projects, assemblies, edges);

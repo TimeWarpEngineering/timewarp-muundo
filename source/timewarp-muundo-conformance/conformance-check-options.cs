@@ -1,5 +1,5 @@
 #region Purpose
-// Options for how SolutionConformance treats names no package claims and projects a solution leaves out.
+// Controls the scope and severity of solution conformance checks.
 #endregion
 
 namespace TimeWarp.Muundo.Conformance;
@@ -9,6 +9,13 @@ namespace TimeWarp.Muundo.Conformance;
 /// </summary>
 public sealed record ConformanceCheckOptions
 {
+  /// <summary>
+  /// When <see langword="true"/>, check only project and package references without compiling the solution.
+  /// A project-level check does not see namespace dependencies or compile failures.
+  /// The default checks namespaces too, since a bound name may be an assembly or a namespace.
+  /// </summary>
+  public bool ProjectOnly { get; init; }
+
   /// <summary>
   /// When <see langword="true"/>, an observed name no package claims is an error.
   /// When <see langword="false"/>, that name is a warning and does not fail the check.

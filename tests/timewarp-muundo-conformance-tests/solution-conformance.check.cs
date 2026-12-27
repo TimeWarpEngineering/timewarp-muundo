@@ -73,6 +73,9 @@ public class Check_Given_
     result.FailureMessage.ShouldBe(expected);
     InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => result.ThrowIfFailed());
     exception.Message.ShouldBe(expected);
+    ConformanceCheckResult projectOnlyConformanceCheckResult = SolutionConformance.Check(RefusedModel(), Path.Combine(fixture, "refused.slnx"), new() { ProjectOnly = true });
+    projectOnlyConformanceCheckResult.Violations.ShouldHaveSingleItem().ObservedEdge.ShouldBe(result.Violations[0].ObservedEdge);
+    projectOnlyConformanceCheckResult.NamespaceReadResult.Graph.Nodes.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -196,6 +199,8 @@ public class Check_Given_
     result.ProjectFailures.ShouldNotBeEmpty();
     result.HasErrors.ShouldBeTrue();
     result.FailureMessage.ShouldContain("Project 'bad' at bad/bad.csproj failed");
+    ConformanceCheckResult projectOnlyConformanceCheckResult = SolutionConformance.Check(AppOnlyModel(), Path.Combine(fixture, "failed.slnx"), new() { ProjectOnly = true });
+    projectOnlyConformanceCheckResult.HasErrors.ShouldBeFalse();
     await Task.CompletedTask;
   }
 

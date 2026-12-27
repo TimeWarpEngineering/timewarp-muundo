@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-conformance-04:** Every check compiles the whole solution, even with no namespace rule.
+- [x] **RR-conformance-04:** Every check compiles the whole solution, even with no namespace rule.
 
 ## What to do
 
