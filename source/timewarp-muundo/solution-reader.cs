@@ -16,7 +16,7 @@
 // is the Include text. A project name is the file name, so $(SourceDirectory)x/x.csproj stays a
 // project named x. Named edges stay on the graph. UnresolvedProjectEdges lists targets missing
 // from the readable set. Literal paths must match the listed path. With a property in the directory,
-// only the unique project name is known. PropertyGroups are not read. Evidence files are relative to the set's root.
+// only the unique project name is known. Evidence files are relative to the set's root.
 #endregion
 
 namespace TimeWarp.Muundo;
@@ -36,7 +36,7 @@ public static class SolutionReader
   /// </summary>
   /// <param name="path">The solution file, the project file, or a directory.</param>
   /// <returns>
-  /// The graph, any missing or unreadable projects, any package whose kind is unknown, any include whose node name contains
+  /// The graph, any missing or unreadable projects, any package whose kind is unknown, any assembly name or include whose node name contains
   /// <c>$(</c>, and, for a solution, the project files on disk it does not list.
   /// </returns>
   /// <exception cref="ArgumentException">
@@ -73,16 +73,30 @@ public static class SolutionReader
     {
       accumulator.AddProject(projectSetEntry.Name, projectSetEntry.Parent);
       if (!File.Exists(projectSetEntry.FullPath)) continue;
-      IReadOnlyList<ProjectFileReader.DeclaredReference> references = ProjectFileReader.Read(projectSetEntry.FullPath, out (string? File, string Message)? diagnostic);
-      if (diagnostic is { } failure)
+      ProjectFileReader projectFileReader = projectSetEntry.ProjectFileReader;
+      if (projectFileReader.Diagnostic is { } failure)
       {
         string message = failure.File is null ? failure.Message : $"{ProjectSetReader.RelativeTo(root, failure.File)}: {failure.Message}";
         failures.Add(new ProjectReadFailure(projectSetEntry.Name, ProjectSetReader.RelativeTo(root, projectSetEntry.FullPath), [message]));
         continue;
       }
 
+      if (projectSetEntry.AssemblyName is null && projectFileReader.LastAssemblyDeclaration is { } assemblyDeclaration)
+      {
+        unresolved.Add
+        (
+          new UnresolvedReference
+          (
+            assemblyDeclaration.Value,
+            ProjectSetReader.RelativeTo(root, assemblyDeclaration.File),
+            assemblyDeclaration.Line,
+            UnresolvedReferenceKind.AssemblyName
+          )
+        );
+      }
+
       targets.Add(projectSetEntry.Name, projectSetEntry.FullPath);
-      readable.Add((projectSetEntry, references));
+      readable.Add((projectSetEntry, projectFileReader.References));
     }
 
     foreach ((ProjectSetEntry projectSetEntry, IReadOnlyList<ProjectFileReader.DeclaredReference> references) in readable)

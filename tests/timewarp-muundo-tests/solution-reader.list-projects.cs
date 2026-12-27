@@ -24,6 +24,40 @@ public class ListProjects_Given_
   internal static void Register() => RegisterTests<ListProjects_Given_>();
 
   [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
+  public static async Task AssemblyNames_Should_FollowUnconditionalImportsAndProjectOverrides()
+  {
+    string root = TempDirectory();
+    try
+    {
+      Write(root, "Directory.Build.props", "<Project><Import Project='names.props' /></Project>");
+      Write(root, "names.props", "<Project><PropertyGroup><AssemblyName>Shared</AssemblyName></PropertyGroup></Project>");
+      Write(root, "app.csproj", """
+        <Project>
+          <PropertyGroup>
+            <AssemblyName>$(Prefix).App</AssemblyName>
+            <AssemblyName> App </AssemblyName>
+            <AssemblyName Condition="false">Conditional</AssemblyName>
+          </PropertyGroup>
+          <ItemGroup><ProjectReference Include="lib.csproj" /></ItemGroup>
+        </Project>
+        """);
+      Project(root, "lib.csproj");
+
+      ProjectSet projectSet = SolutionReader.ListProjects(Path.Combine(root, "app.csproj"));
+      projectSet.Projects[0].Name.ShouldBe("app");
+      projectSet.Projects[0].AssemblyName.ShouldBe("App");
+      projectSet.Projects[1].AssemblyName.ShouldBe("Shared");
+      SolutionReader.Read(projectSet).UnresolvedReferences.ShouldBeEmpty();
+    }
+    finally
+    {
+      Directory.Delete(root, true);
+    }
+
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task DirectoryWithSkippedFolders_Should_ListOnlyTheProjectsTheRuleKeeps()
   {
     string root = TempDirectory();
@@ -48,6 +82,7 @@ public class ListProjects_Given_
       projects.Projects.Select(project => project.Path).ToArray()
         .ShouldBe(["keep/keep.csproj", "nested/inner/inner.csproj", "nested/kept.skip.csproj"]);
       projects.Projects[0].Parent.ShouldBe("keep");
+      projects.Projects[0].AssemblyName.ShouldBe("keep");
       projects.Projects[2].Parent.ShouldBe("nested");
       projects.UnlistedProjects.ShouldBeEmpty();
     }

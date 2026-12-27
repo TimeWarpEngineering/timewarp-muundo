@@ -1,11 +1,11 @@
 #region Purpose
-// Whether an unresolved include is a project reference or a package reference.
+// The declaration that contains an unresolved property.
 #endregion
 
 namespace TimeWarp.Muundo;
 
 /// <summary>
-/// Whether an <see cref="UnresolvedReference"/> came from a project reference or a package reference.
+/// The declaration that produced an <see cref="UnresolvedReference"/>.
 /// </summary>
 public enum UnresolvedReferenceKind
 {
@@ -14,4 +14,6 @@ public enum UnresolvedReferenceKind
 
   /// <summary>A package reference whose include contains <c>$(</c>.</summary>
   Package,
+
+  AssemblyName,
 }

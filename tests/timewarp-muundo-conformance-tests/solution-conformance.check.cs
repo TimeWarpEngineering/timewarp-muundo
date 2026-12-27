@@ -197,7 +197,7 @@ public class Check_Given_
   }
 
   [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
-  public static async Task UnresolvedProjectReference_Should_FailAndLeaveThePackageIncludeAsAWarning()
+  public static async Task UnresolvedAssemblyNameAndProjectReference_Should_FailAndLeaveThePackageIncludeAsAWarning()
   {
     string fixture = Fixture("unresolved");
     ConformanceCheckResult result = SolutionConformance.Check(AllowedModel(), Path.Combine(fixture, "unresolved.slnx"));
@@ -207,7 +207,10 @@ public class Check_Given_
     result.ProjectFailures.ShouldBeEmpty();
     result.UnclaimedNames.ShouldBeEmpty();
     result.HasErrors.ShouldBeTrue();
-    result.FailureMessage.ShouldBe($"Unresolved project reference '$(DevToolsProject)' at app/app.csproj:{line}");
+    int assemblyLine = LineOf(fixture, "app/app.csproj", "<AssemblyName>");
+    result.UnresolvedReferences.Single(reference => reference.Kind == UnresolvedReferenceKind.AssemblyName)
+      .Include.ShouldBe("$(AppName)");
+    result.FailureMessage.ShouldBe($"Unresolved assembly name '$(AppName)' at app/app.csproj:{assemblyLine}\nUnresolved project reference '$(DevToolsProject)' at app/app.csproj:{line}");
     UnresolvedReference package = result.UnresolvedReferences.Single
     (
       reference => reference.Kind == UnresolvedReferenceKind.Package
@@ -394,10 +397,8 @@ public class Check_Given_
       .Build();
   }
 
-  private static PackageModelDefinition AppOnlyModel()
-  {
-    return PackageModel.Named("Fixture").Package("App").BoundTo("App").Done().Build();
-  }
+  private static PackageModelDefinition AppOnlyModel() =>
+    PackageModel.Named("Fixture").Package("App").BoundTo("App").Done().Build();
 
   private static PackageModelDefinition StemAndLibModel()
   {
@@ -463,10 +464,8 @@ public class Check_Given_
       .Build();
   }
 
-  private static string Fixture(string name)
-  {
-    return Path.Combine(RepoRoot(), "tests", "timewarp-muundo-conformance-tests", "fixtures", name);
-  }
+  private static string Fixture(string name) =>
+    Path.Combine(RepoRoot(), "tests", "timewarp-muundo-conformance-tests", "fixtures", name);
 
   private static int LineOf(string directory, string relative, string marker)
   {
