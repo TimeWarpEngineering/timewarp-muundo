@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-06:** `dev build --clean` cleans Debug and builds Release.
-- [ ] **RR-build-release-10:** `dev verify-samples` reports success without checking anything.
-- [ ] **RR-build-release-11:** Replace the local `test` command with the one DevCli ships.
-- [ ] **RR-build-release-12:** Delete the unused dev CLI version props file and its readme step.
+- [x] **RR-build-release-06:** `dev build --clean` cleans Debug and builds Release.
+- [x] **RR-build-release-10:** `dev verify-samples` reports success without checking anything.
+- [x] **RR-build-release-11:** Replace the local `test` command with the one DevCli ships.
+- [x] **RR-build-release-12:** Delete the unused dev CLI version props file and its readme step.
 
 ## What to do
 

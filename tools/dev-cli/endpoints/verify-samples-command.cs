@@ -1,13 +1,13 @@
 #region Purpose
-// Verifies that any code samples in the repository compile
+// Report that the repository has no samples
 #endregion
 #region Design
-// Stub command for sample verification
+// Keep this route for dev-cli-capabilities until TimeWarpEngineering/timewarp-ganda#945.
 #endregion
 
 namespace DevCli.Commands;
 
-[NuruRoute("verify-samples", Description = "Verify code samples compile")]
+[NuruRoute("verify-samples", Description = "Report sample availability")]
 public sealed class VerifySamplesCommand : ICommand<Unit>
 {
   internal sealed class Handler : IRequestHandler<VerifySamplesCommand, Unit>
@@ -21,9 +21,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
     public ValueTask<Unit> Handle(VerifySamplesCommand command, CancellationToken ct)
     {
-      Terminal.WriteLine("Verifying samples...");
-      // TODO: Implement sample verification logic specific to this repo
-      Terminal.WriteLine("Samples verified successfully!");
+      Terminal.WriteLine("No samples in this repository");
       return ValueTask.FromResult(Unit.Value);
     }
   }
