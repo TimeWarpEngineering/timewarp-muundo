@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-03:** Core test project compiles leftover fixture `obj` output.
+- [x] **RR-core-03:** Core test project compiles leftover fixture `obj` output.
 
 ## What to do
 
