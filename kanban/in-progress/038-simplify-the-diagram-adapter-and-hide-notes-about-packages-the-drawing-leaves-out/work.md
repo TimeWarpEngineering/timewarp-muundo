@@ -2,6 +2,7 @@
 
 - Implementation: Codex task 038 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:38:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2586bf2b-063b-4fdd-b4c1-6f10b99ffc07, max-turns 120, artifacts verdict.json — 2026-12-27T01:40:38Z
 
 ## Goal (implementer restatement)
 
@@ -16,6 +17,10 @@
 - Check that each place still looks as described before changing it. The review read snapshot 720d86197.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Confirmed the three findings against the claimed tree. The readme sentence had moved to line 97. The packaged DevTools viewport tries the full data-id before splitting it into tokens. Using that exact id in Elements preserves spaces and keeps the copied name free of the prefix.
@@ -23,6 +28,12 @@ Confirmed the three findings against the claimed tree. The readme sentence had m
 ## Results
 
 DevTools now reports unresolved project references only and keeps missing-project warnings. The adapter builds Pele nodes directly with stable `kind:name` ids for nodes, parents and edge endpoints. This removes the collision search and unused CSS classes. Callers that used the removed `Title` or `Direction` options can set those properties on the diagram returned by `ToDiagram` before rendering with Pele.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`: `accepted-exceptions`. Counts: 0 open, 0 fixed, 1 wontfix (nit).
+- M1 (nit, wontfix, decided by the reviewer): after a click, the DevTools element bar shows `project:app` and the deep link ends in `elements/project-app`. Both were `app` before. The copied reference is unchanged. The page uses the `Elements` key as the shown name, so a plain name needs a change in timewarp-dev-tools.
+- Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
