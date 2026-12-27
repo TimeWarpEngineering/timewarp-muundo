@@ -39,10 +39,14 @@ internal sealed class PackageDiagramWriter
     AddNodes();
     AssignIds();
     PackageDiagram diagram = new();
-    if (!string.IsNullOrEmpty(Options.Direction))
+    diagram.Direction = Options.Direction switch
     {
-      diagram.Direction = Options.Direction;
-    }
+      "TD" => Direction.TD,
+      "BT" => Direction.BT,
+      "LR" => Direction.LR,
+      "RL" => Direction.RL,
+      _ => Direction.TB,
+    };
 
     if (!string.IsNullOrEmpty(Options.Title))
     {

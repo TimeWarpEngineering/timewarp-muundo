@@ -42,3 +42,14 @@ CI now runs two single-reference console projects after tests and before artifac
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed 2/2.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 12/12.
 - `ganda repo audit --fix` passed 46 checks with 5 warnings and no failures. A fresh NUGET_HTTP_CACHE_PATH resolved stale NU1102 listings for SourceGenerators beta.24 during audit and Ramani.Packages beta.37 during rebuild. Both packed consumers passed again with the updated dependencies.
+
+#### Verify fix pass
+
+The workflow conflict with c1d1ec88b was confined to the library count in a comment. Kept the generic wording and the post-test consumer step. The targets file now uses kebab case on disk and retains its NuGet import name in buildTransitive. The audit upgrade to Pele beta.9 broke the DevTools dependency build. The adapter now translates the existing string direction to Pele's enum and omits the two removed image settings.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev workflow --help` passed. There is no dedicated WorkflowCommand runfile.
+- `./bin/dev build` passed after the Pele compatibility fix with 145 warnings and no errors.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.to-diagram.cs` passed 14/14.
+- `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9/9.
+- `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed both consumers using a fresh NuGet HTTP cache after the default cache missed Ramani.Packages beta.37.
+- `ganda repo audit --fix` passed 47 checks with four warnings and no failures after the targets rename.

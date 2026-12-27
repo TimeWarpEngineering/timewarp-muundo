@@ -15,7 +15,7 @@
 // build, and test; push, a local run, and anything the classifier cannot read
 // build. Repo additions go in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild, not
 // in this file. The dev-workflow-classifier audit check looks for the call.
-// The build step is a Release build, which packs the five libraries into
+// The build step is a Release build, which packs the libraries into
 // artifacts/packages (GeneratePackageOnBuild + PackageOutputPath in
 // source/Directory.Build.props). The master push upload in workflow.yml
 // uploads those nupkgs as Packages-N for `dev release`.
