@@ -339,6 +339,71 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task UnconditionalLiteralRemoves_Should_CancelOnlyEarlierMatches()
+  {
+    string root = Directory.CreateTempSubdirectory("muundo-remove-").FullName;
+    try
+    {
+      string project = Path.Combine(root, "app.csproj");
+      File.WriteAllText(Path.Combine(root, "Directory.Build.props"), """
+        <Project>
+          <ItemGroup>
+            <PackageReference Include="Shared" />
+            <PackageReference Include="Shared" />
+            <PackageReference Include="Again" />
+          </ItemGroup>
+        </Project>
+        """);
+      File.WriteAllText(Path.Combine(root, "extra.props"), """
+        <Project>
+          <ItemGroup>
+            <PackageReference Remove="BeforeImport" />
+            <PackageReference Remove="Again" />
+            <PackageReference Include="Imported" />
+          </ItemGroup>
+        </Project>
+        """);
+      File.WriteAllText(project, """
+        <Project>
+          <ItemGroup>
+            <PackageReference Include="BeforeImport" />
+          </ItemGroup>
+          <Import Project="extra.props" />
+          <ItemGroup>
+            <PackageReference Remove="Shared" />
+            <PackageReference Remove="Imported" />
+            <PackageReference Include="Again" />
+            <PackageReference Include="Keep" />
+            <PackageReference Remove="Keep" Condition="true" />
+            <ProjectReference Include="missing.csproj" />
+          </ItemGroup>
+          <ItemGroup Condition="true">
+            <PackageReference Remove="Again" />
+          </ItemGroup>
+        </Project>
+        """);
+      File.WriteAllText(Path.Combine(root, "Directory.Build.targets"), """
+        <Project>
+          <ItemGroup>
+            <ProjectReference Remove="missing.csproj" />
+          </ItemGroup>
+        </Project>
+        """);
+
+      SolutionReadResult solutionReadResult = SolutionReader.Read(project);
+      Names(solutionReadResult).ShouldBe(["Again", "Keep", "app"]);
+      Edge(solutionReadResult, "app", "Again").Evidence.File.ShouldBe("app.csproj");
+      solutionReadResult.MissingProjects.ShouldBeEmpty();
+      solutionReadResult.UnresolvedProjectEdges.ShouldBeEmpty();
+    }
+    finally
+    {
+      Directory.Delete(root, true);
+    }
+
+    await Task.CompletedTask;
+  }
+
   [Proves(typeof(SolutionReader), nameof(SolutionReader.Resolve))]
   public static async Task Resolve_Should_PreferTheSolutionNamedAfterTheDirectory()
   {
@@ -351,6 +416,8 @@ public class Read_Given_
       File.WriteAllText(preferred, "<Solution />");
       File.WriteAllText(other, "<Solution />");
       SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));
+
+      SolutionReader.ListProjects(root + Path.DirectorySeparatorChar).InputPath.ShouldBe(Path.GetFullPath(preferred));
 
       File.Delete(other);
       SolutionReader.Resolve(root).ShouldBe(Path.GetFullPath(preferred));

@@ -29,7 +29,7 @@ internal static class ProjectSetReader
   internal static ProjectSet Read(string path)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    string full = Path.GetFullPath(path.Trim());
+    string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim()));
     if (File.Exists(full))
     {
       if (HasExtension(full, ".slnx") || HasExtension(full, ".sln")) return FromSolution(full);
