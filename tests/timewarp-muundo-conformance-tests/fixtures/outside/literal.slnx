@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="literal/literal.csproj" />
+  <Project Path="lib/lib.csproj" />
+</Solution>

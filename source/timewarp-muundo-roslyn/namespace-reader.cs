@@ -2,8 +2,8 @@
 // Reads namespace-to-namespace uses from a solution, a project, or a directory of projects.
 #endregion
 #region Design
-// The input resolves through SolutionReader.ListProjects, so this reader opens exactly the projects
-// SolutionReader reads for the same input, and failure paths are relative to the same root.
+// The input resolves through SolutionReader.ListProjects, and failure paths are relative to that root.
+// MSBuild can load additional projects. Walk them to retain namespace uses and report their paths.
 // Each project is opened on its own: a load failure is
 // recorded and the remaining projects are still read. Compile errors are recorded and the symbols
 // that did bind are still walked. Read blocks on the workspace because the call shape is synchronous.
@@ -82,14 +82,24 @@ public static class NamespaceReader
 
     AddWorkspaceFailures(workspace, solutionDirectory, failures);
 
+    HashSet<string> listed = new(projects, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    SortedSet<string> outside = new(StringComparer.Ordinal);
     NamespaceGraphBuilder builder = new();
     foreach (Project project in workspace.CurrentSolution.Projects)
     {
       if (!string.Equals(project.Language, LanguageNames.CSharp, StringComparison.Ordinal)) continue;
+      if (!string.IsNullOrEmpty(project.FilePath) && !listed.Contains(Path.GetFullPath(project.FilePath)))
+      {
+        outside.Add(Relative(solutionDirectory, project.FilePath));
+      }
+
       await WalkProjectAsync(project, solutionDirectory, options, builder, failures).ConfigureAwait(false);
     }
 
-    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray());
+    return new NamespaceReadResult(builder.ToGraph(options.SolutionNamespacesOnly), failures.ToArray())
+    {
+      ProjectsOutsideSet = outside.ToArray()
+    };
   }
 
   private static async Task WalkProjectAsync

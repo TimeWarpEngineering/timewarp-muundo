@@ -26,6 +26,8 @@ public sealed class NamespaceReadResult
       .ToArray();
   }
 
+  public IReadOnlyList<string> ProjectsOutsideSet { get; internal init; } = [];
+
   /// <summary>The observed graph. Namespace nodes carry the projects that declare them.</summary>
   public ObservedGraph Graph { get; }
 

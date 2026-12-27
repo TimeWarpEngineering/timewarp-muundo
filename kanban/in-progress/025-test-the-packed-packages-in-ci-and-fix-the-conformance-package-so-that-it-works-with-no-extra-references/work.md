@@ -74,6 +74,20 @@ Run 52032457733 failed before the package checks. The local NuGet cache held a d
 - `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed for Conformance and DevTools 1.0.0-beta.13.
 - `ganda repo audit --fix` passed 48 checks with three advisory warnings and zero failures using the isolated caches. The default cache failed verify-build on the local Amuru variant. Use fresh caches for subsequent host rebuilds on this machine.
 
+#### Conflict with 9e547cfa7
+
+Kept the reporting of projects outside the input set and removed the obsolete registration instructions. Retained the task log including the published Amuru API fix.
+
+- Smoke with the isolated NuGet caches from the CI fix. Expect unlisted projects to be reported and both single-reference consumers to run.
+- `./bin/dev build` passed with 1008 warnings and zero errors.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1/1.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.generator.cs` passed 3/3.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.read.cs` passed 4/4.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed 2/2.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17.
+- `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed for both 1.0.0-beta.13 consumers.
+- `ganda repo audit --fix` passed 48 checks with three warnings (build code style, CI coverage and written paths) and no failures.
+
 ### Review disposition
 
 - Round 1, effort 2, roster `general`, reviewer-claude (claude-opus-5-6), at e051afd.

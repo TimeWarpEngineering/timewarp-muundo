@@ -4,8 +4,9 @@
 #region Design
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
 // Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
-// a project the namespace reader could not compile, and an unresolved project include are always
-// errors, because the edges of a project that did not load are absent and must not look allowed.
+// a project that failed to load or compile, an unresolved project include, and a project reference
+// whose target is missing or outside the project set always fail the check. Otherwise an edge
+// the check could not judge might look allowed.
 // An unresolved package include stays on the result and out of the failure message: the include
 // still contains $( and names no package.
 #endregion
@@ -57,6 +58,20 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<UnresolvedReference> unresolvedReferences,
     IReadOnlyList<UnlistedProjectFinding> unlistedProjects
   )
+    : this(violations, unclaimedNames, missingProjects, projectFailures, unresolvedReferences, unlistedProjects, [])
+  {
+  }
+
+  internal ConformanceCheckResult
+  (
+    IReadOnlyList<ConformanceViolation> violations,
+    IReadOnlyList<UnclaimedNameFinding> unclaimedNames,
+    IReadOnlyList<MissingProject> missingProjects,
+    IReadOnlyList<ProjectReadFailure> projectFailures,
+    IReadOnlyList<UnresolvedReference> unresolvedReferences,
+    IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
+    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
+  )
   {
     ArgumentNullException.ThrowIfNull(violations);
     ArgumentNullException.ThrowIfNull(unclaimedNames);
@@ -70,6 +85,7 @@ public sealed class ConformanceCheckResult
     ProjectFailures = projectFailures;
     UnresolvedReferences = unresolvedReferences;
     UnlistedProjects = unlistedProjects;
+    UnresolvedProjectEdges = unresolvedProjectEdges;
     FailureMessage = BuildFailureMessage
     (
       violations,
@@ -77,9 +93,13 @@ public sealed class ConformanceCheckResult
       missingProjects,
       projectFailures,
       unresolvedReferences,
-      unlistedProjects
+      unlistedProjects,
+      unresolvedProjectEdges
     );
   }
+
+  /// <summary>Project references whose target is missing or outside the project set.</summary>
+  public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; }
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
   public IReadOnlyList<ConformanceViolation> Violations { get; }
@@ -113,7 +133,8 @@ public sealed class ConformanceCheckResult
 
   /// <summary>
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
-  /// A missing project, a project that failed to compile, or an unresolved project include counts.
+  /// Missing projects, load or compilation failures, and unresolved project includes always count.
+  /// So does a project reference whose target is missing or outside the project set.
   /// </summary>
   public bool HasErrors => FailureMessage.Length > 0;
 
@@ -136,7 +157,8 @@ public sealed class ConformanceCheckResult
     IReadOnlyList<MissingProject> missingProjects,
     IReadOnlyList<ProjectReadFailure> projectFailures,
     IReadOnlyList<UnresolvedReference> unresolvedReferences,
-    IReadOnlyList<UnlistedProjectFinding> unlistedProjects
+    IReadOnlyList<UnlistedProjectFinding> unlistedProjects,
+    IReadOnlyList<ObservedEdge> unresolvedProjectEdges
   )
   {
     List<string> lines = [];
@@ -184,6 +206,11 @@ public sealed class ConformanceCheckResult
     {
       if (reference.Kind != UnresolvedReferenceKind.Project) continue;
       lines.Add($"Unresolved project reference '{reference.Include}' at {reference.File}:{reference.Line}");
+    }
+
+    foreach (ObservedEdge edge in unresolvedProjectEdges)
+    {
+      lines.Add($"Project reference {edge.From} -> {edge.To} at {edge.Evidence.File}:{edge.Evidence.Line} cannot be judged because the target is missing or outside the project set.");
     }
 
     return string.Join('\n', lines);

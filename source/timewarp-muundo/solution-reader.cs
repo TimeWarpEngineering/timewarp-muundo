@@ -10,7 +10,9 @@
 // that sorts first by file path, then line, so the graph does not depend on import order. A node
 // name that contains $( is left off the graph and reported on UnresolvedReferences. A package name
 // is the Include text. A project name is the file name, so $(SourceDirectory)x/x.csproj stays a
-// project named x. PropertyGroups are not read. Evidence files are relative to the set's root.
+// project named x. Named edges stay on the graph. UnresolvedProjectEdges lists targets missing
+// from the readable set. Literal paths must match the listed path. With a property in the directory,
+// only the unique project name is known. PropertyGroups are not read. Evidence files are relative to the set's root.
 // Resolve is public so a caller that needs the same .slnx does not keep a second copy of this rule.
 #endregion
 
@@ -59,11 +61,18 @@ public static class SolutionReader
     List<UnknownPackageKind> unknown = [];
     List<UnresolvedReference> unresolved = [];
 
+    Dictionary<string, string> targets = new(StringComparer.Ordinal);
+    List<ObservedEdge> unresolvedEdges = [];
+    foreach (ProjectSetEntry project in projects.Projects)
+    {
+      if (File.Exists(project.FullPath)) targets.Add(project.Name, project.FullPath);
+    }
+
     foreach (ProjectSetEntry project in projects.Projects)
     {
       accumulator.AddProject(project.Name, project.Parent);
-      if (!File.Exists(project.FullPath)) continue;
-      ReadProject(project, root, accumulator, unknown, unresolved);
+      if (!targets.ContainsKey(project.Name)) continue;
+      ReadProject(project, root, accumulator, unknown, unresolved, targets, unresolvedEdges);
     }
 
     return new SolutionReadResult
@@ -73,11 +82,19 @@ public static class SolutionReader
       unknown,
       unresolved,
       projects.UnlistedProjects
-    );
+    )
+    {
+      UnresolvedProjectEdges = unresolvedEdges
+        .OrderBy(edge => edge.From, StringComparer.Ordinal)
+        .ThenBy(edge => edge.To, StringComparer.Ordinal)
+        .ThenBy(edge => edge.Evidence.File, StringComparer.Ordinal)
+        .ThenBy(edge => edge.Evidence.Line)
+        .ToArray()
+    };
   }
 
   /// <summary>
-  /// Resolves <paramref name="path"/> to the projects <see cref="Read(string)"/> reads, without reading their references.
+  /// Resolves <paramref name="path"/> to the projects <see cref="Read(string)"/> reads, following references for a project input.
   /// </summary>
   /// <param name="path">A <c>.slnx</c> or <c>.sln</c> file, a <c>.csproj</c> file, or a directory.</param>
   /// <returns>The projects, the root their paths are relative to, missing projects, and unlisted projects.</returns>
@@ -128,7 +145,9 @@ public static class SolutionReader
     string solutionDirectory,
     GraphAccumulator accumulator,
     List<UnknownPackageKind> unknown,
-    List<UnresolvedReference> unresolved
+    List<UnresolvedReference> unresolved,
+    IReadOnlyDictionary<string, string> targets,
+    List<ObservedEdge> unresolvedEdges
   )
   {
     string projectDirectory = Path.GetDirectoryName(project.FullPath) ?? solutionDirectory;
@@ -137,6 +156,7 @@ public static class SolutionReader
 
     foreach (ProjectFileReader.DeclaredReference reference in ProjectFileReader.Read(project.FullPath))
     {
+      GraphEvidence evidence = new(RelativeTo(solutionDirectory, reference.File), reference.Line);
       string to;
       ObservedEdgeKind kind;
       if (reference.IsProject)
@@ -151,6 +171,12 @@ public static class SolutionReader
 
         kind = ObservedEdgeKind.ProjectReference;
         accumulator.AddReferencedProject(to);
+        if (!targets.TryGetValue(to, out string? target)
+          || (!NameHasProperty(reference.Include)
+            && !ProjectSetReader.PathComparer.Equals(Path.GetFullPath(reference.Include.Replace('\\', '/'), projectDirectory), target)))
+        {
+          unresolvedEdges.Add(new ObservedEdge(project.Name, to, kind, evidence));
+        }
       }
       else
       {
@@ -166,7 +192,6 @@ public static class SolutionReader
         accumulator.AddPackage(to);
       }
 
-      GraphEvidence evidence = new(RelativeTo(solutionDirectory, reference.File), reference.Line);
       (string To, ObservedEdgeKind Kind) key = (to, kind);
       if (!edges.TryGetValue(key, out GraphEvidence existing) || CompareEvidence(evidence, existing) < 0)
       {

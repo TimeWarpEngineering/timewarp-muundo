@@ -2,9 +2,9 @@
 // The projects one input names: a solution, a project and what it reaches, or a directory.
 #endregion
 #region Design
-// SolutionReader and NamespaceReader both read a ProjectSet, so the two graphs conformance joins
-// agree on which projects exist. Projects keep the order the input gave them. Missing and unlisted
-// projects are sorted by path so a second read matches.
+// SolutionReader and NamespaceReader start from the same ProjectSet. NamespaceReader reports
+// additional projects it walks through MSBuild in ProjectsOutsideSet.
+// Projects keep input order. Missing and unlisted projects are sorted by path so a second read matches.
 #endregion
 
 namespace TimeWarp.Muundo;
