@@ -4,7 +4,7 @@
 #region Design
 // OmitPackageNodes drops NuGet package nodes. NamespaceDepth folds a namespace deeper than that
 // many dotted segments into the ancestor at that depth. Null leaves every namespace as its own
-// package. Direction is Pele's: TB, TD, BT, LR, or RL. Anything else is drawn top to bottom.
+// package.
 #endregion
 
 namespace TimeWarp.Muundo.Pele;
@@ -26,13 +26,4 @@ public sealed class PackageDiagramOptions
   /// <see langword="null"/> draws every namespace under its own name.
   /// </summary>
   public int? NamespaceDepth { get; init; }
-
-  /// <summary>Gets the title drawn above the diagram. <see langword="null"/> draws none.</summary>
-  public string? Title { get; init; }
-
-  /// <summary>
-  /// Gets the direction the diagram runs in: <c>TB</c>, <c>TD</c>, <c>BT</c>, <c>LR</c>, or <c>RL</c>.
-  /// Defaults to <c>TB</c>.
-  /// </summary>
-  public string Direction { get; init; } = "TB";
 }

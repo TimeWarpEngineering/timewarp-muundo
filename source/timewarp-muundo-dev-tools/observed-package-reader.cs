@@ -8,8 +8,8 @@
 // so entry ids stay stable, and order 0 so the overview leads the sidebar.
 // SolutionReader.Read parses the solution and project files (and obj/project.assets.json when it is
 // there); it does not restore or build. Package nodes are left out so the drawing shows the projects.
-// Elements maps each project name (the Muundo node id) to its project file, so a click copies
-// `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved reference is info.
+// Elements maps each project node id to its project file, so a click copies
+// `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved project reference is info.
 // The Diagrams source pane shows the .slnx and highlights a diagnostic's line in it, so a diagnostic
 // declared in the .slnx keeps that line, and one declared in another file (a ProjectReference in a
 // project, an include in Directory.Build.props) sits on the .slnx at line 0 with the declaring file
@@ -58,17 +58,19 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
             missingProject.Line
           )
         ),
-        .. solutionReadResult.UnresolvedReferences.Select
-        (
-          unresolvedReference => Diagnostic
+        .. solutionReadResult.UnresolvedReferences
+          .Where(unresolvedReference => unresolvedReference.Kind == UnresolvedReferenceKind.Project)
+          .Select
           (
-            DiagramDiagnostic.Info,
-            $"Unresolved reference: {unresolvedReference.Include}",
-            solutionFile,
-            Path.Combine(solutionDirectory, unresolvedReference.File),
-            unresolvedReference.Line
-          )
-        ),
+            unresolvedReference => Diagnostic
+            (
+              DiagramDiagnostic.Info,
+              $"Unresolved reference: {unresolvedReference.Include}",
+              solutionFile,
+              Path.Combine(solutionDirectory, unresolvedReference.File),
+              unresolvedReference.Line
+            )
+          ),
       ];
       return new ModelReading(ObservedPackageDiagramKind, Name, 1, renderResult.Svg, null, diagnostics, Elements(solutionFile));
     }
@@ -111,7 +113,7 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
     foreach (string projectPath in solutionFile.ProjectPaths)
     {
       string projectName = Path.GetFileNameWithoutExtension(projectPath);
-      elementsBuilder[projectName] = DiagramReferences.Format(solutionFile.RelativePathOf(projectPath), 1, projectName);
+      elementsBuilder[$"project:{projectName}"] = DiagramReferences.Format(solutionFile.RelativePathOf(projectPath), 1, projectName);
     }
 
     return elementsBuilder.ToImmutable();

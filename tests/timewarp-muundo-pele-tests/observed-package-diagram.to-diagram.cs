@@ -28,20 +28,20 @@ public class ToDiagram_Given_
   {
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(ReadFixture("clean").Graph);
 
-    PackageNode source = Package(diagram, "source");
+    PackageNode source = Package(diagram, "folder:source");
     source.Stereotype.ShouldBe("folder");
     source.ParentId.ShouldBeNull();
-    Package(diagram, "app").ParentId.ShouldBe("source");
-    Package(diagram, "app").Stereotype.ShouldBe("project");
-    Package(diagram, "lib").ParentId.ShouldBe("source");
-    PackageNode shouldly = Package(diagram, "Shouldly");
+    Package(diagram, "project:app").ParentId.ShouldBe("folder:source");
+    Package(diagram, "project:app").Stereotype.ShouldBe("project");
+    Package(diagram, "project:lib").ParentId.ShouldBe("folder:source");
+    PackageNode shouldly = Package(diagram, "package:Shouldly");
     shouldly.ParentId.ShouldBeNull();
     shouldly.Stereotype.ShouldBe("package");
 
-    PackageEdge project = Edge(diagram, "app", "lib");
+    PackageEdge project = Edge(diagram, "project:app", "project:lib");
     project.PackageEdgeKind.ShouldBe(PackageEdgeKind.Dependency);
     project.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
-    PackageEdge package = Edge(diagram, "app", "Shouldly");
+    PackageEdge package = Edge(diagram, "project:app", "package:Shouldly");
     package.PackageEdgeKind.ShouldBe(PackageEdgeKind.Import);
     package.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     await Task.CompletedTask;
@@ -53,8 +53,8 @@ public class ToDiagram_Given_
     ObservedGraph graph = Projects();
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(graph, [new ObservedNamePair("app", "lib")]);
 
-    Edge(diagram, "app", "lib").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
-    Edge(diagram, "app", "Shouldly").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
+    Edge(diagram, "project:app", "project:lib").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
+    Edge(diagram, "project:app", "package:Shouldly").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     diagram.Edges.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
@@ -74,10 +74,10 @@ public class ToDiagram_Given_
       new PackageDiagramOptions { OmitPackageNodes = true }
     );
 
-    diagram.Packages.Select(node => node.Id).ShouldNotContain("Shouldly");
+    diagram.Packages.Select(node => node.Id).ShouldNotContain("package:Shouldly");
     PackageEdge edge = diagram.Edges.ShouldHaveSingleItem();
-    edge.FromId.ShouldBe("app");
-    edge.ToId.ShouldBe("lib");
+    edge.FromId.ShouldBe("project:app");
+    edge.ToId.ShouldBe("project:lib");
     await Task.CompletedTask;
   }
 
@@ -98,10 +98,10 @@ public class ToDiagram_Given_
     );
 
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(graph);
-    Edge(diagram, "app", "Source.Only").PackageEdgeKind.ShouldBe(PackageEdgeKind.Merge);
-    Edge(diagram, "App.Client", "App.Domain").PackageEdgeKind.ShouldBe(PackageEdgeKind.Access);
-    Package(diagram, "App.Client").ParentId.ShouldBe("App");
-    Package(diagram, "App").Stereotype.ShouldBe("namespace");
+    Edge(diagram, "project:app", "package:Source.Only").PackageEdgeKind.ShouldBe(PackageEdgeKind.Merge);
+    Edge(diagram, "namespace:App.Client", "namespace:App.Domain").PackageEdgeKind.ShouldBe(PackageEdgeKind.Access);
+    Package(diagram, "namespace:App.Client").ParentId.ShouldBe("namespace:App");
+    Package(diagram, "namespace:App").Stereotype.ShouldBe("namespace");
     await Task.CompletedTask;
   }
 
@@ -115,9 +115,9 @@ public class ToDiagram_Given_
     );
 
     diagram.Packages.Select(node => node.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray()
-      .ShouldBe(["A", "X"]);
+      .ShouldBe(["namespace:A", "namespace:X"]);
     diagram.Edges.ShouldHaveSingleItem();
-    PackageEdge edge = Edge(diagram, "A", "X");
+    PackageEdge edge = Edge(diagram, "namespace:A", "namespace:X");
     edge.PackageEdgeKind.ShouldBe(PackageEdgeKind.Access);
     edge.PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
     await Task.CompletedTask;
@@ -132,10 +132,10 @@ public class ToDiagram_Given_
       new PackageDiagramOptions { NamespaceDepth = 2 }
     );
 
-    Package(diagram, "A.B").ParentId.ShouldBe("A");
-    diagram.Packages.Select(node => node.Id).ShouldNotContain("A.B.C");
-    Edge(diagram, "A.B", "X").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
-    Edge(diagram, "A.B", "A").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
+    Package(diagram, "namespace:A.B").ParentId.ShouldBe("namespace:A");
+    diagram.Packages.Select(node => node.Id).ShouldNotContain("namespace:A.B.C");
+    Edge(diagram, "namespace:A.B", "namespace:X").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Violation);
+    Edge(diagram, "namespace:A.B", "namespace:A").PackageEdgeStatus.ShouldBe(PackageEdgeStatus.Observed);
     await Task.CompletedTask;
   }
 
@@ -156,8 +156,8 @@ public class ToDiagram_Given_
       new PackageDiagramOptions { NamespaceDepth = 1 }
     );
 
-    Package(diagram, "A.B").Stereotype.ShouldBe("project");
-    Package(diagram, "A").Stereotype.ShouldBe("namespace");
+    Package(diagram, "project:A.B").Stereotype.ShouldBe("project");
+    Package(diagram, "namespace:A").Stereotype.ShouldBe("namespace");
     diagram.Edges.ShouldBeEmpty();
     await Task.CompletedTask;
   }
@@ -167,13 +167,13 @@ public class ToDiagram_Given_
     ObservedGraph graph = new([Node("app", ObservedNodeKind.Project, "source/app")], []);
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(graph);
 
-    Package(diagram, "source").ParentId.ShouldBeNull();
-    Package(diagram, "source").Label.ShouldBe("source");
-    PackageNode inner = Package(diagram, "source/app");
+    Package(diagram, "folder:source").ParentId.ShouldBeNull();
+    Package(diagram, "folder:source").Label.ShouldBe("source");
+    PackageNode inner = Package(diagram, "folder:source/app");
     inner.Label.ShouldBe("app");
-    inner.ParentId.ShouldBe("source");
+    inner.ParentId.ShouldBe("folder:source");
     inner.Stereotype.ShouldBe("folder");
-    Package(diagram, "app").ParentId.ShouldBe("source/app");
+    Package(diagram, "project:app").ParentId.ShouldBe("folder:source/app");
     await Task.CompletedTask;
   }
 
@@ -188,19 +188,6 @@ public class ToDiagram_Given_
     folder.Id.ShouldBe("folder:source");
     project.ParentId.ShouldBe(folder.Id);
     project.Label.ShouldBe("source");
-    await Task.CompletedTask;
-  }
-
-  public static async Task TitleAndDirection_Should_CopyOntoTheDiagram()
-  {
-    PackageDiagram diagram = ObservedPackageDiagram.ToDiagram
-    (
-      Projects(),
-      new PackageDiagramOptions { Title = "Clean", Direction = "LR" }
-    );
-
-    diagram.Title.ShouldBe("Clean");
-    diagram.Direction.ShouldBe(TimeWarp.Pele.Direction.LR);
     await Task.CompletedTask;
   }
 

@@ -80,7 +80,7 @@ using TimeWarp.Muundo.Pele;
 RenderResult picture = ObservedPackageDiagram.Render(result.Graph);
 ```
 
-`PackageDiagramOptions.OmitPackageNodes` leaves NuGet package nodes out. `NamespaceDepth` draws a namespace deeper than that many segments as its ancestor at that depth.
+`PackageDiagramOptions.OmitPackageNodes` leaves NuGet package nodes out. `NamespaceDepth` draws a namespace deeper than that many segments as its ancestor at that depth. To customize the title or direction, set `Title` or `Direction` on the result of `ObservedPackageDiagram.ToDiagram` and call `PeleRenderer.RenderPackage` with `ObservedPackageDiagram.FontFamily` in the render options.
 
 ## DevTools Diagrams provider
 
@@ -94,7 +94,7 @@ webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams());
 webApplicationBuilder.Services.AddMuundoDiagrams();
 ```
 
-`AddMuundoDiagrams()` registers `ObservedPackageReader`, an `ISolutionDiagramReader`. Its kind is `observed-package` ("Observed Package Diagram"), and it leads the sidebar. The reader runs `SolutionReader.Read` on the root `.slnx` and draws the result with `OmitPackageNodes = true`. A click on a project copies `path/to/project.csproj:1 — name`. A missing project is a warning and an unresolved `$(...)` include is info. A diagnostic declared in the `.slnx` is at its line there. One declared in another file, such as a project or `Directory.Build.props`, is on the `.slnx` at line 0, and its message names the declaring file and line. If the solution cannot be read or drawn, the reading is an error with no SVG, and the page keeps the last good drawing.
+`AddMuundoDiagrams()` registers `ObservedPackageReader`, an `ISolutionDiagramReader`. Its kind is `observed-package` ("Observed Package Diagram"), and it leads the sidebar. The reader runs `SolutionReader.Read` on the root `.slnx` and draws the result with `OmitPackageNodes = true`. A click on a project copies `path/to/project.csproj:1 — name`. A missing project is a warning. Only unresolved project references appear as informational notes. A diagnostic declared in the `.slnx` is at its line there. One declared in another file, such as a project or `Directory.Build.props`, is on the `.slnx` at line 0, and its message names the declaring file and line. If the solution cannot be read or drawn, the reading is an error with no SVG, and the page keeps the last good drawing.
 
 ## Conformance
 
