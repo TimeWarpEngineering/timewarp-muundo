@@ -1,0 +1,30 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-grok",
+    "model": "grok-4.7"
+  },
+  "result": {
+    "summary": "Round 1 reviewed commit 24f0167c5a2d18e2ae9e246d008461db8935b04e against the task and the implementer restatement. Those match. Namespace uses are keyed by the pair and the used type's own package id, ObservedGraph sorts and rejects duplicates on that id, and the diagram writer still merges arrows that share ends and kind. The recorded build, the source-package reader test, and the audit cover that change. I did not re-run those gates. One open nit: GraphEvidence still says AdditionalCount is every later use of the namespace pair, while the builder now counts each package group on its own.",
+    "oracleResult": "Blocked",
+    "detail": "fix pass needed for open findings M1",
+    "headCommit": "24f0167c5a2d18e2ae9e246d008461db8935b04e",
+    "findings": [
+      {
+        "id": "M1",
+        "severity": "nit",
+        "status": "open",
+        "location": "source/timewarp-muundo/graph-evidence.cs:6",
+        "axis": "general",
+        "text": "Opportunity. GraphEvidence still says AdditionalCount is every later occurrence of the same namespace pair. Trigger (produced): the source-package fixture uses FromPackage.Local twice and FromPackage.Packed once, so the ordinary edge's AdditionalCount is 1 and the package edge's is 0. Impact: the Design region and the AdditionalCount parameter and property text describe a count the builder no longer keeps, so a reader treats the two edges as one pair. Fix: say the count is the later occurrences of that edge, and that a namespace use is grouped by the namespace pair and the source package id. Recurrence: the builder Design region already states that grouping; keep GraphEvidence's Design and public summaries in agreement with it."
+      }
+    ],
+    "axes": [
+      {
+        "axis": "general",
+        "prose": "Reviewed the namespace builder, the use walker, ObservedGraph's sort and duplicate rule, the diagram merge, conformance's per-edge mapping, and the source-package fixture against RR-roslyn-04. The goal restatement matches the task. Package uses and ordinary uses are separate edges, each with its own evidence, and only the used type's package id is stored. ObservedGraph allows two edges that share ends and kind when the package ids differ, and orders by that id. The diagram writer was not changed and still draws one arrow for edges that share ends and kind. The recorded build, focused reader test, and audit cover the change. The remaining issue is GraphEvidence describing AdditionalCount as the rest of the namespace pair."
+      }
+    ],
+    "evidence": []
+  }
+}
