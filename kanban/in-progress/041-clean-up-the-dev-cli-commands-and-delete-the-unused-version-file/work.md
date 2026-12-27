@@ -46,7 +46,9 @@ Removed the mismatched Debug clean step from Release builds and kept the separat
 ### Review
 
 - Round 1 (general, effort 2) at 437da3979: 0 bugs, 1 suggestion open (M1), 1 nit open (M2). Both are comment corrections. Fix pass 2 addressed M1 by tying route removal to the installed audit check and M2 by moving the shim rationale and removal condition into Design. See `review/round-1/`.
+- Round 2 (general, effort 1) at 4c63aa2fa: M1 and M2 fixed, no new findings. Final counts: 0 open, 2 fixed, 0 wontfix. Disposition: clean. See `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
