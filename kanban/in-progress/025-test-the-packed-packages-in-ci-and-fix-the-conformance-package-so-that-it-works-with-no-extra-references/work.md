@@ -20,6 +20,11 @@ Done when: both projects build and run in CI with no extra package references.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:19Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:33:56Z
 - Conflict: verify found origin/master (c1d1ec88b) conflicting in tools/dev-cli/endpoints/workflow-command.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T00:25:20Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 97890801-a16d-4c54-a88c-ebf7ab2b734c, max-turns 120, artifacts verdict.json, disposition.md — 2026-12-27T00:36:17Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -55,3 +60,12 @@ The workflow conflict with c1d1ec88b was confined to the library count in a comm
 - `dotnet run --file tests/timewarp-muundo-pele-tests/observed-package-diagram.render.cs` passed 9/9.
 - `pwsh -NoProfile -File tools/package-smoke/run.ps1` passed both consumers using a fresh NuGet HTTP cache after the default cache missed Ramani.Packages beta.37.
 - `ganda repo audit --fix` passed 47 checks with four warnings and no failures after the targets rename.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`, reviewer-claude (claude-opus-5-6), at e051afd.
+- Counts: bug 0, suggestion 0, nit 1 (0 open, 0 fixed, 1 wontfix).
+- Outcome: accepted-exceptions. M1 (nit, wontfix): the skip sentence in the `workflow-command.cs` Design region and the `workflow.yml` header do not name the package smoke step. The Design region's pipeline line and the printed pipeline do.
+- The goal restatement matches the task. No misread.
+- The review ran no build, test or audit. CI has not run on this branch yet, and it is the first end-to-end run of the new workflow step.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
