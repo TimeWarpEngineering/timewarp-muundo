@@ -73,6 +73,9 @@ public class Check_Given_
     result.FailureMessage.ShouldBe(expected);
     InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => result.ThrowIfFailed());
     exception.Message.ShouldBe(expected);
+    ConformanceCheckResult projectOnlyConformanceCheckResult = SolutionConformance.Check(RefusedModel(), Path.Combine(fixture, "refused.slnx"), new() { ProjectOnly = true });
+    projectOnlyConformanceCheckResult.Violations.ShouldHaveSingleItem().ObservedEdge.ShouldBe(result.Violations[0].ObservedEdge);
+    projectOnlyConformanceCheckResult.NamespaceReadResult.Graph.Nodes.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -186,13 +189,16 @@ public class Check_Given_
   [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task FailedProject_Should_FailTheCheck()
   {
-    string fixture = Fixture("failed");
-    ConformanceCheckResult result = SolutionConformance.Check(AppOnlyModel(), Path.Combine(fixture, "failed.slnx"));
+    string solution = Path.Combine(Fixture("failed"), "failed.slnx");
+    PackageModelDefinition model = PackageModel.Named("Fixture").Package("Bad").BoundTo("bad").Done().Build();
+    ConformanceCheckResult result = SolutionConformance.Check(model, solution);
 
     result.MissingProjects.ShouldBeEmpty();
     result.ProjectFailures.ShouldNotBeEmpty();
     result.HasErrors.ShouldBeTrue();
     result.FailureMessage.ShouldContain("Project 'bad' at bad/bad.csproj failed");
+    ConformanceCheckResult projectOnlyConformanceCheckResult = SolutionConformance.Check(model, solution, new() { ProjectOnly = true });
+    projectOnlyConformanceCheckResult.HasErrors.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
@@ -380,22 +386,18 @@ public class Check_Given_
     result.UnclaimedNames.ShouldNotContain(item => item.Name == to);
   }
 
-  private static PackageModelDefinition RefusedModel()
-  {
-    return PackageModel.Named("Fixture")
+  private static PackageModelDefinition RefusedModel() =>
+    PackageModel.Named("Fixture")
       .Package("App").BoundTo("App").Done()
       .Package("Lib").BoundTo("Lib").Done()
       .Build();
-  }
 
-  private static PackageModelDefinition AllowedModel()
-  {
-    return PackageModel.Named("Fixture")
+  private static PackageModelDefinition AllowedModel() =>
+    PackageModel.Named("Fixture")
       .Package("App").BoundTo("App").Done()
       .Package("Lib").BoundTo("Lib").Done()
       .Depends("App", "Lib")
       .Build();
-  }
 
   private static PackageModelDefinition AppOnlyModel() =>
     PackageModel.Named("Fixture").Package("App").BoundTo("App").Done().Build();

@@ -59,7 +59,7 @@ NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 
 `NamespaceReader.Read` and `SolutionReader.Read` start from the same `ProjectSet`. MSBuild can load additional projects. `NamespaceReader.Read` lists each extra project it walks in `ProjectsOutsideSet`.
 
-`NamespaceReader.Read` and `SolutionConformance.Check` use the Roslyn build host. The calling process must allow reflection-based JSON serialization and dynamic code. Ordinary .NET 11 console projects enable both by default. In a file-based app, put these directives above the `using` statements.
+`NamespaceReader.Read` and the default `SolutionConformance.Check` both use the Roslyn build host. The calling process must allow reflection-based JSON serialization and dynamic code. Ordinary .NET 11 console projects enable both by default. In a file-based app, put these directives above the `using` statements.
 
 ```csharp
 #:property JsonSerializerIsReflectionEnabledByDefault=true
@@ -133,7 +133,9 @@ SolutionConformance.Check(model, "app.slnx").ThrowIfFailed();
 SolutionConformance.Check(model, "source/app/app.csproj").ThrowIfFailed();
 ```
 
-`Check` accepts the same inputs as `SolutionReader.Read`: a `.slnx` or `.sln`, a `.csproj`, or a directory with or without a solution. The input resolves once, and both readers read that one project set.
+`Check` accepts the same inputs as `SolutionReader.Read`: a `.slnx` or `.sln`, a `.csproj`, or a directory with or without a solution. By default, the project and namespace readers share one project set.
+
+To check only project and package references, pass `new ConformanceCheckOptions { ProjectOnly = true }` as the third argument to `SolutionConformance.Check`. This skips namespace dependencies and does not compile the solution, so the check cannot report compile failures.
 
 A bound name matches exactly. Use the assembly name for a project, the full namespace for a namespace, and the package id for a NuGet package. Each nested namespace needs its own binding. By default an unclaimed project fails the check. Unclaimed namespaces and packages produce warnings. Set `ConformanceCheckOptions.UnclaimedErrorKinds` to choose which kinds fail.
 

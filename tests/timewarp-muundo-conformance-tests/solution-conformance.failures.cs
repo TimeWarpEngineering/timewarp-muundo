@@ -57,6 +57,10 @@ public class Failures_Given_
       conformanceCheckResult.Errors.ShouldContain(error => error.Contains(nameof(UnknownPackageKindReason.AssetsFileAbsent), StringComparison.Ordinal));
       conformanceCheckResult.FailureMessage.ShouldBe(string.Join('\n', conformanceCheckResult.Errors));
 
+      ConformanceCheckResult projectOnlyConformanceCheckResult = SolutionConformance.Check(dependsPackageModelDefinition, project, new ConformanceCheckOptions { ProjectOnly = true });
+      projectOnlyConformanceCheckResult.UnknownKindErrors.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);
+      projectOnlyConformanceCheckResult.HasErrors.ShouldBeTrue();
+
       PackageModelDefinition unboundPackageModelDefinition = PackageModel.Named("Fixture").Package("App").BoundTo("Consumer").Done().Build();
       ConformanceCheckResult unboundConformanceCheckResult = SolutionConformance.Check(unboundPackageModelDefinition, project);
       unboundConformanceCheckResult.UnknownPackageKinds.ShouldHaveSingleItem().ShouldBe(unknownPackageKind);

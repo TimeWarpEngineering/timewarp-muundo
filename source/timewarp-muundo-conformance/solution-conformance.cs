@@ -2,7 +2,7 @@
 // Runs a Ramani package model over the dependencies Muundo observed in a solution.
 #endregion
 #region Design
-// The core packages stay free of Ramani. This type is the join: it reads projects and namespaces,
+// The core packages stay free of Ramani. This type is the join: by default it reads projects and namespaces,
 // maps each end to a bound name, and calls PackageConformance.Check one edge at a time so the
 // refusal keeps that edge's file and line. A project end uses the assembly name. A namespace end
 // uses the namespace. A package id is already the bound name. A project edge of kind SourcePackage,
@@ -10,11 +10,16 @@
 // by a merge, not by a Depends. Every other kind is a reference. Includes left off the graph are
 // returned on the result. Unresolved project includes and assembly names fail the check. A package
 // include is reported and does not fail the check, because the text still contains $( and names no
-// package. Check blocks on the workspace, the same way NamespaceReader does. An unclaimed name is
-// recorded once per kind, at the first edge that mentions it, then any node that never appeared on an edge
-// is added in ordinal order. The input resolves once to a ProjectSet and both readers and the
-// assembly-name map read that set. Edges without readable targets fail before model binding. A project
-// file the solution does not list fails the check unless an accepted path covers it.
+// package. An unclaimed name is recorded once per kind, at the first edge that mentions it.
+// Nodes that never appeared on an edge are added in ordinal order. Edges without readable targets
+// fail before model binding. A project file the solution does not list fails the check unless an
+// accepted path covers it.
+//
+// The readers and assembly-name map share one ProjectSet. By default Check waits for NamespaceReader
+// to load the workspace. ProjectOnly skips NamespaceReader and returns an empty namespace result.
+// The caller must opt in because a bound name may be an assembly or a namespace, so the model
+// cannot tell us whether namespace rules apply. ProjectOnly still checks unknown package kinds
+// because no compile failure would expose an unrestored project.
 // For unknown package kinds, a Depends can allow the fallback reference even when a source package
 // would require a merge. Ask Ramani about both kinds before accepting such an edge.
 #endregion
@@ -35,11 +40,11 @@ public static class SolutionConformance
   /// directory (its solution, or every <c>*.csproj</c> under it when it has none).
   /// </param>
   /// <param name="options">
-  /// How to treat a name no package claims and a project the solution does not list.
-  /// <see langword="null"/> fails on unclaimed projects and unlisted projects.
+  /// Which dependencies to check and how to treat unclaimed names and unlisted projects.
+  /// <see langword="null"/> checks projects and namespaces and fails on unclaimed or unlisted projects.
   /// </param>
   /// <returns>
-  /// Both reader results and the findings and errors from judging their edges.
+  /// Reader results, findings and errors. The namespace result is empty for a project-only check.
   /// </returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   /// <exception cref="ArgumentException">
@@ -65,7 +70,9 @@ public static class SolutionConformance
     Dictionary<string, string> assemblies = projectSet.Projects
       .Where(projectSetEntry => projectSetEntry.AssemblyName is not null && !unreadable.Contains(projectSetEntry.Name))
       .ToDictionary(projectSetEntry => projectSetEntry.Name, projectSetEntry => projectSetEntry.AssemblyName!, StringComparer.Ordinal);
-    NamespaceReadResult namespaces = NamespaceReader.Read(projectSet);
+    NamespaceReadResult namespaces = checkOptions.ProjectOnly
+      ? new NamespaceReadResult(new ObservedGraph([], []), [])
+      : NamespaceReader.Read(projectSet);
 
     List<MappedEdge> edges = [];
     AddProjectEdges(projects, assemblies, edges);
