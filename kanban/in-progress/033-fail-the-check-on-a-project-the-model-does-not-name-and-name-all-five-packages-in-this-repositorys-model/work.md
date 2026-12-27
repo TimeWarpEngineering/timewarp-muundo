@@ -15,6 +15,11 @@ Fail the check on a project the model does not name, and name all five packages 
 
 - Implementation: 01a2b54e-8b88-77a0-809f-6d7b4c9d7212 (2026-12-27) · Implement task 033 in the claimed worktree after 032.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:34:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 974a14d0-983a-41de-9328-2bb8d240a9b6, max-turns 120, artifacts verdict.json — 2026-12-27T02:36:16Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -33,3 +38,8 @@ Solution conformance now fails by default when the model omits a project or a so
 - `./bin/dev build` passed with 0 errors and 29 warnings on the final incremental build.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 17 tests.
 - `ganda repo audit --fix` passed with 48 checks passing, 0 failures and 3 advisories (build-code-style, ci-code-coverage, written-paths for the existing `_Imports.cs` pattern).
+
+### Review
+
+- Round 1 (effort 2, roster `general`) reviewed bc87def. No bugs. Open: 1 suggestion (M1) and 2 nits (M2, M3), all in the readme and the XML docs. The restated goal matches the task.
+- Disposition: pending the fix pass for M1, M2, and M3. The findings are in `review/round-1/`.
