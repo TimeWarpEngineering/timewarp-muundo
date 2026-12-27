@@ -74,7 +74,7 @@ A project that fails to load or compile is listed on `ProjectFailures`, and the 
 
 ## Package diagram
 
-`TimeWarp.Muundo.Pele` draws an `ObservedGraph` with TimeWarp.Pele. The core package does not reference it. A node becomes a package, nested by its parent: a namespace sits in the parent named by its dotted name, and a project sits in its solution folder. A parent that is not already a node is drawn so the nesting has a package to sit in. An edge is a dependency arrow. A project reference is a dependency, a NuGet package reference is an import, a namespace use is an access, and a source-only package is a merge. The line is solid. Pass `(from, to)` pairs and those edges are drawn as violations. The adapter does not reference Ramani.
+`TimeWarp.Muundo.Pele` draws an `ObservedGraph` with TimeWarp.Pele. The core package does not reference it. A node becomes a package, nested by its parent: a namespace sits in the parent named by its dotted name, and a project sits in its solution folder. A parent that is not already a node is drawn so the nesting has a package to sit in. An edge is a dependency arrow. A project reference is a dependency, a NuGet package reference is an import, a namespace use is an access, and a source-only package is a merge. The line is solid. Pass `(from, to)` pairs to mark violations. Use the observed project file stems, package IDs or namespace names from the graph. The model’s package names can differ. The adapter does not reference Ramani.
 
 ```csharp
 using TimeWarp.Muundo.Pele;
@@ -99,6 +99,18 @@ webApplicationBuilder.Services.AddMuundoDiagrams();
 `AddMuundoDiagrams()` registers `ObservedPackageReader`, an `ISolutionDiagramReader`. Its kind is `observed-package` ("Observed Package Diagram"), and it leads the sidebar. The reader runs `SolutionReader.Read` on the root `.slnx` and draws the result with `OmitPackageNodes = true`. A click on a project copies `path/to/project.csproj:1 — name`. A missing project is a warning. Only unresolved project references appear as informational notes. A diagnostic declared in the `.slnx` is at its line there. One declared in another file, such as a project or `Directory.Build.props`, is on the `.slnx` at line 0, and its message names the declaring file and line. If the solution cannot be read or drawn, the reading is an error with no SVG, and the page keeps the last good drawing.
 
 ## Conformance
+
+The check keeps both reader results in `SolutionReadResult` and `NamespaceReadResult`. Each violation carries its original `ObservedEdge`. To mark refused project and package edges without reading the solution again, use the observed pairs from that graph.
+
+```csharp
+ConformanceCheckResult result = SolutionConformance.Check(model, "app.slnx");
+PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(
+    result.SolutionReadResult.Graph,
+    result.Violations.Where(v => v.ObservedEdge.Kind != ObservedEdgeKind.NamespaceUse)
+                     .Select(v => v.ObservedPair));
+```
+
+`UnknownPackageKinds` lists every package the reader could not classify. If the model allows a reference but would refuse a source package, the check reports the unknown kind in `UnknownKindErrors` and fails. `Errors` supplies both the verdict and the lines of `FailureMessage`.
 
 `TimeWarp.Muundo.Conformance` judges those edges against a Ramani package model. The core packages do not reference Ramani. A test builds the model and calls the check. A refused edge names the two packages, the rule, and the file and line. A name no package claims is a warning unless the option makes it an error.
 

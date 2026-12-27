@@ -9,15 +9,7 @@ namespace TimeWarp.Muundo.Conformance;
 /// </summary>
 public sealed class ConformanceViolation
 {
-  /// <summary>
-  /// Creates a violation.
-  /// </summary>
-  /// <param name="fromPackage">The package that declares the source bound name.</param>
-  /// <param name="toPackage">The package that declares the target bound name.</param>
-  /// <param name="ruleId">The rule that refuses the edge, such as <c>PK010</c>.</param>
-  /// <param name="evidence">The file and line Muundo recorded for the edge.</param>
-  /// <exception cref="ArgumentException">Thrown when a name or <paramref name="ruleId"/> is null or empty.</exception>
-  public ConformanceViolation(string fromPackage, string toPackage, string ruleId, GraphEvidence evidence)
+  internal ConformanceViolation(string fromPackage, string toPackage, string ruleId, ObservedEdge observedEdge)
   {
     ArgumentException.ThrowIfNullOrEmpty(fromPackage);
     ArgumentException.ThrowIfNullOrEmpty(toPackage);
@@ -25,7 +17,7 @@ public sealed class ConformanceViolation
     FromPackage = fromPackage;
     ToPackage = toPackage;
     RuleId = ruleId;
-    Evidence = evidence;
+    ObservedEdge = observedEdge;
   }
 
   /// <summary>The package that declares the source bound name.</summary>
@@ -37,8 +29,12 @@ public sealed class ConformanceViolation
   /// <summary>The rule that refuses the edge, such as <c>PK010</c>.</summary>
   public string RuleId { get; }
 
+  public ObservedEdge ObservedEdge { get; }
+
+  public ObservedNamePair ObservedPair => new(ObservedEdge.From, ObservedEdge.To);
+
   /// <summary>The file and line that declare the edge.</summary>
-  public GraphEvidence Evidence { get; }
+  public GraphEvidence Evidence => ObservedEdge.Evidence;
 
   /// <summary>
   /// The finding as <c>{from} -&gt; {to} refused by {rule} at {file}:{line}</c>.
