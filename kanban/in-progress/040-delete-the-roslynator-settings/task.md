@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-09:** 52 `.editorconfig` lines configure an analyzer that is not referenced.
+- [x] **RR-build-release-09:** 52 `.editorconfig` lines configure an analyzer that is not referenced.
 
 ## What to do
 
