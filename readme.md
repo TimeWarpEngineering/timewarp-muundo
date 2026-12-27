@@ -26,7 +26,7 @@ IReadOnlyList<ObservedNamePair> pairs = result.Graph.NamePairs;
 | Input | Projects read |
 |-------|---------------|
 | `.slnx` or `.sln` file | Every project the solution names. Solution folders are the parents the diagram nests by. |
-| `.csproj` file | That project and every project it reaches through `ProjectReference`, transitively. |
+| `.csproj` file | That project and the projects it reaches transitively through `ProjectReference` paths that contain no remaining MSBuild properties. |
 | Directory with a `.slnx` (or else a `.sln`) | That solution. Several solutions pick the one named after the directory. |
 | Directory with no solution | Every `*.csproj` under it. |
 
@@ -37,7 +37,7 @@ SolutionReadResult fromDirectory = SolutionReader.Read("source");
 
 A directory scan skips a directory named `bin` or `obj` (any letter case), a directory whose name starts with a dot, a symbolic link to a directory, and any path the `.gitignore` files ignore (from the repository root down; `.git/info/exclude` and the global excludes file are not read). Without solution folders, a project's parent is its directory relative to the root that was read. For a `.csproj` that root is the deepest directory holding every project it reaches. Two projects with the same file name in different directories fail the read, and the message names both paths.
 
-Nodes and edges are ordered by name. Each edge records the file and line that declare it, relative to the root. A project that is missing on disk, whether the solution names it or a `ProjectReference` reaches it, is listed on `SolutionReadResult.MissingProjects` and does not throw. When the input is a solution, `UnlistedProjects` lists each `*.csproj` under the solution's directory that the solution does not name, with the same skip rule. `SolutionReader.ListProjects` returns the resolved `ProjectSet` without reading references.
+Nodes and edges are ordered by name. Each edge records the file and line that declare it, relative to the root. `SolutionReadResult.MissingProjects` lists missing solution entries and missing paths followed during a `.csproj` read. A directory scan only finds files on disk. Named project edges to missing or outside targets stay on the graph and appear in `UnresolvedProjectEdges` with their file and line. They fail conformance. A property in the directory alone does not cause a finding when the project name matches a readable project in the set. `NamespaceReadResult.ProjectsOutsideSet` lists additional projects MSBuild loaded and the namespace reader walked. When the input is a solution, `UnlistedProjects` lists each `*.csproj` under the solution's directory that the solution does not name, with the same skip rule. `SolutionReader.ListProjects` returns the resolved `ProjectSet` and follows references only for a project input.
 
 An include whose node name contains `$(` is left off the graph. The reader substitutes `$(MSBuildThisFileDirectory)` and `$(MSBuildProjectDirectory)` and does not evaluate other properties. `UnresolvedReferences` lists each such include with the file and line that declare it. A project path such as `$(SourceDirectory)x/x.csproj` stays on the graph, because the node name is the file name.
 
@@ -55,7 +55,7 @@ using TimeWarp.Muundo.Roslyn;
 NamespaceReadResult namespaces = NamespaceReader.Read("app.slnx");
 ```
 
-`NamespaceReader.Read` accepts the same inputs as `SolutionReader.Read` and opens the same projects, so the two graphs agree on which projects exist.
+`NamespaceReader.Read` and `SolutionReader.Read` start from the same `ProjectSet`. MSBuild can load additional projects. `NamespaceReader.Read` lists each extra project it walks in `ProjectsOutsideSet`.
 
 Nodes are kind `Namespace`, nested by dotted name, and each lists the projects that declare it. An edge is a type use: a base type, an interface, a signature, an attribute, a generic argument, or a name in a method body. A `using` alone is not an edge. `var` is not an edge either: the type a value has is not a name, including `foreach`, `out var`, and deconstruction. By default, edges stay inside namespaces the solution declares. A project that fails to load or compile is listed on `ProjectFailures`, and the rest are still read.
 

@@ -77,6 +77,8 @@ public sealed class SolutionReadResult
       .ToArray();
   }
 
+  public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; internal init; } = [];
+
   /// <summary>The observed graph.</summary>
   public ObservedGraph Graph { get; }
 

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>App</AssemblyName>
+    <LibraryRoot>../</LibraryRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(LibraryRoot)lib/lib.csproj" />
+  </ItemGroup>
+</Project>
