@@ -4,9 +4,7 @@
 #region Design
 // A namespace is nested by its dotted name, so a parent that the graph did not list is added.
 // A project's parent is the solution-folder path, split on '/' into a chain of folder packages.
-// Ids are the node names. Two nodes that share a name, or a name that is another node's prefixed
-// id, take a slot prefix (project, package, namespace, folder) so Pele's ids stay unique and a
-// project is never parented to itself.
+// Each id is kind:name so even a project and its enclosing folder can share a name.
 // NamespaceDepth keeps that many leading segments. An edge whose ends collapse to one package
 // is dropped. OmitPackageNodes drops package nodes, and edges that named them go with them.
 // A violation pair matches the edge's own names or, for a namespace use, the collapsed names.
@@ -20,7 +18,7 @@ internal sealed class PackageDiagramWriter
   private readonly ObservedGraph Graph;
   private readonly PackageDiagramOptions Options;
   private readonly HashSet<(string From, string To)> Violations;
-  private readonly Dictionary<NodeKey, Draft> Drafts = new();
+  private readonly Dictionary<NodeKey, PackageNode> Nodes = new();
 
   public PackageDiagramWriter
   (
@@ -37,35 +35,11 @@ internal sealed class PackageDiagramWriter
   public PackageDiagram Write()
   {
     AddNodes();
-    AssignIds();
     PackageDiagram diagram = new();
-    diagram.Direction = Options.Direction switch
-    {
-      "TD" => Direction.TD,
-      "BT" => Direction.BT,
-      "LR" => Direction.LR,
-      "RL" => Direction.RL,
-      _ => Direction.TB,
-    };
 
-    if (!string.IsNullOrEmpty(Options.Title))
+    foreach (PackageNode packageNode in Nodes.Values.OrderBy(static packageNode => packageNode.Id, StringComparer.Ordinal))
     {
-      diagram.Title = Options.Title;
-    }
-
-    foreach (Draft draft in Drafts.Values.OrderBy(static draft => draft.Id, StringComparer.Ordinal))
-    {
-      diagram.Packages.Add
-      (
-        new PackageNode
-        {
-          Id = draft.Id,
-          Label = draft.Label,
-          ParentId = ParentId(draft),
-          Stereotype = draft.Stereotype,
-          CssClasses = draft.CssClass,
-        }
-      );
+      diagram.Packages.Add(packageNode);
     }
 
     foreach (EdgeDraft edge in Edges())
@@ -94,10 +68,10 @@ internal sealed class PackageDiagramWriter
         case ObservedNodeKind.Package when Options.OmitPackageNodes:
           break;
         case ObservedNodeKind.Package:
-          Add(new NodeKey(NodeSlot.Package, node.Name), node.Name, parent: null, "package", "muundo-package");
+          Add(new NodeKey(NodeSlot.Package, node.Name), node.Name, parent: null);
           break;
         case ObservedNodeKind.Project:
-          Add(new NodeKey(NodeSlot.Project, node.Name), node.Name, FolderChain(node.Parent), "project", "muundo-project");
+          Add(new NodeKey(NodeSlot.Project, node.Name), node.Name, FolderChain(node.Parent));
           break;
         case ObservedNodeKind.Namespace:
           EnsureNamespace(Collapse(node.Name));
@@ -111,7 +85,7 @@ internal sealed class PackageDiagramWriter
   private void EnsureNamespace(string name)
   {
     NodeKey key = new(NodeSlot.Namespace, name);
-    if (Drafts.ContainsKey(key)) return;
+    if (Nodes.ContainsKey(key)) return;
     string? parentName = ParentNamespace(name);
     if (parentName is not null)
     {
@@ -122,9 +96,7 @@ internal sealed class PackageDiagramWriter
     (
       key,
       name,
-      parentName is null ? null : new NodeKey(NodeSlot.Namespace, parentName),
-      "namespace",
-      "muundo-namespace"
+      parentName is null ? null : new NodeKey(NodeSlot.Namespace, parentName)
     );
   }
 
@@ -139,80 +111,27 @@ internal sealed class PackageDiagramWriter
     {
       path = path.Length == 0 ? segment : path + "/" + segment;
       NodeKey key = new(NodeSlot.Folder, path);
-      Add(key, segment, previous, "folder", "muundo-folder");
+      Add(key, segment, previous);
       previous = key;
     }
 
     return previous;
   }
 
-  private void Add(NodeKey key, string label, NodeKey? parent, string stereotype, string cssClass)
+  private void Add(NodeKey key, string label, NodeKey? parent)
   {
-    if (Drafts.ContainsKey(key)) return;
-    Drafts.Add
+    if (Nodes.ContainsKey(key)) return;
+    Nodes.Add
     (
       key,
-      new Draft
+      new PackageNode
       {
-        Key = key,
+        Id = key.Id,
         Label = label,
-        Parent = parent,
-        Stereotype = stereotype,
-        CssClass = cssClass,
+        ParentId = parent?.Id,
+        Stereotype = key.Stereotype,
       }
     );
-  }
-
-  private void AssignIds()
-  {
-    Dictionary<string, List<Draft>> byName = new(StringComparer.Ordinal);
-    foreach (Draft draft in Drafts.Values)
-    {
-      AddTo(byName, draft.Key.Name, draft);
-    }
-
-    foreach (List<Draft> group in byName.Values)
-    {
-      bool shared = group.Count > 1;
-      foreach (Draft draft in group)
-      {
-        draft.Id = shared ? Prefixed(draft) : draft.Key.Name;
-      }
-    }
-
-    int guard = Drafts.Count + 1;
-    while (guard-- > 0)
-    {
-      Dictionary<string, List<Draft>> byId = new(StringComparer.Ordinal);
-      foreach (Draft draft in Drafts.Values)
-      {
-        AddTo(byId, draft.Id, draft);
-      }
-
-      bool collided = false;
-      foreach (List<Draft> group in byId.Values)
-      {
-        if (group.Count == 1) continue;
-        collided = true;
-        bool progressed = false;
-        foreach (Draft draft in group)
-        {
-          string prefixed = Prefixed(draft);
-          if (string.Equals(draft.Id, prefixed, StringComparison.Ordinal)) continue;
-          draft.Id = prefixed;
-          progressed = true;
-        }
-
-        if (!progressed)
-        {
-          throw new InvalidOperationException($"Package id '{group[0].Id}' is shared by more than one node.");
-        }
-      }
-
-      if (!collided) return;
-    }
-
-    throw new InvalidOperationException("Package ids did not become unique.");
   }
 
   private List<EdgeDraft> Edges()
@@ -260,9 +179,9 @@ internal sealed class PackageDiagramWriter
       name = Collapse(name);
     }
 
-    if (Drafts.TryGetValue(new NodeKey(slot, name), out Draft? draft))
+    if (Nodes.TryGetValue(new NodeKey(slot, name), out PackageNode? packageNode))
     {
-      id = draft.Id;
+      id = packageNode.Id;
       return true;
     }
 
@@ -283,12 +202,6 @@ internal sealed class PackageDiagramWriter
     string[] parts = name.Split('.');
     if (parts.Length <= depth) return name;
     return string.Join('.', parts.Take(depth));
-  }
-
-  private string? ParentId(Draft draft)
-  {
-    if (draft.Parent is not NodeKey parent) return null;
-    return Drafts[parent].Id;
   }
 
   private static PackageEdgeKind MapKind(ObservedEdgeKind kind) => kind switch
@@ -315,17 +228,6 @@ internal sealed class PackageDiagramWriter
     return dot <= 0 ? null : name[..dot];
   }
 
-  private static string Prefixed(Draft draft) => SlotPrefix(draft.Key.Slot) + ":" + draft.Key.Name;
-
-  private static string SlotPrefix(NodeSlot slot) => slot switch
-  {
-    NodeSlot.Project => "project",
-    NodeSlot.Package => "package",
-    NodeSlot.Namespace => "namespace",
-    NodeSlot.Folder => "folder",
-    _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "Node slot has no id prefix."),
-  };
-
   private static HashSet<(string From, string To)> Copy(IEnumerable<ObservedNamePair>? violations)
   {
     HashSet<(string From, string To)> set = [];
@@ -340,17 +242,6 @@ internal sealed class PackageDiagramWriter
     return set;
   }
 
-  private static void AddTo(Dictionary<string, List<Draft>> groups, string key, Draft draft)
-  {
-    if (!groups.TryGetValue(key, out List<Draft>? group))
-    {
-      group = [];
-      groups.Add(key, group);
-    }
-
-    group.Add(draft);
-  }
-
   private enum NodeSlot
   {
     Project,
@@ -359,21 +250,18 @@ internal sealed class PackageDiagramWriter
     Folder,
   }
 
-  private readonly record struct NodeKey(NodeSlot Slot, string Name);
-
-  private sealed class Draft
+  private readonly record struct NodeKey(NodeSlot Slot, string Name)
   {
-    public required NodeKey Key { get; init; }
+    public string Id => $"{Stereotype}:{Name}";
 
-    public required string Label { get; init; }
-
-    public NodeKey? Parent { get; init; }
-
-    public required string Stereotype { get; init; }
-
-    public required string CssClass { get; init; }
-
-    public string Id { get; set; } = "";
+    public string Stereotype => Slot switch
+    {
+      NodeSlot.Project => "project",
+      NodeSlot.Package => "package",
+      NodeSlot.Namespace => "namespace",
+      NodeSlot.Folder => "folder",
+      _ => throw new ArgumentOutOfRangeException(nameof(Slot), Slot, "Node slot has no stereotype."),
+    };
   }
 
   private readonly record struct EdgeDraft(string FromId, string ToId, PackageEdgeKind Kind, bool Violation);

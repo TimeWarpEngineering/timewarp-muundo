@@ -58,7 +58,7 @@ public class Read_Given_
       ModelReading modelReading = new ObservedPackageReader().Read(solutionFile).ShouldHaveSingleItem();
 
       modelReading.Svg.ShouldNotBeNull().ShouldContain("healthy");
-      modelReading.Elements.Keys.ShouldContain("healthy");
+      modelReading.Elements.Keys.ShouldContain("project:healthy");
       DiagramDiagnostic warningDiagramDiagnostic = modelReading.Diagnostics.ShouldHaveSingleItem();
       warningDiagramDiagnostic.DiagramDiagnosticSeverity.ShouldBe(DiagramDiagnosticSeverity.Warning);
       warningDiagramDiagnostic.Message.ShouldContain("broken.csproj");
@@ -85,9 +85,35 @@ public class Read_Given_
     modelReading.Mermaid.ShouldBeNull();
     modelReading.Diagnostics.ShouldBeEmpty();
     modelReading.Elements.Count.ShouldBe(2);
-    modelReading.Elements["app"].ShouldBe($"{FixtureDirectory}/clean/app/app.csproj:1 — app");
-    modelReading.Elements["lib"].ShouldBe($"{FixtureDirectory}/clean/lib/lib.csproj:1 — lib");
+    modelReading.Elements["project:app"].ShouldBe($"{FixtureDirectory}/clean/app/app.csproj:1 — app");
+    modelReading.Elements["project:lib"].ShouldBe($"{FixtureDirectory}/clean/lib/lib.csproj:1 — lib");
     await Task.CompletedTask;
+  }
+
+  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
+  public static async Task ProjectWithSpace_Should_MapItsSvgIdToTheProjectFile()
+  {
+    string root = Path.Combine(Path.GetTempPath(), "muundo-dev-tools-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+      string solutionPath = Path.Combine(root, "demo.slnx");
+      string projectPath = Path.Combine(root, "My App.csproj");
+      await File.WriteAllTextAsync(solutionPath, """<Solution><Project Path="My App.csproj" /></Solution>""");
+      await File.WriteAllTextAsync(projectPath, "<Project />");
+      SolutionFile solutionFile = new(root, solutionPath, [projectPath]);
+
+      ModelReading modelReading = new ObservedPackageReader().Read(solutionFile).ShouldHaveSingleItem();
+
+      string id = modelReading.Elements.Keys.ShouldHaveSingleItem();
+      id.ShouldBe("project:My App");
+      modelReading.Svg.ShouldNotBeNull().ShouldContain($"data-id=\"{id}\"");
+      modelReading.Elements[id].ShouldBe("My App.csproj:1 — My App");
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
   }
 
   [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
@@ -98,7 +124,7 @@ public class Read_Given_
     ModelReading modelReading = new ObservedPackageReader().Read(solutionFile).ShouldHaveSingleItem();
 
     modelReading.Svg.ShouldNotBeNull();
-    modelReading.Elements.Keys.ShouldBe(["app"]);
+    modelReading.Elements.Keys.ShouldBe(["project:app"]);
     DiagramDiagnostic warningDiagramDiagnostic = modelReading.Diagnostics.ShouldHaveSingleItem();
     warningDiagramDiagnostic.DiagramDiagnosticSeverity.ShouldBe(DiagramDiagnosticSeverity.Warning);
     warningDiagramDiagnostic.Message.ShouldBe("Missing project: gone/gone.csproj");
@@ -108,7 +134,7 @@ public class Read_Given_
   }
 
   [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
-  public static async Task UnresolvedReference_InAnotherFile_Should_BeInfoOnTheSolutionNamingItsDeclaringLine()
+  public static async Task UnresolvedReferences_Should_ReportOnlyTheProjectWithItsDeclaringLine()
   {
     SolutionFile solutionFile = Solution("unresolved", "app/app.csproj", "lib/lib.csproj");
     string fixture = Path.GetDirectoryName(solutionFile.FilePath)!;
@@ -120,7 +146,6 @@ public class Read_Given_
     modelReading.Diagnostics.ShouldAllBe(diagnostic => diagnostic.Line == 0);
     modelReading.Diagnostics.Select(diagnostic => diagnostic.Reference).ToArray().ShouldBe
     ([
-      $"{FixtureDirectory}/unresolved/unresolved.slnx — Unresolved reference: $(MuundoUnresolvedFixturePackageId) (declared at {FixtureDirectory}/unresolved/Directory.Build.props:{LineOf(Path.Combine(fixture, "Directory.Build.props"), "$(MuundoUnresolvedFixturePackageId)")})",
       $"{FixtureDirectory}/unresolved/unresolved.slnx — Unresolved reference: $(DevToolsProject) (declared at {FixtureDirectory}/unresolved/app/app.csproj:{LineOf(Path.Combine(fixture, "app", "app.csproj"), "$(DevToolsProject)")})",
     ]);
     await Task.CompletedTask;

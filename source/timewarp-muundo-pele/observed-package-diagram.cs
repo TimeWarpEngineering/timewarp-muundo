@@ -29,7 +29,7 @@ public static class ObservedPackageDiagram
   /// Maps <paramref name="graph"/> to a new Pele <see cref="PackageDiagram"/>.
   /// </summary>
   /// <param name="graph">The observed graph.</param>
-  /// <param name="options">Nesting, package nodes, title, and direction.</param>
+  /// <param name="options">Namespace depth and package visibility.</param>
   /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderPackage"/>.</returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="graph"/> is null.</exception>
   /// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="PackageDiagramOptions.NamespaceDepth"/> is below 1.</exception>
@@ -45,7 +45,7 @@ public static class ObservedPackageDiagram
   /// </summary>
   /// <param name="graph">The observed graph.</param>
   /// <param name="violations">The (from, to) pairs drawn as violations. A pair that names no edge adds nothing.</param>
-  /// <param name="options">Nesting, package nodes, title, and direction.</param>
+  /// <param name="options">Namespace depth and package visibility.</param>
   /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderPackage"/>.</returns>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="graph"/> or <paramref name="violations"/> is null.</exception>
   /// <exception cref="ArgumentException">Thrown when a pair has an empty name.</exception>
@@ -66,7 +66,7 @@ public static class ObservedPackageDiagram
   /// Draws <paramref name="graph"/> as SVG.
   /// </summary>
   /// <param name="graph">The observed graph.</param>
-  /// <param name="options">Nesting, package nodes, title, and direction.</param>
+  /// <param name="options">Namespace depth and package visibility.</param>
   /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
   /// <returns>The SVG, its size and its links.</returns>
   /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
@@ -85,7 +85,7 @@ public static class ObservedPackageDiagram
   /// </summary>
   /// <param name="graph">The observed graph.</param>
   /// <param name="violations">The (from, to) pairs drawn as violations.</param>
-  /// <param name="options">Nesting, package nodes, title, and direction.</param>
+  /// <param name="options">Namespace depth and package visibility.</param>
   /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
   /// <returns>The SVG, its size and its links.</returns>
   /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
