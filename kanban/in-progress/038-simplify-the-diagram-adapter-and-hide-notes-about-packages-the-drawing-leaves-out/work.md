@@ -22,7 +22,7 @@
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Fix pass 2 merged origin/master at 637ca0d61 (including 61cd1db12) into the task branch to clear the CI conflict. Kept unreadable-project warnings alongside the project-only filter and updated the incoming malformed-project test to expect the prefixed key `project:healthy`.
@@ -36,8 +36,9 @@ DevTools now reports unresolved project references only and keeps missing-projec
 ### Review disposition
 
 - Round 1, effort 2, roster `general`: `accepted-exceptions`. Counts: 0 open, 0 fixed, 1 wontfix (nit).
+- Round 2, effort 1, roster `general`, on the merge with origin/master: `accepted-exceptions`. Final counts: 0 open, 0 fixed, 1 wontfix (nit, M1). No new findings.
 - M1 (nit, wontfix, decided by the reviewer): after a click, the DevTools element bar shows `project:app` and the deep link ends in `elements/project-app`. Both were `app` before. The copied reference is unchanged. The page uses the `Elements` key as the shown name, so a plain name needs a change in timewarp-dev-tools.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Files: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
