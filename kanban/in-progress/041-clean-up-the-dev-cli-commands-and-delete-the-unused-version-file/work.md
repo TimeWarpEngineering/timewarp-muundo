@@ -17,6 +17,7 @@ DevCli 4.0.0-beta.31 DevTestSession calls RunSuiteAsync for an empty file list. 
 
 The default NuGet cache has a local Amuru.Tools beta.19 build with different APIs from nuget.org. Its workflow compilation failed. Used isolated NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH directories for install and all gates. Published DevCli beta.31's Jaribu runner calls WithFile, so a local extension maps that call to published Amuru's WithTarget(RunTarget.File(...)). Remove the extension when DevCli uses the typed target. Directory.Build.targets includes the opt-in sources after NuGet defines the content path.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:32:17Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c74fdb89-8f30-4073-9640-4273c267c421, max-turns 120, artifacts verdict.json — 2026-12-27T03:35:09Z
 
 ## Results
 
@@ -29,3 +30,11 @@ Removed the mismatched Debug clean step from Release builds and kept the separat
 - `./bin/dev verify-samples` printed exactly "No samples in this repository" as expected.
 - `./bin/dev test tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed all 7 tests through Jaribu. No tests reference the changed commands directly. CI exercises the no-file solution path, verified here by inspecting the pinned runner source.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings about build code style, CI coverage and the unmatched _Imports.cs editorconfig pattern.
+
+### Review
+
+- Round 1 (general, effort 2) at 437da3979: 0 bugs, 1 suggestion open (M1), 1 nit open (M2). Both are comment corrections. Disposition is pending a fix pass. See `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
