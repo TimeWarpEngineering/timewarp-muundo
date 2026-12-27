@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // The constructor sorts and rejects duplicate nodes and edges, so two reads of the same files
-// return the same order (ordinal by name, then kind). NamePairs is every edge, including
+// return the same order (ordinal by name, then kind, then source package id for edges). NamePairs is every edge, including
 // SourcePackage, projected to (from, to) in that same order. A caller that must leave source
 // packages out filters Edges by Kind first.
 #endregion
@@ -16,10 +16,10 @@ namespace TimeWarp.Muundo;
 public sealed class ObservedGraph
 {
   /// <summary>
-  /// Creates a graph. Nodes are ordered by name, then kind. Edges are ordered by from, then to, then kind.
+  /// Creates a graph. Nodes are ordered by name, then kind. Edges are ordered by from, then to, then kind, then source package id.
   /// </summary>
   /// <param name="nodes">The observed nodes. A name and kind may appear once.</param>
-  /// <param name="edges">The observed edges. A from, to, and kind may appear once.</param>
+  /// <param name="edges">The observed edges. Each combination of from, to, kind, and source package id may appear once.</param>
   /// <exception cref="ArgumentNullException">Thrown when <paramref name="nodes"/> or <paramref name="edges"/> is null.</exception>
   /// <exception cref="ArgumentException">Thrown when a node or an edge is duplicated.</exception>
   public ObservedGraph(IEnumerable<ObservedNode> nodes, IEnumerable<ObservedEdge> edges)
@@ -41,7 +41,7 @@ public sealed class ObservedGraph
   /// <summary>Nodes in ordinal name order, then by kind.</summary>
   public IReadOnlyList<ObservedNode> Nodes { get; }
 
-  /// <summary>Edges in ordinal order of from, then to, then kind.</summary>
+  /// <summary>Edges in ordinal order of from, then to, then kind, then source package id.</summary>
   public IReadOnlyList<ObservedEdge> Edges { get; }
 
   /// <summary>
@@ -80,6 +80,7 @@ public sealed class ObservedGraph
       .OrderBy(edge => edge.From, StringComparer.Ordinal)
       .ThenBy(edge => edge.To, StringComparer.Ordinal)
       .ThenBy(edge => edge.Kind)
+      .ThenBy(edge => edge.SourcePackageId, StringComparer.Ordinal)
       .ToArray();
 
     for (int index = 0; index < ordered.Length; index++)
@@ -90,7 +91,8 @@ public sealed class ObservedGraph
       ObservedEdge edge = ordered[index];
       if (string.Equals(previous.From, edge.From, StringComparison.Ordinal)
         && string.Equals(previous.To, edge.To, StringComparison.Ordinal)
-        && previous.Kind == edge.Kind)
+        && previous.Kind == edge.Kind
+        && string.Equals(previous.SourcePackageId, edge.SourcePackageId, StringComparison.Ordinal))
       {
         throw new ArgumentException($"Duplicate {edge.Kind} edge '{edge.From}' -> '{edge.To}'.", nameof(edges));
       }

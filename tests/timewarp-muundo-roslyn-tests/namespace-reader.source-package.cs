@@ -38,7 +38,15 @@ public class SourcePackage_Given_
     Node(result, "Consumer").Projects.ShouldBe(["app"]);
     Node(result, "Consumer").SourcePackageId.ShouldBeNull();
 
-    ObservedEdge consumer = Edge(result, "Consumer", "FromPackage");
+    ObservedEdge[] uses = result.Graph.Edges
+      .Where(observedEdge => observedEdge.From == "Consumer" && observedEdge.To == "FromPackage")
+      .ToArray();
+    uses.Length.ShouldBe(2);
+    uses[0].SourcePackageId.ShouldBeNull();
+    (uses[0].Evidence.ToSymbol ?? "").ShouldContain("Local");
+    uses[0].Evidence.AdditionalCount.ShouldBe(1);
+    ObservedEdge consumer = uses[1];
+    consumer.Evidence.AdditionalCount.ShouldBe(0);
     consumer.Kind.ShouldBe(ObservedEdgeKind.NamespaceUse);
     consumer.SourcePackageId.ShouldBe("muundo.source.only");
     (consumer.Evidence.ToSymbol ?? "").ShouldContain("Packed");
@@ -48,7 +56,21 @@ public class SourcePackage_Given_
   }
 
   [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
-  public static async Task Excluded_Should_LeaveThePackageNamespaceOut()
+  public static async Task PackageCode_Should_LeaveFrameworkUsesUntagged()
+  {
+    NamespaceReadResult namespaceReadResult = NamespaceReader.Read
+    (
+      Path.Combine(Fixture(), "source-package.slnx"),
+      new NamespaceReadOptions { SolutionNamespacesOnly = false }
+    );
+
+    namespaceReadResult.ProjectFailures.ShouldBeEmpty();
+    Edge(namespaceReadResult, "FromPackage", "System").SourcePackageId.ShouldBeNull();
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
+  public static async Task Excluded_Should_KeepOnlyOrdinaryUses()
   {
     NamespaceReadResult result = NamespaceReader.Read
     (
@@ -57,8 +79,12 @@ public class SourcePackage_Given_
     );
 
     result.ProjectFailures.ShouldBeEmpty();
-    result.Graph.Nodes.Select(node => node.Name).ToArray().ShouldBe(["Buyer", "Consumer"]);
-    result.Graph.Edges.ShouldBeEmpty();
+    result.Graph.Nodes.Select(node => node.Name).ToArray().ShouldBe(["Buyer", "Consumer", "FromPackage"]);
+    Node(result, "FromPackage").SourcePackageId.ShouldBeNull();
+    ObservedEdge ordinaryObservedEdge = result.Graph.Edges.Single();
+    ordinaryObservedEdge.SourcePackageId.ShouldBeNull();
+    (ordinaryObservedEdge.Evidence.ToSymbol ?? "").ShouldContain("Local");
+    ordinaryObservedEdge.Evidence.AdditionalCount.ShouldBe(1);
     await Task.CompletedTask;
   }
 

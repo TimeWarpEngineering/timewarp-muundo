@@ -2,7 +2,7 @@
 // Folds namespace declarations and uses into one ObservedGraph.
 #endregion
 #region Design
-// One edge per namespace pair. The kept occurrence is the earliest by file path, then line, then
+// One edge per namespace pair and source package id. Keep the earliest use by file path, line,
 // span, then symbol name. AdditionalCount is the rest. A namespace node lists every project that
 // declared it. Parent nodes exist so dotted names nest, and they carry projects only when a project
 // declared that exact namespace. SolutionNamespacesOnly drops edges whose target was not declared.
@@ -12,21 +12,22 @@ namespace TimeWarp.Muundo.Roslyn;
 
 internal sealed class NamespaceGraphBuilder
 {
+  private readonly record struct EdgeKey(string From, string To, string? SourcePackageId);
+
   private readonly record struct Site
   (
     string File,
     int Line,
     int SpanStart,
     string FromSymbol,
-    string ToSymbol,
-    string? SourcePackageId
+    string ToSymbol
   );
 
   private readonly HashSet<string> Declared = new(StringComparer.Ordinal);
   private readonly Dictionary<string, HashSet<string>> Projects = new(StringComparer.Ordinal);
   private readonly Dictionary<string, string> PackageIds = new(StringComparer.Ordinal);
-  private readonly Dictionary<(string From, string To), List<Site>> Uses = new();
-  private readonly HashSet<(string File, int SpanStart, string From, string To, string FromSymbol, string ToSymbol)> Seen = new();
+  private readonly Dictionary<EdgeKey, List<Site>> Uses = new();
+  private readonly HashSet<(string File, int SpanStart, EdgeKey Key, string FromSymbol, string ToSymbol)> Seen = new();
 
   internal void Declare(string namespaceName, string project, string? packageId)
   {
@@ -60,15 +61,15 @@ internal sealed class NamespaceGraphBuilder
   )
   {
     if (from.Length == 0 || to.Length == 0 || string.Equals(from, to, StringComparison.Ordinal)) return;
-    if (!Seen.Add((file, spanStart, from, to, fromSymbol, toSymbol))) return;
-    (string From, string To) key = (from, to);
-    if (!Uses.TryGetValue(key, out List<Site>? sites))
+    EdgeKey edgeKey = new(from, to, sourcePackageId);
+    if (!Seen.Add((file, spanStart, edgeKey, fromSymbol, toSymbol))) return;
+    if (!Uses.TryGetValue(edgeKey, out List<Site>? sites))
     {
       sites = [];
-      Uses.Add(key, sites);
+      Uses.Add(edgeKey, sites);
     }
 
-    sites.Add(new Site(file, line, spanStart, fromSymbol, toSymbol, sourcePackageId));
+    sites.Add(new Site(file, line, spanStart, fromSymbol, toSymbol));
   }
 
   internal ObservedGraph ToGraph(bool solutionNamespacesOnly)
@@ -82,31 +83,23 @@ internal sealed class NamespaceGraphBuilder
       AddNode(declared, nodes, added);
     }
 
-    foreach (KeyValuePair<(string From, string To), List<Site>> use in Uses)
+    foreach ((EdgeKey edgeKey, List<Site> sites) in Uses)
     {
-      if (solutionNamespacesOnly && !Declared.Contains(use.Key.To)) continue;
-      AddNode(use.Key.From, nodes, added);
-      AddNode(use.Key.To, nodes, added);
-      edges.Add(ToEdge(use.Key.From, use.Key.To, use.Value));
+      if (solutionNamespacesOnly && !Declared.Contains(edgeKey.To)) continue;
+      AddNode(edgeKey.From, nodes, added);
+      AddNode(edgeKey.To, nodes, added);
+      edges.Add(ToEdge(edgeKey, sites));
     }
 
     return new ObservedGraph(nodes, edges);
   }
 
-  private ObservedEdge ToEdge(string from, string to, List<Site> sites)
+  private static ObservedEdge ToEdge(EdgeKey edgeKey, List<Site> sites)
   {
     sites.Sort(CompareSites);
     Site first = sites[0];
-    string? packageId = null;
-    foreach (Site site in sites)
-    {
-      if (site.SourcePackageId is null) continue;
-      packageId = site.SourcePackageId;
-      break;
-    }
-
     GraphEvidence evidence = new(first.File, first.Line, first.FromSymbol, first.ToSymbol, sites.Count - 1);
-    return new ObservedEdge(from, to, ObservedEdgeKind.NamespaceUse, evidence, packageId);
+    return new ObservedEdge(edgeKey.From, edgeKey.To, ObservedEdgeKind.NamespaceUse, evidence, edgeKey.SourcePackageId);
   }
 
   private void AddNode(string name, List<ObservedNode> nodes, HashSet<string> added)

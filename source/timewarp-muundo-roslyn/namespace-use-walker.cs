@@ -192,7 +192,7 @@ internal sealed class NamespaceUseWalker : CSharpSyntaxWalker
     string from = EnclosingNamespace(expression);
     if (string.Equals(from, to, StringComparison.Ordinal)) return;
 
-    string? packageId = SourcePackageFiles.IdOf(type, PackageFolders) ?? TreePackageId;
+    string? packageId = SourcePackageFiles.IdOf(type, PackageFolders);
     FileLinePositionSpan span = expression.GetLocation().GetLineSpan();
     int line = span.StartLinePosition.Line + 1;
     Builder.AddUse
