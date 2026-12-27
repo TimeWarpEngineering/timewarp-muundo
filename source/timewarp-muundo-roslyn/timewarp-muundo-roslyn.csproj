@@ -16,11 +16,11 @@
     <InternalsVisibleTo Include="timewarp-muundo-roslyn-tests" />
     <ProjectReference Include="$(SourceDirectory)timewarp-muundo/timewarp-muundo.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
-    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
-    <PackageReference Include="Microsoft.Build.Locator" />
-    <!-- The locator loads the SDK's MSBuild. A compile reference to Framework must not also copy those assemblies. -->
-    <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" GeneratePathProperty="true" />
+    <!-- NuGet does not pass the workspace contentFiles through a package dependency. -->
+    <Content Update="$(PkgMicrosoft_CodeAnalysis_Workspaces_MSBuild)/contentFiles/any/any/**/*"
+          Pack="true" PackagePath="tools/%(TargetPath)" />
+    <None Update="timewarp-muundo-roslyn.targets" Pack="true" PackagePath="buildTransitive/TimeWarp.Muundo.Roslyn.targets" />
     <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

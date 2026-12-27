@@ -4,8 +4,7 @@
 #region Design
 // The input resolves through SolutionReader.ListProjects, and failure paths are relative to that root.
 // MSBuild can load additional projects. Walk them to retain namespace uses and report their paths.
-// MSBuild is registered in a separate type before this type's load method is compiled, so the
-// locator runs before Microsoft.Build loads. Each project is opened on its own: a load failure is
+// Each project is opened on its own: a load failure is
 // recorded and the remaining projects are still read. Compile errors are recorded and the symbols
 // that did bind are still walked. Read blocks on the workspace because the call shape is synchronous.
 // The block is off the caller thread via Task.Run so a caller with a synchronization context does
@@ -50,7 +49,6 @@ public static class NamespaceReader
   {
     ArgumentNullException.ThrowIfNull(projects);
     NamespaceReadOptions readOptions = options ?? new NamespaceReadOptions();
-    MsBuildRegistration.Ensure();
     return Task.Run(() => ReadAsync(projects, readOptions)).GetAwaiter().GetResult();
   }
 
@@ -237,18 +235,11 @@ public static class NamespaceReader
   private static bool IsLoadFailure(Exception exception)
   {
     if (exception is OperationCanceledException) return false;
-    if (exception is IOException
+    return exception is IOException
       or InvalidOperationException
       or ArgumentException
       or System.Xml.XmlException
-      or AggregateException)
-    {
-      return true;
-    }
-
-    // InvalidProjectFileException lives in the MSBuild assemblies the locator loads from the SDK.
-    string? name = exception.GetType().FullName;
-    return name is not null && name.EndsWith("InvalidProjectFileException", StringComparison.Ordinal);
+      or AggregateException;
   }
 
   private static string Relative(string solutionDirectory, string fullPath)

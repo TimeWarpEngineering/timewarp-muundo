@@ -146,9 +146,7 @@ public static class ObservedPackageDiagram
       IdPrefix = options.IdPrefix,
       Responsive = options.Responsive,
       LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
       Links = options.Links,
-      Images = options.Images,
       LinkRel = options.LinkRel,
     };
   }

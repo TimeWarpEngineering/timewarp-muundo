@@ -200,7 +200,7 @@ public class ToDiagram_Given_
     );
 
     diagram.Title.ShouldBe("Clean");
-    diagram.Direction.ShouldBe("LR");
+    diagram.Direction.ShouldBe(TimeWarp.Pele.Direction.LR);
     await Task.CompletedTask;
   }
 

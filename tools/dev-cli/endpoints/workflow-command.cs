@@ -6,7 +6,7 @@
 // GITHUB_EVENT_NAME (release -> Release, workflow_dispatch -> Merge, so a plain
 // dispatch never publishes). --mode and --api-key match .github/workflows/workflow.yml.
 //
-// PR/merge: self-install -> clean -> build -> test.
+// PR/merge: self-install -> clean -> build -> test -> package smoke.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
 // fresh CI checkout. Later steps use ./bin/dev (bin/dev.exe on Windows).
 // The build decision is PullRequestBuildClassifier.DecideAsync from
@@ -106,11 +106,22 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test");
+      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> package smoke");
       if (!await SelfInstallAsync()) return Unit.Value;
       if (!await RunStepAsync("clean", "Clean failed!")) return Unit.Value;
       if (!await RunStepAsync("build", "Build failed!")) return Unit.Value;
       if (!await RunStepAsync("test", "Tests failed!")) return Unit.Value;
+      int exitCode = await Shell.Builder("pwsh")
+        .WithArguments("-NoProfile", "-File", "tools/package-smoke/run.ps1")
+        .WithWorkingDirectory(RepoRoot)
+        .WithNoValidation()
+        .RunAsync(CancellationToken);
+      if (exitCode != 0)
+      {
+        Terminal.WriteErrorLine("Packed consumer tests failed!".Red());
+        Environment.ExitCode = exitCode;
+        return Unit.Value;
+      }
 
       Terminal.WriteLine("\nWorkflow completed successfully!".Green());
       return Unit.Value;
@@ -136,7 +147,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private async Task<bool> SelfInstallAsync()
     {
       int exitCode = await DotNet.Run()
-        .WithFile("tools/dev-cli/dev.cs")
+        .WithTarget(RunTarget.File("tools/dev-cli/dev.cs"))
         .WithArguments("self-install")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()

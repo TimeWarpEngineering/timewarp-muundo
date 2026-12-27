@@ -1,0 +1,5 @@
+using TimeWarp.Muundo.Conformance;
+using TimeWarp.Ramani.Packages;
+
+var model = PackageModel.Named("Smoke").Package("Consumer").BoundTo("consumer").Done().Build();
+SolutionConformance.Check(model, "consumer.csproj").ThrowIfFailed();
