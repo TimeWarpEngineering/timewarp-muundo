@@ -2,6 +2,8 @@
 
 - Implementation: 01a2b52a-6c68-7403-88d3-eacbe7f2316c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:50:30Z
+- Review oracle: round 1, effort 2, roster general, commit 087d337 (2026-12-27)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d4f228e7-b68a-40b8-aa79-82d0c0ecf74e, max-turns 120, artifacts verdict.json — 2026-12-27T01:53:23Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +23,10 @@ Give each core fact one owner, and delete the unused members.
 - Add all project nodes first, then read references with a plain `TryAdd`. Delete the second `RelativeTo`.
 - An enum with `AssetsFileAbsent`, `AssetsFileUnreadable`, and `PackageAbsent`, with the sentence built where it is shown. `TryClassify` then returns one closed result and the fallback goes away.
 - Rename it to `File`, as on `UnresolvedReference` and `GraphEvidence`, and correct the comments and the "Solution line is 1-based" message.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -43,3 +49,9 @@ Expect — The first access includes only the earlier addition and both views sh
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17/17.
 - `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8/8.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisories for build code style, CI coverage and the unmatched _Imports.cs pattern in .editorconfig.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`: 0 findings (0 bug, 0 suggestion, 0 nit). Disposition: `clean`.
+- The review read the diff and the recorded results. It did not rerun the build, tests or audit.
+- Review files: `review/review-framework.md` and `review/round-1/`.
