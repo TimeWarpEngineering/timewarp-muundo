@@ -27,7 +27,7 @@ Report every project reference that leads outside the project set, and fail the 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Verified the review findings against the claimed tree. Project discovery skips paths with remaining properties, while the graph can retain their file names. The old conformance fallback could bind a file name as an assembly. Roslyn also walks projects loaded through MSBuild that the input omitted.
@@ -54,3 +54,11 @@ SolutionReader keeps named project edges on the graph and reports missing or out
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` passed all 18 tests.
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/source-package-files.try-get-id.cs` passed all 3 tests.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and three advisory warnings.
+
+### Review disposition
+
+- Two rounds, effort 2, roster `general`. Round 2 reviewed e4b5c1d.
+- Final counts: 4 suggestions fixed (M1, M2, M3, M4), 1 nit wontfix (M5), 0 open.
+- Disposition: accepted-exceptions. M5 needs a constructed setup: a property in the directory of an include that leads to an unlisted project with a listed project's file name. The card decided that the core reader does not resolve MSBuild properties, and the readme and the SolutionReader Design region state the limit.
+- The goal restatement matches the card. No misread was found.
+- Artifacts: `review/review-framework.md`, `review/round-1/`, and `review/round-2/`, which the host writes.
