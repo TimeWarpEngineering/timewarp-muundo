@@ -2,6 +2,8 @@
 // Reads a .slnx, .sln, .csproj, or a directory of projects into an observed graph.
 #endregion
 #region Design
+// Keep the core reader free of runtime NuGet dependencies. Roslyn belongs in TimeWarp.Muundo.Roslyn
+// so reading project files alone needs only the .NET libraries. Build-time analyzers are separate.
 // The type keeps the name SolutionReader so existing .slnx calls do not change; a solution is still
 // the usual input. ListProjects (ProjectSetReader) turns the input into a ProjectSet, and Read
 // walks that set. Projects in the set become Project nodes with the set's parent. A file that is

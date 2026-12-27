@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-conformance-02:** Unclaimed names carry no kind, so a project missing from the model cannot fail the check.
-- [ ] **RR-conformance-03:** This repository's own model leaves out Pele and DevTools.
-- [ ] **RR-conformance-06:** Known out-of-solution projects cannot be excluded, so the unlisted-project error stays off.
-- [ ] **RR-conformance-10:** Documentation drift: readme does not say a bound name matches exactly.
+- [x] **RR-conformance-02:** Unclaimed names carry no kind, so a project missing from the model cannot fail the check.
+- [x] **RR-conformance-03:** This repository's own model leaves out Pele and DevTools.
+- [x] **RR-conformance-06:** Known out-of-solution projects cannot be excluded, so the unlisted-project error stays off.
+- [x] **RR-conformance-10:** Documentation drift: readme does not say a bound name matches exactly.
 
 ## What to do
 

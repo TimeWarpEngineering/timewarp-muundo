@@ -9,16 +9,12 @@ namespace TimeWarp.Muundo.Conformance;
 /// </summary>
 public sealed record ConformanceCheckOptions
 {
-  /// <summary>
-  /// When <see langword="true"/>, an observed name no package claims is an error.
-  /// When <see langword="false"/>, that name is a warning and does not fail the check.
-  /// </summary>
-  public bool UnclaimedNamesAreErrors { get; init; }
+  /// <summary>Unclaimed names of these kinds fail the check. Other kinds produce warnings.</summary>
+  public IReadOnlyList<ObservedNodeKind> UnclaimedErrorKinds { get; init; } = [ObservedNodeKind.Project];
 
   /// <summary>
-  /// When <see langword="true"/>, a project file under the solution's directory that the solution does not
-  /// list is an error. When <see langword="false"/>, it is a warning and does not fail the check.
-  /// Only a solution input has unlisted projects.
+  /// Files or folders relative to the solution directory whose unlisted projects may remain warnings.
+  /// Each entry must match at least one unlisted project. All other unlisted projects fail the check.
   /// </summary>
-  public bool UnlistedProjectsAreErrors { get; init; }
+  public IReadOnlyList<string> AcceptedUnlistedPaths { get; init; } = [];
 }

@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+Fail the check on a project the model does not name, and name all five packages in this repository's model
+- **RR-conformance-02:** Unclaimed names carry no kind, so a project missing from the model cannot fail the check.
+- **RR-conformance-03:** This repository's own model leaves out Pele and DevTools.
+- **RR-conformance-06:** Known out-of-solution projects cannot be excluded, so the unlisted-project error stays off.
+- **RR-conformance-10:** Documentation drift: readme does not say a bound name matches exactly.
+
+- Put a closed kind on each unclaimed name: project, namespace, or package. Unclaimed projects are errors by default.
+- Replace the unlisted-project switch with a list of accepted files and folders. An entry that matches nothing is an error.
+- This repository's test then fails until the model names Pele, DevTools, their two outside packages, and the test projects. Declare the dependencies that exist today. That enforces rules R5 to R7 and closes gap G1 in `architecture.md`. Record the answer to gap G2 in the core package's Design region.
+- Say in the readme that a bound name matches exactly.
+
+## Session
+
+- Implementation: 01a2b54e-8b88-77a0-809f-6d7b4c9d7212 (2026-12-27) · Implement task 033 in the claimed worktree after 032.
+
+## Notes
+
+- G1. Roslyn and Conformance have no dependency on Pele or DevTools. The model allows only the current references between the named packages. Test projects have their own bindings and dependencies.
+- G2. The core reader uses only .NET libraries at runtime. Build-time analyzers are separate. The Design region in `solution-reader.cs` records this decision.
+- The two boolean options are replaced by `UnclaimedErrorKinds` and `AcceptedUnlistedPaths`. Existing callers that set a switch must migrate.
+
+## Results
+
+Solution conformance now fails by default when the model omits a project or a solution omits a project file. Callers can choose which unclaimed kinds fail and accept specific unlisted files or folders. Stale exceptions fail the check. The repository model covers all five product projects, their five test projects, and the external Pele and DevTools dependencies. The readme explains exact bindings and nested namespaces.
+
+### How to validate
+
+- Smoke. Run the conformance check file below after building.
+- Expect. The repository passes with only its three fixture folders accepted. The refused fixture reports separate project and namespace evidence for Lib. An isolated project, an unexpected unlisted file, or an unused exception fails the check.
+- `./bin/dev build` passed with 0 errors and 29 warnings on the final incremental build.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed all 17 tests.
+- `ganda repo audit --fix` passed with 48 checks passing, 0 failures and 3 advisories (build-code-style, ci-code-coverage, written-paths for the existing `_Imports.cs` pattern).
