@@ -1,0 +1,21 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-grok",
+    "model": "grok-4.7"
+  },
+  "result": {
+    "summary": "Round 1 review of fedff45f6c357b0d5fac53838f2a6151aef8027e (task 035, effort 2, roster general) found no defects. The implementer restatement matches the task: ProjectFileReader is the one project reader, ProjectSetEntry.AssemblyName is filled from the last nonempty unconditional AssemblyName in import order (props, then the project, then targets, with imports expanded in place), a missing declaration stays the file stem, and a winning value that still contains $( is left null and fails conformance with the declaration text, file, and line. assembly-names.cs is deleted, graph nodes stay file stems, and conditional AssemblyName values under a Condition, Target, When, or Otherwise are still skipped. The recorded results cover the change: ./bin/dev build (0 errors), the list-projects runfile (7 tests), the conformance runfile (17 tests), and ganda repo audit --fix (48 checks, 0 failures). No screenshots were listed. Disposition is clean.",
+    "oracleResult": "Done",
+    "detail": "",
+    "headCommit": "fedff45f6c357b0d5fac53838f2a6151aef8027e",
+    "findings": [],
+    "axes": [
+      {
+        "axis": "general",
+        "prose": "Reviewed the branch diff from ef4e843 to fedff45 against task 035 and the implementer restatement, plus the reader, ProjectSetEntry, SolutionReader, SolutionConformance, the unresolved and conditional fixtures, and the recorded Results. The second assembly-name reader is gone. The core reader fills ProjectSetEntry.AssemblyName and conformance reads that property from ListProjects. Import order, the stem default, conditional skips, and an unresolved $( name that fails the check with file and line all match the decision that the reader does not evaluate MSBuild properties. Reference collection is unchanged aside from reusing the stored read. The restatement does not misread the task. No findings."
+      }
+    ],
+    "evidence": []
+  }
+}
