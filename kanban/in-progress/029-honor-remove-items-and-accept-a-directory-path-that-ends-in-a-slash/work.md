@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b4f4-6352-74f1-88fd-704b773f4a3e (2026-12-27), uncapped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:47:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9c36fec9-34c0-4689-8cd4-a81310953b38, max-turns 80, artifacts verdict.json — 2026-12-27T00:50:13Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Apply `Path.TrimEndingDirectorySeparator` once in `ProjectSetReader.Read`.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -30,3 +35,11 @@ The reader now processes props, the project, and targets in order, following imp
 - Expect duplicate and imported packages removed by the project to disappear, a project removed by targets to produce no missing project, and conditional removes to preserve both packages. Expect the reintroduced package to point to the project's declaration.
 - Expect `ListProjects` on a directory ending in a slash with two solutions to select the one named after the directory.
 - `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 4 warnings.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed commit 8e09da7. Disposition: accepted-exceptions, 0 open.
+- Counts: 0 bugs, 0 suggestions, 2 nits (both `wontfix`, constructed triggers that no organization repository has).
+- M1: a `Remove` in a file reached through a conditional `Import`, or under `Otherwise`, is treated as unconditional.
+- M2: the public `SolutionReader.Resolve` still fails on a trailing slash when a directory holds several `.slnx` files. The card limits the fix to `ProjectSetReader.Read`.
+- Files: `review/review-framework.md` and `review/round-1/merged.md`.
