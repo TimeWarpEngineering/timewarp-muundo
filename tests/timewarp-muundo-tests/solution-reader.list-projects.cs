@@ -131,6 +131,56 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
+  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
+  public static async Task SeveralSolutions_Should_PreferTheSolutionNamedAfterTheDirectory()
+  {
+    string root = TempDirectory();
+    try
+    {
+      string preferred = Path.Combine(root, Path.GetFileName(root) + ".slnx");
+      string other = Path.Combine(root, "other.slnx");
+      File.WriteAllText(preferred, "<Solution />");
+      File.WriteAllText(other, "<Solution />");
+      SolutionReader.ListProjects(root).InputPath.ShouldBe(Path.GetFullPath(preferred));
+
+      SolutionReader.ListProjects(root + Path.DirectorySeparatorChar).InputPath.ShouldBe(Path.GetFullPath(preferred));
+
+      File.Delete(other);
+      SolutionReader.ListProjects(root).InputPath.ShouldBe(Path.GetFullPath(preferred));
+    }
+    finally
+    {
+      Directory.Delete(root, true);
+    }
+
+    await Task.CompletedTask;
+  }
+
+  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
+  public static async Task UnlistedProjects_Should_ScanOnceOnFirstAccessAcrossBothReaders()
+  {
+    string root = TempDirectory();
+    try
+    {
+      Write(root, "sample.slnx", "<Solution><Project Path=\"missing.csproj\" /></Solution>");
+      ProjectSet projects = SolutionReader.ListProjects(root);
+      SolutionReadResult result = SolutionReader.Read(projects);
+      result.MissingProjects.ShouldBeSameAs(projects.MissingProjects);
+
+      Project(root, "late.csproj");
+      result.UnlistedProjects.ShouldBe(["late.csproj"]);
+      Project(root, "later.csproj");
+      projects.UnlistedProjects.ShouldBeSameAs(result.UnlistedProjects);
+      projects.UnlistedProjects.ShouldBe(["late.csproj"]);
+    }
+    finally
+    {
+      Directory.Delete(root, true);
+    }
+
+    await Task.CompletedTask;
+  }
+
   private static string TempDirectory()
   {
     string root = Path.Combine(Path.GetTempPath(), "muundo-list-" + Guid.NewGuid().ToString("N"));

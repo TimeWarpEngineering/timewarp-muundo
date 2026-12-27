@@ -17,7 +17,7 @@ public sealed record ProjectSetEntry
   /// <param name="fullPath">The full project path.</param>
   /// <param name="parent">The solution folder, or the project's directory relative to the root when there are no solution folders.</param>
   /// <exception cref="ArgumentException">Thrown when <paramref name="name"/>, <paramref name="path"/>, or <paramref name="fullPath"/> is null or empty.</exception>
-  public ProjectSetEntry(string name, string path, string fullPath, string? parent)
+  internal ProjectSetEntry(string name, string path, string fullPath, string? parent)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentException.ThrowIfNullOrEmpty(path);

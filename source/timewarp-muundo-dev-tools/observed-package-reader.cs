@@ -55,7 +55,7 @@ public sealed class ObservedPackageReader : ISolutionDiagramReader
             DiagramDiagnostic.Warning,
             $"Missing project: {missingProject.Path}",
             solutionFile,
-            Path.Combine(solutionDirectory, missingProject.SolutionFile),
+            Path.Combine(solutionDirectory, missingProject.File),
             missingProject.Line
           )
         ),

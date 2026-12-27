@@ -10,27 +10,19 @@ namespace TimeWarp.Muundo;
 /// </summary>
 public sealed record UnknownPackageKind
 {
-  /// <summary>The assets file next to the project is not on disk.</summary>
-  public const string AssetsFileAbsent = "obj/project.assets.json is absent, so the package kind is unknown.";
-
-  /// <summary>The assets file has no entry for this package.</summary>
-  public const string PackageAbsent = "The package is absent from obj/project.assets.json, so the package kind is unknown.";
-
-  /// <summary>The assets file is not JSON the reader could parse.</summary>
-  public const string AssetsFileUnreadable = "obj/project.assets.json could not be read, so the package kind is unknown.";
-
   /// <summary>
   /// Creates an unknown-kind report.
   /// </summary>
   /// <param name="project">The project that declares the package reference.</param>
   /// <param name="packageId">The package id as written.</param>
-  /// <param name="reason">Why the kind is unknown. One of the constants on this type.</param>
-  /// <exception cref="ArgumentException">Thrown when a parameter is null or empty.</exception>
-  public UnknownPackageKind(string project, string packageId, string reason)
+  /// <param name="reason">Why the kind is unknown.</param>
+  /// <exception cref="ArgumentException">Thrown when the project or package id is null or empty.</exception>
+  /// <exception cref="ArgumentOutOfRangeException">Thrown when the reason is undefined.</exception>
+  public UnknownPackageKind(string project, string packageId, UnknownPackageKindReason reason)
   {
     ArgumentException.ThrowIfNullOrEmpty(project);
     ArgumentException.ThrowIfNullOrEmpty(packageId);
-    ArgumentException.ThrowIfNullOrEmpty(reason);
+    if (!Enum.IsDefined(reason)) throw new ArgumentOutOfRangeException(nameof(reason));
     Project = project;
     PackageId = packageId;
     Reason = reason;
@@ -43,5 +35,5 @@ public sealed record UnknownPackageKind
   public string PackageId { get; }
 
   /// <summary>Why the kind is unknown.</summary>
-  public string Reason { get; }
+  public UnknownPackageKindReason Reason { get; }
 }
