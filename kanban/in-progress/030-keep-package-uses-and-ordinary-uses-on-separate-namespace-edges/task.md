@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-roslyn-04:** An edge is marked as a source-package edge when only some of its uses are.
+- [x] **RR-roslyn-04:** An edge is marked as a source-package edge when only some of its uses are.
 
 ## What to do
 

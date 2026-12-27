@@ -1,0 +1,31 @@
+## Session
+
+- Implementation on 2026-12-27 in the task 030 claim.
+
+## Goal (implementer restatement)
+
+- Keep package uses and ordinary uses on separate namespace edges.
+- RR-roslyn-04 fixes an edge marked as a source-package edge when only some of its uses are.
+- Check that each place still looks as described before changing it.
+- Add the package id to the edge key so ordinary uses and package uses are two edges, each with its own evidence.
+- Add the package id to the duplicate rule and sort order of `ObservedGraph`.
+- Use only the used type's own package id.
+- The drawing does not change, because it already merges such edges.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed that the builder chose a single package across all sites, the walker fell back to the calling tree's package, and the graph rejected a second edge for the pair and kind. The fixture now uses two local fields and one packaged field in the same target namespace.
+
+## Results
+
+Namespace uses now keep separate evidence and counts for ordinary types and each source package. Only the referenced type supplies the package id. ObservedGraph orders edges by that id after the endpoints and kind and rejects duplicates within each group. The drawing code is unchanged.
+
+### How to validate
+
+- Smoke the source-package fixture with the focused reader test below, including package exclusion and framework types.
+- Expect two Consumer to FromPackage edges with additional counts of one for Local and zero for Packed. Excluding packages keeps only Local. Package code referencing System carries no package id on that edge.
+- `./bin/dev build` passed with 197 warnings and zero errors after correcting new identifier warnings.
+- `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.source-package.cs` passed all three tests. The dev test command has no files parameter.
+- `tests/timewarp-muundo-roslyn-tests/fixtures/source-package/app/app.cs` has no standalone Jaribu guard. The reader test loads it as fixture input.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three warnings about build code style, CI coverage, and the unmatched `_Imports.cs` pattern in `.editorconfig`.
