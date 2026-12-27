@@ -38,6 +38,13 @@ SolutionReader now reports unreadable project files on SolutionReadResult.Projec
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed 4/4 on the fix pass.
 - `ganda repo audit --fix` passed 48 checks with zero failures on the fix pass. Three warnings remain for build code style, CI coverage and the unmatched _Imports.cs path.
 
+### Review disposition
+
+- Disposition: clean after 2 rounds, effort 2, roster general.
+- Final counts: 1 bug fixed (M1) and 3 nits fixed (M2, M3, M4). None open, none wontfix.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
