@@ -22,7 +22,7 @@ internal static class SlnxDocument
     }
     catch (XmlException xmlException)
     {
-      throw new XmlException($"'{solutionPath}': {xmlException.Message}", xmlException, xmlException.LineNumber, xmlException.LinePosition);
+      throw new XmlException($"'{solutionPath}' is not valid XML.", xmlException, xmlException.LineNumber, xmlException.LinePosition);
     }
 
     if (solutionXDocument.Root is null || !string.Equals(solutionXDocument.Root.Name.LocalName, "Solution", StringComparison.Ordinal))

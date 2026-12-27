@@ -5,7 +5,7 @@
 // A violation line is the shape a test asserts: from package, to package, rule, file, and line.
 // Unclaimed names and unlisted projects join that message only when the caller asked for errors. A missing project,
 // a project that failed to load or compile, an unresolved project include, and a project reference
-// whose target is missing or outside the project set always fail the check. Otherwise an edge
+// whose target is missing, unreadable, or outside the project set always fail the check. Otherwise an edge
 // the check could not judge might look allowed.
 // An unresolved package include stays on the result and out of the failure message: the include
 // still contains $( and names no package.
@@ -98,7 +98,7 @@ public sealed class ConformanceCheckResult
     );
   }
 
-  /// <summary>Project references whose target is missing or outside the project set.</summary>
+  /// <summary>Project references whose target is missing, unreadable, or outside the project set.</summary>
   public IReadOnlyList<ObservedEdge> UnresolvedProjectEdges { get; }
 
   /// <summary>Refused edges, in the order the solution's edges were read.</summary>
@@ -134,7 +134,7 @@ public sealed class ConformanceCheckResult
   /// <summary>
   /// Whether the check failed. Unclaimed names and unlisted projects count only when they are errors.
   /// Missing projects, load or compilation failures, and unresolved project includes always count.
-  /// So does a project reference whose target is missing or outside the project set.
+  /// So does a project reference whose target is missing, unreadable, or outside the project set.
   /// </summary>
   public bool HasErrors => FailureMessage.Length > 0;
 
@@ -210,7 +210,7 @@ public sealed class ConformanceCheckResult
 
     foreach (ObservedEdge edge in unresolvedProjectEdges)
     {
-      lines.Add($"Project reference {edge.From} -> {edge.To} at {edge.Evidence.File}:{edge.Evidence.Line} cannot be judged because the target is missing or outside the project set.");
+      lines.Add($"Project reference {edge.From} -> {edge.To} at {edge.Evidence.File}:{edge.Evidence.Line} cannot be judged because the target is missing, unreadable, or outside the project set.");
     }
 
     return string.Join('\n', lines);

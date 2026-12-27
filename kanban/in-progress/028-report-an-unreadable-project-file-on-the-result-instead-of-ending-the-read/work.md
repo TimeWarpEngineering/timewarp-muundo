@@ -17,22 +17,25 @@ Verified the XML loads in ProjectFileReader and SlnxDocument and the exception d
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:29:32Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 735f14ce-7445-456f-bcc2-403d01914ced, max-turns 120, artifacts verdict.json — 2026-12-27T01:31:59Z
 
+- Fix pass 2 covers M1 through M4 for unreadable targets, XML locations, relative diagnostic paths and reader documentation.
+
 ## Results
 
-SolutionReader now reports unreadable project files on SolutionReadResult.ProjectFailures using the ProjectReadFailure type shared with Roslyn. Other projects keep their edges, and references to unreadable targets remain unresolved. DevTools draws the graph with a warning for each failed project. Conformance fails on those projects. Malformed .slnx XML still throws an XmlException with the solution path and the original cause.
+SolutionReader now reports unreadable project files on SolutionReadResult.ProjectFailures using the ProjectReadFailure type shared with Roslyn. Other projects keep their edges, and references to unreadable targets remain unresolved. DevTools draws the graph with a warning for each failed project. Conformance fails on those projects and lists unreadable targets among the reasons a reference cannot be judged. XML diagnostics name the project or import relative to the project set root. Malformed .slnx XML still throws an XmlException with the solution path and one line and position. The inner exception retains the parser detail.
 
 ### How to validate
 
-- Smoke by reading a solution containing a truncated project and a healthy sibling through SolutionReader, ObservedPackageReader and SolutionConformance. Then truncate the solution itself and repeat the read.
-- Expect the broken project path and diagnostics on the result, the healthy project in the SVG, and one conformance failure for that file. Expect the broken solution path in the exception.
-- `./bin/dev build` passed with analyzer warnings and zero errors.
+- Smoke by reading a solution containing a truncated project and a healthy sibling that references it through SolutionReader, ObservedPackageReader and SolutionConformance. Then truncate the solution itself and repeat the read.
+- Expect the broken project path and diagnostics on the result, the healthy project in the SVG, and one conformance failure for that file. Expect the edge message to include “missing, unreadable, or outside the project set” and the broken solution exception to show its path and position once.
+- `./bin/dev build` passed with 812 warnings and zero errors on the fix pass.
 - `dotnet run --file tests/timewarp-muundo-roslyn-tests/namespace-reader.failures.cs` passed 1/1, including diagnostic ordering.
 - `dotnet run --file tests/timewarp-muundo-tests/solution-reader.read.cs` passed 20/20 before splitting out the new cases.
 - `dotnet run --file tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 8/8.
 - `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 18/18 before splitting out the new case.
-- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.failures.cs` passed 3/3, including a malformed import after a valid reference.
-- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 1/1.
-- `ganda repo audit --fix` passed 48 checks after splitting the tests to meet the 500-line cap. Three warnings remain for build code style, CI coverage and the unmatched _Imports.cs path.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.failures.cs` passed 3/3 on the fix pass, including relative project and import paths and a single XML position.
+- `dotnet run --file tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 1/1 on the fix pass, including the reference to the unreadable target.
+- `dotnet run --file tests/timewarp-muundo-tests/solution-reader.list-projects.cs` passed 4/4 on the fix pass.
+- `ganda repo audit --fix` passed 48 checks with zero failures on the fix pass. Three warnings remain for build code style, CI coverage and the unmatched _Imports.cs path.
 
 ## Review
 

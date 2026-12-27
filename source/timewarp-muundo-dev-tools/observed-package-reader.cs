@@ -10,6 +10,7 @@
 // there); it does not restore or build. Package nodes are left out so the drawing shows the projects.
 // Elements maps each project name (the Muundo node id) to its project file, so a click copies
 // `source/app/app.csproj:1 — app`. A missing project is a warning and an unresolved reference is info.
+// An unreadable project produces a warning on the .slnx at line 0 and the drawing still renders.
 // The Diagrams source pane shows the .slnx and highlights a diagnostic's line in it, so a diagnostic
 // declared in the .slnx keeps that line, and one declared in another file (a ProjectReference in a
 // project, an include in Directory.Build.props) sits on the .slnx at line 0 with the declaring file

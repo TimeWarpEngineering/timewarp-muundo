@@ -33,12 +33,24 @@ public class Failures_Given_
       string project = Path.Combine(root, "broken.csproj");
       await File.WriteAllTextAsync(project, "<Project>");
 
+      string app = Path.Combine(root, "app.csproj");
+      await File.WriteAllTextAsync(app, """
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+          <ItemGroup><ProjectReference Include="broken.csproj" /></ItemGroup>
+        </Project>
+        """);
+
       PackageModelDefinition packageModelDefinition = PackageModel.Named("Fixture").Package("Broken").BoundTo("broken").Done().Build();
-      ConformanceCheckResult conformanceCheckResult = SolutionConformance.Check(packageModelDefinition, project);
+      ConformanceCheckResult conformanceCheckResult = SolutionConformance.Check(packageModelDefinition, app);
 
       conformanceCheckResult.HasErrors.ShouldBeTrue();
       conformanceCheckResult.ProjectFailures.ShouldHaveSingleItem().Path.ShouldBe("broken.csproj");
       conformanceCheckResult.FailureMessage.ShouldContain("Project 'broken' at broken.csproj failed");
+      conformanceCheckResult.FailureMessage.ShouldContain
+      (
+        "Project reference app -> broken at app.csproj:3 cannot be judged because the target is missing, unreadable, or outside the project set."
+      );
     }
     finally
     {

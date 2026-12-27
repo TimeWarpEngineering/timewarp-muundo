@@ -22,7 +22,7 @@ internal static class ProjectFileReader
 {
   internal readonly record struct DeclaredReference(bool IsProject, string Include, string File, int Line);
 
-  internal static IReadOnlyList<DeclaredReference> Read(string projectPath, out string? diagnostic)
+  internal static IReadOnlyList<DeclaredReference> Read(string projectPath, out (string? File, string Message)? diagnostic)
   {
     try
     {
@@ -31,11 +31,14 @@ internal static class ProjectFileReader
     }
     catch (XmlException xmlException)
     {
-      diagnostic = $"{xmlException.SourceUri}: {xmlException.Message}";
+      string file = Uri.TryCreate(xmlException.SourceUri, UriKind.Absolute, out Uri? sourceUri) && sourceUri.IsFile
+        ? sourceUri.LocalPath
+        : projectPath;
+      diagnostic = (file, xmlException.Message);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      diagnostic = exception.Message;
+      diagnostic = (null, exception.Message);
     }
 
     return [];

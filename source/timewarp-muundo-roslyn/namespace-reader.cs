@@ -37,6 +37,7 @@ public static class NamespaceReader
   /// <exception cref="ArgumentException">
   /// Thrown when <paramref name="path"/> is empty, is not a solution, a project, or a directory, or is a directory with no solution and no project.
   /// </exception>
+  /// <exception cref="System.Xml.XmlException">Thrown when the solution contains malformed XML. The message names its path.</exception>
   /// <exception cref="InvalidOperationException">Thrown when two projects have the same file name and different paths.</exception>
   public static NamespaceReadResult Read(string path, NamespaceReadOptions? options = null)
   {

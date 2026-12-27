@@ -6,6 +6,7 @@
 // the usual input. ListProjects (ProjectSetReader) turns the input into a ProjectSet, and Read
 // walks that set. Projects in the set become Project nodes with the set's parent. A file that is
 // not on disk is reported on the result and skipped, so one missing project does not fail the read.
+// An unreadable project is reported on ProjectFailures and contributes no outgoing references.
 // Resolve edges only after the full set of readable targets is known.
 // Package kind comes from PackageAssetIndex. The same reference declared twice keeps the evidence
 // that sorts first by file path, then line, so the graph does not depend on import order. A node
@@ -71,10 +72,11 @@ public static class SolutionReader
     {
       accumulator.AddProject(projectSetEntry.Name, projectSetEntry.Parent);
       if (!File.Exists(projectSetEntry.FullPath)) continue;
-      IReadOnlyList<ProjectFileReader.DeclaredReference> references = ProjectFileReader.Read(projectSetEntry.FullPath, out string? diagnostic);
-      if (diagnostic is not null)
+      IReadOnlyList<ProjectFileReader.DeclaredReference> references = ProjectFileReader.Read(projectSetEntry.FullPath, out (string? File, string Message)? diagnostic);
+      if (diagnostic is { } failure)
       {
-        failures.Add(new ProjectReadFailure(projectSetEntry.Name, RelativeTo(root, projectSetEntry.FullPath), [diagnostic]));
+        string message = failure.File is null ? failure.Message : $"{RelativeTo(root, failure.File)}: {failure.Message}";
+        failures.Add(new ProjectReadFailure(projectSetEntry.Name, RelativeTo(root, projectSetEntry.FullPath), [message]));
         continue;
       }
 

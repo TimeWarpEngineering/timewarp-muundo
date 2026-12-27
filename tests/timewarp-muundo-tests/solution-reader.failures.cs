@@ -43,7 +43,7 @@ public class Failures_Given_
         ProjectReadFailure projectReadFailure = solutionReadResult.ProjectFailures.ShouldHaveSingleItem();
         projectReadFailure.Project.ShouldBe("broken");
         projectReadFailure.Path.ShouldBe("broken.csproj");
-        projectReadFailure.Diagnostics.ShouldHaveSingleItem().ShouldContain("broken.csproj");
+        projectReadFailure.Diagnostics.ShouldHaveSingleItem().ShouldStartWith("broken.csproj:");
         solutionReadResult.MissingProjects.ShouldBeEmpty();
         solutionReadResult.UnresolvedProjectEdges.ShouldHaveSingleItem().To.ShouldBe("broken");
         solutionReadResult.Graph.Edges.Single(observedEdge => observedEdge.From == "lib" && observedEdge.To == "Useful").Evidence.File.ShouldBe("lib.csproj");
@@ -77,7 +77,7 @@ public class Failures_Given_
       solutionReadResult.Graph.Edges.ShouldBeEmpty();
       ProjectReadFailure projectReadFailure = solutionReadResult.ProjectFailures.ShouldHaveSingleItem();
       projectReadFailure.Path.ShouldBe("app.csproj");
-      projectReadFailure.Diagnostics.ShouldHaveSingleItem().ShouldContain("broken.props");
+      projectReadFailure.Diagnostics.ShouldHaveSingleItem().ShouldStartWith("broken.props:");
     }
     finally
     {
@@ -95,7 +95,11 @@ public class Failures_Given_
       await File.WriteAllTextAsync(solution, "<Solution>");
       System.Xml.XmlException xmlException = Should.Throw<System.Xml.XmlException>(() => SolutionReader.Read(solution));
       xmlException.Message.ShouldContain(solution);
-      xmlException.InnerException.ShouldBeOfType<System.Xml.XmlException>();
+      System.Xml.XmlException cause = xmlException.InnerException.ShouldBeOfType<System.Xml.XmlException>();
+      xmlException.LineNumber.ShouldBe(cause.LineNumber);
+      xmlException.LinePosition.ShouldBe(cause.LinePosition);
+      string position = $"Line {cause.LineNumber}, position {cause.LinePosition}.";
+      xmlException.Message.Split(position, StringSplitOptions.None).Length.ShouldBe(2);
     }
     finally
     {
