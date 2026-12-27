@@ -15,6 +15,11 @@ Done when: the CI log shows a released SDK, and a readme-only merge produces a `
 
 - Implementation: Codex task 023 (2026-12-26)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:03:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session bf20950b-5684-44d9-958c-8ba6f5d9c672, max-turns 80, artifacts verdict.json — 2026-12-27T00:07:13Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -34,3 +39,11 @@ CI now requests released .NET 11 and skips only kanban-only pushes to master and
 - `git diff --check` passed.
 - Smoke — After merge, inspect Setup .NET and Upload Artifacts on a successful readme-only master push.
 - Expect — The log shows a released 11.0.x SDK and the run has a Packages-N artifact containing the packages. This hosted check requires a master push and remains unverified locally.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general` (Claude Opus 5.6), reviewed commit 317dc86846dd497a891f4a819792611d2797a965.
+- Findings: 0 bug, 0 suggestion, 0 nit. Disposition: clean.
+- Commit 317dc86 (`chore(audit)`) also stops suppressing IL2026 and IL3050 in `tools/dev-cli/Directory.Build.props` and lowers the suppression baseline to match.
+- Still unverified until after merge: the released SDK in the hosted CI log, and a `Packages-N` artifact from a readme-only master push.
+- Files: `review/review-framework.md`, `review/round-1/`.
