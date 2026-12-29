@@ -25,7 +25,6 @@ public class Failures_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Failures_Given_>();
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task CompileErrorAndUnloadableProject_Should_BeReportedAndTheRestRead()
   {
     NamespaceReadResult result = NamespaceReader.Read(Path.Combine(Fixture(), "failures.slnx"));

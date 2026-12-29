@@ -18,7 +18,6 @@ public class Failures_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Failures_Given_>();
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.Read))]
   public static async Task MalformedProject_Should_LeaveOtherProjectsReadable()
   {
     string root = Directory.CreateTempSubdirectory("muundo-read-").FullName;
@@ -57,7 +56,6 @@ public class Failures_Given_
     }
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.Read))]
   public static async Task MalformedImport_Should_DiscardPartialReferencesAndNameTheFile()
   {
     string root = Directory.CreateTempSubdirectory("muundo-import-").FullName;
@@ -85,7 +83,6 @@ public class Failures_Given_
     }
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.Read))]
   public static async Task MalformedSolution_Should_ThrowWithItsPath()
   {
     string root = Directory.CreateTempSubdirectory("muundo-solution-").FullName;

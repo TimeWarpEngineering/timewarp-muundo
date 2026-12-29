@@ -40,7 +40,6 @@ public class Generated_Given_
     build.Success.ShouldBeTrue(build.Combined);
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task Included_Should_KeepTheGeneratedNamespaceAndACheckedInGFile()
   {
     NamespaceReadResult result = NamespaceReader.Read(Path.Combine(Fixture(), "generated.slnx"));
@@ -56,7 +55,6 @@ public class Generated_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task SharedNamespace_Should_FilterEachTypeBeforeCountingUses()
   {
     string path = Path.Combine(Fixture(), "generated.slnx");

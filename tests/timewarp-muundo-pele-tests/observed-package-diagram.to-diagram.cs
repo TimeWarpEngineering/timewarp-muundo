@@ -23,7 +23,6 @@ public class ToDiagram_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ToDiagram_Given_>();
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.ToDiagram))]
   public static async Task CleanFixture_Should_NestProjectsAndStyleEdgesByKind()
   {
     PackageDiagram diagram = ObservedPackageDiagram.ToDiagram(ReadFixture("clean").Graph);
@@ -47,7 +46,6 @@ public class ToDiagram_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.ToDiagram))]
   public static async Task ViolationPair_Should_MarkThatEdgeOnly()
   {
     ObservedGraph graph = Projects();

@@ -25,7 +25,6 @@ public class SourcePackage_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<SourcePackage_Given_>();
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task Included_Should_MarkTheNamespaceAndTheEdgeWithThePackageId()
   {
     NamespaceReadResult result = NamespaceReader.Read(Path.Combine(Fixture(), "source-package.slnx"));
@@ -55,7 +54,6 @@ public class SourcePackage_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task PackageCode_Should_LeaveFrameworkUsesUntagged()
   {
     NamespaceReadResult namespaceReadResult = NamespaceReader.Read

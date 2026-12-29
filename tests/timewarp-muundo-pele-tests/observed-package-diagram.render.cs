@@ -28,28 +28,20 @@ public class Render_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Render_Given_>();
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task Clean_Should_MatchTheSnapshot() => await MatchFixture("clean");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task DuplicatePath_Should_MatchTheSnapshot() => await MatchFixture("duplicate-path");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task Missing_Should_MatchTheSnapshot() => await MatchFixture("missing");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task Props_Should_MatchTheSnapshot() => await MatchFixture("props");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task SourcePackage_Should_MatchTheSnapshot() => await MatchFixture("source-package");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task Twice_Should_MatchTheSnapshot() => await MatchFixture("twice");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task Unresolved_Should_MatchTheSnapshot() => await MatchFixture("unresolved");
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task CleanViolation_Should_MarkTheProjectEdge()
   {
     ObservedGraph graph = ReadFixture("clean");
@@ -57,7 +49,6 @@ public class Render_Given_
     await Match(svg + "\n", "clean-violation");
   }
 
-  [Proves(typeof(ObservedPackageDiagram), nameof(ObservedPackageDiagram.Render))]
   public static async Task CleanWithoutPackages_Should_LeaveShouldlyOut()
   {
     ObservedGraph graph = ReadFixture("clean");

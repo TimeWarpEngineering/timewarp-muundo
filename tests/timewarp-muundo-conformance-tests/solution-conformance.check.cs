@@ -33,7 +33,6 @@ public class Check_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Check_Given_>();
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task RefusedEdge_Should_NamePackageRuleFileAndLine()
   {
     string fixture = Fixture("refused");
@@ -79,7 +78,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task AllowedDependency_Should_Pass()
   {
     string fixture = Fixture("refused");
@@ -95,7 +93,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task UnclaimedNames_Should_KeepEvidenceAndSeverityPerKind()
   {
     string solution = Path.Combine(Fixture("refused"), "refused.slnx");
@@ -117,7 +114,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task ThisRepository_Should_MatchItsPackageModel()
   {
     ConformanceCheckOptions conformanceCheckOptions = new()
@@ -146,7 +142,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task SourcePackageNamespace_Should_RequireAMerge()
   {
     string solution = Path.Combine(Fixture("source-package"), "source-package.slnx");
@@ -172,7 +167,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task MissingProject_Should_FailTheCheck()
   {
     string fixture = Fixture("missing");
@@ -186,7 +180,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task FailedProject_Should_FailTheCheck()
   {
     string solution = Path.Combine(Fixture("failed"), "failed.slnx");
@@ -202,7 +195,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task UnresolvedAssemblyNameAndProjectReference_Should_FailAndLeaveThePackageIncludeAsAWarning()
   {
     string fixture = Fixture("unresolved");
@@ -226,7 +218,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task ConditionalAssemblyName_Should_UseTheProjectFileName()
   {
     string fixture = Fixture("conditional");
@@ -245,7 +236,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task Project_Should_CheckItAndTheProjectsItReaches()
   {
     string fixture = Fixture("no-solution");
@@ -264,7 +254,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task DirectoryWithNoSolution_Should_CheckEveryProjectUnderIt()
   {
     string fixture = Fixture("no-solution");
@@ -286,7 +275,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task UnlistedProject_Should_RequireAnAcceptedFileOrFolder()
   {
     string solution = Path.Combine(Fixture("unlisted"), "unlisted.slnx");
@@ -310,7 +298,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task PropertyDirectory_Should_FailForProjectInputButPassWithListedTarget()
   {
     string fixture = Fixture("outside");
@@ -325,7 +312,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task UnlistedTarget_Should_FailEvenWhenUnlistedProjectsAreWarnings()
   {
     string fixture = Fixture("outside");
@@ -341,7 +327,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task LiteralReference_Should_FailWhenOnlyTheFileNameMatchesAListedProject()
   {
     string fixture = Fixture("outside");
@@ -351,7 +336,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task MissingTarget_Should_FailAtTheReferenceEvenWithoutASolutionEntry()
   {
     string fixture = Fixture("outside");
@@ -361,7 +345,6 @@ public class Check_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task BoundFileName_Should_NeverStandInForAnOutsideAssembly()
   {
     string fixture = Fixture("outside");
