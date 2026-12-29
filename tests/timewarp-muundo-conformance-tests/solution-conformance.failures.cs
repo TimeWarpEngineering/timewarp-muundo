@@ -24,7 +24,6 @@ public class Failures_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Failures_Given_>();
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task UnknownPackageKind_Should_FailOnlyWhenTheReferenceNeedsAKnownKind()
   {
     string root = Directory.CreateTempSubdirectory("muundo-unknown-").FullName;
@@ -81,7 +80,6 @@ public class Failures_Given_
     }
   }
 
-  [Proves(typeof(SolutionConformance), nameof(SolutionConformance.Check))]
   public static async Task MalformedProject_Should_FailOnceWithItsPath()
   {
     string root = Directory.CreateTempSubdirectory("muundo-check-").FullName;

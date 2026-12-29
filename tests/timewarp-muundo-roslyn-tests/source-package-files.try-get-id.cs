@@ -26,7 +26,6 @@ public class TryGetId_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<TryGetId_Given_>();
 
-  [Proves(typeof(SourcePackageFiles), nameof(SourcePackageFiles.TryGetId))]
   public static async Task CustomFolder_Should_ReturnThePackageId()
   {
     string root = TempRoot();
@@ -50,7 +49,6 @@ public class TryGetId_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SourcePackageFiles), nameof(SourcePackageFiles.TryGetId))]
   public static async Task NugetFallback_Should_ReturnThePackageIdWhenNoFolderMatches()
   {
     string file = "/home/example/.nuget/packages/muundo.source.only/1.0.0/content/packed.cs";
@@ -62,7 +60,6 @@ public class TryGetId_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SourcePackageFiles), nameof(SourcePackageFiles.FoldersFor))]
   public static async Task AssetsFile_Should_SupplyThePackageFolders()
   {
     string root = TempRoot();

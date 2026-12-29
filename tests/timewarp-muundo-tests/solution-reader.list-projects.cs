@@ -23,7 +23,6 @@ public class ListProjects_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ListProjects_Given_>();
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task AssemblyNames_Should_FollowUnconditionalImportsAndProjectOverrides()
   {
     string root = TempDirectory();
@@ -57,7 +56,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task DirectoryWithSkippedFolders_Should_ListOnlyTheProjectsTheRuleKeeps()
   {
     string root = TempDirectory();
@@ -94,7 +92,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task DirectoryInsideARepository_Should_HonorTheRepositoryGitIgnore()
   {
     string root = TempDirectory();
@@ -119,7 +116,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task DirectoryWithTwoProjectsOfOneName_Should_NameBothPaths()
   {
     string root = TempDirectory();
@@ -142,7 +138,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task DirectoryWithASolution_Should_ReadTheSolution()
   {
     string root = TempDirectory();
@@ -166,7 +161,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task SeveralSolutions_Should_PreferTheSolutionNamedAfterTheDirectory()
   {
     string root = TempDirectory();
@@ -191,7 +185,6 @@ public class ListProjects_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(SolutionReader), nameof(SolutionReader.ListProjects))]
   public static async Task UnlistedProjects_Should_ScanOnceOnFirstAccessAcrossBothReaders()
   {
     string root = TempDirectory();

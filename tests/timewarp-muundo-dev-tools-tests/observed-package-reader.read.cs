@@ -29,7 +29,6 @@ public class Read_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Read_Given_>();
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.DiagramKind))]
   public static async Task Reader_Should_KeepTheObservedPackageKind()
   {
     ObservedPackageReader observedPackageReader = new();
@@ -39,7 +38,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task MalformedProject_Should_WarnAndDrawTheOtherProject()
   {
     string root = Directory.CreateTempSubdirectory("muundo-draw-").FullName;
@@ -69,7 +67,6 @@ public class Read_Given_
     }
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task CleanSolution_Should_DrawOneReadingWithProjectElements()
   {
     SolutionFile solutionFile = Solution("clean", "app/app.csproj", "lib/lib.csproj");
@@ -90,7 +87,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task ProjectWithSpace_Should_MapItsSvgIdToTheProjectFile()
   {
     string root = Path.Combine(Path.GetTempPath(), "muundo-dev-tools-" + Guid.NewGuid().ToString("N"));
@@ -116,7 +112,6 @@ public class Read_Given_
     }
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task MissingProject_Should_BeAWarningAtItsSolutionLine()
   {
     SolutionFile solutionFile = Solution("missing", "app/app.csproj");
@@ -133,7 +128,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task UnresolvedReferences_Should_ReportOnlyTheProjectWithItsDeclaringLine()
   {
     SolutionFile solutionFile = Solution("unresolved", "app/app.csproj", "lib/lib.csproj");
@@ -151,7 +145,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task DuplicateProjectName_Should_BeAnErrorWithNoSvg()
   {
     SolutionFile solutionFile = Solution("duplicate-name", "one/app/app.csproj", "two/app/app.csproj");
@@ -170,7 +163,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(ObservedPackageReader), nameof(ObservedPackageReader.Read))]
   public static async Task MalformedSolution_Should_BeAnErrorWithNoSvg()
   {
     string root = Path.Combine(Path.GetTempPath(), "muundo-dev-tools-" + Guid.NewGuid().ToString("N"));
@@ -194,7 +186,6 @@ public class Read_Given_
     }
   }
 
-  [Proves(typeof(MuundoDiagramsServiceCollectionExtensions), nameof(MuundoDiagramsServiceCollectionExtensions.AddMuundoDiagrams))]
   public static async Task AddMuundoDiagrams_Should_RegisterTheReaderOnce()
   {
     ServiceCollection serviceCollection = new();

@@ -26,7 +26,6 @@ public class Read_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Read_Given_>();
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task Uses_Should_ReportEachKindAndSkipAUsingWithNoUse()
   {
     string fixture = Fixture("uses");
@@ -150,7 +149,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task OutsideNamespaces_Should_AppearWhenTheFilterIsOff()
   {
     string path = Path.Combine(Fixture("uses"), "uses.slnx");
@@ -171,7 +169,6 @@ public class Read_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task PathThatIsNotASolution_Should_Throw()
   {
     string root = RepoRoot();
@@ -190,7 +187,6 @@ public class Read_Given_
     return result.Graph.Edges.Single(edge => edge.From == from && edge.To == to);
   }
 
-  [Proves(typeof(NamespaceReader), nameof(NamespaceReader.Read))]
   public static async Task ProjectOrDirectory_Should_ReadTheProjectsSolutionReaderReads()
   {
     string fixture = Fixture("no-solution");

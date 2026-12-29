@@ -3,7 +3,6 @@
     ".editorconfig": {
       "CA1034": 1,
       "IDE0290": 1,
-      "TWA002": 1,
       "ca1308": 1
     },
     "Directory.Build.props": {
