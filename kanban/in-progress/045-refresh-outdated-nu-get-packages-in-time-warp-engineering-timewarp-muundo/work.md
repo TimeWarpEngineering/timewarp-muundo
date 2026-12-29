@@ -2,6 +2,8 @@
 
 - Implementation by Codex on 2026-12-29 for wave 20261229T104721Z-cc758c.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T11:49:50Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6ea3106b-0e78-423c-834a-b14ef4a6ddf1, max-turns 80, artifacts verdict.json — 2026-12-29T11:51:27Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T11:53:53Z
 
 ## Goal (implementer restatement)
 
@@ -12,10 +14,11 @@
 - After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`.
 - When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff.
 - Hand-fix only the ids it reports with no code fix and the sites it leaves. Hand-fix text-deleting diagnostics such as TWA0053 without passing those ids to the fixer.
+- M1. Delete JaribuRunfileExtensions and its three Design lines, keep the DevTestSession note, self-install the dev CLI and run one named test file.
 
 ## Results
 
-Update TimeWarp.Pele to 1.0.0-beta.10 and set the Muundo libraries to 1.0.0-beta.15 for the release wave. The audit also updated Nuru, Amuru, Ramani.Packages and Jaribu, refreshed editor settings and banned symbols, and reduced the suppression baseline. Jaribu beta.29 no longer supplies `ProvesAttribute`, so the tests drop 61 annotations while keeping every test method and assertion. The release workflow now uses the typed CI run lookup shipped by Nuru.DevCli beta.33.
+Update TimeWarp.Pele to 1.0.0-beta.10 and set the Muundo libraries to 1.0.0-beta.15 for the release wave. The audit also updated Nuru, Amuru, Ramani.Packages and Jaribu, refreshed editor settings and banned symbols, and reduced the suppression baseline. Jaribu beta.29 no longer supplies `ProvesAttribute`, so the tests drop 61 annotations while keeping every test method and assertion. The release workflow now uses the typed CI run lookup shipped by Nuru.DevCli beta.33. Its Jaribu runner now calls WithTarget directly, so the CLI no longer needs the WithFile extension.
 
 ### How to validate
 
@@ -38,3 +41,20 @@ Update TimeWarp.Pele to 1.0.0-beta.10 and set the Muundo libraries to 1.0.0-beta
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` and the subsequent `./bin/dev build` passed after adopting `CiRunLookup`.
 - Smoke with `./bin/dev workflow --help`. Expect the rebuilt CLI to list pr, merge and release modes. Confirmed. No tests reference WorkflowCommand, LocateCiRunAsync or CiRunPromotion. Live release promotion was not exercised.
 - `ganda repo audit --fix` passed after both fixes with 50 checks passed, zero failures and four warnings (build-code-style, ci-code-coverage, gitignore-scope and written-paths).
+
+#### M1 verification
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded without the extension. Existing TWA0023 warnings remain.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- Smoke with `./bin/dev test tests/timewarp-muundo-tests/solution-reader.list-projects.cs`. Expect Jaribu to run only this file. Confirmed one file and seven passing tests.
+- `ganda repo audit --fix` passed with 50 checks passed, zero failures and the same four warnings as the initial pass.
+
+### Review
+
+- Round 1 (effort 1, roster general) reviewed b6be5ec. Counts: 0 bug, 1 suggestion open, 0 nit.
+- Disposition: M1 addressed in the fix pass. `JaribuRunfileExtensions` in `tools/dev-cli/endpoints/dev-test-runners.cs` is dead code under DevCli beta.33.
+- Trail: `review/review-framework.md` and `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1
