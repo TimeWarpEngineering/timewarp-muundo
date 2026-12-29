@@ -52,9 +52,12 @@ Update TimeWarp.Pele to 1.0.0-beta.10 and set the Muundo libraries to 1.0.0-beta
 ### Review
 
 - Round 1 (effort 1, roster general) reviewed b6be5ec. Counts: 0 bug, 1 suggestion open, 0 nit.
-- Disposition: M1 addressed in the fix pass. `JaribuRunfileExtensions` in `tools/dev-cli/endpoints/dev-test-runners.cs` is dead code under DevCli beta.33.
-- Trail: `review/review-framework.md` and `review/round-1/`.
+- M1 went to the fix pass. `JaribuRunfileExtensions` in `tools/dev-cli/endpoints/dev-test-runners.cs` is dead code under DevCli beta.33.
+- Round 2 (effort 1, roster general) reviewed the fix delta b6be5ec..c0f7890. M1 is fixed and there are no new findings. Final counts: 0 open, 1 fixed, 0 wontfix.
+- Disposition: clean.
+- Trail: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
