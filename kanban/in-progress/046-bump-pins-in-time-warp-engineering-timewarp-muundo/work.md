@@ -16,16 +16,17 @@ Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.15 to 1.0
 
 ## Results
 
-Muundo 1.0.0-beta.16 now pins TimeWarp.DevTools.Diagrams 1.0.0-beta.11 and TimeWarp.Ramani.Packages 1.0.0-beta.41 so the dev tools and conformance libraries consume the versions released in this wave.
+Muundo 1.0.0-beta.16 now pins TimeWarp.DevTools.Diagrams 1.0.0-beta.11 and TimeWarp.Ramani.Packages 1.0.0-beta.41 so the dev tools and conformance libraries consume the versions released in this wave. The package-pin-currency updates from `ganda repo audit --fix` also move TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.33 to 4.0.0-beta.36, TimeWarp.Amuru and TimeWarp.Amuru.Tools from 3.0.0-beta.20 to 3.0.0-beta.23, and TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform from 1.0.0-beta.29 to 1.0.0-beta.32.
 
 ### How to validate
 
-- Smoke with `./bin/dev build`. Expect a successful build. Passed with 928 warnings and zero errors.
-- Inspect each library's `obj/project.assets.json`. Confirmed both expected package versions in the restored libraries.
+- Smoke on the final pins with `./bin/dev build`. Expect a successful build. Passed with 928 warnings and zero errors.
+- Inspect `obj/project.assets.json` in the libraries and test projects. Confirmed Diagrams beta.11 and Ramani.Packages beta.41 in their respective libraries and Amuru beta.23 and Jaribu beta.32 in all five test projects.
 - Run the following files together with `./bin/dev test`. Expect all cases to pass.
   - `tests/timewarp-muundo-conformance-tests/solution-conformance.check.cs` passed 17 of 17.
   - `tests/timewarp-muundo-conformance-tests/solution-conformance.failures.cs` passed 2 of 2.
-- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-code-style, ci-code-coverage, gitignore-scope, written-paths).
+  - `tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 9 of 9.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-code-style, ci-code-coverage, gitignore-scope, written-paths). The SHA-256 of `Directory.Packages.props` matched before the build and after the audit.
 
 ## Review
 
