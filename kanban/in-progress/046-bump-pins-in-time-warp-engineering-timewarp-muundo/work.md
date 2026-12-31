@@ -29,6 +29,13 @@ Muundo 1.0.0-beta.16 now pins TimeWarp.DevTools.Diagrams 1.0.0-beta.11 and TimeW
   - `tests/timewarp-muundo-dev-tools-tests/observed-package-reader.read.cs` passed 9 of 9.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-code-style, ci-code-coverage, gitignore-scope, written-paths). The SHA-256 of `Directory.Packages.props` matched before the build and after the audit.
 
+### Review disposition
+
+- Disposition: clean after two rounds at effort 1 with the general reviewer.
+- Final counts: 1 bug fixed (M1), 1 suggestion fixed (M2), 0 open, 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
